@@ -115,6 +115,11 @@ body.force-landscape .right-col {
   overflow-y: auto;
 }
 
+/* Ao Vivo em 3 colunas no modo Horizontal forçado: sem isso a coluna do meio ficava sem largura e sumia (a tela abria quebrada em pé e só voltava ao normal depois de virar o celular) */
+body.force-landscape .split.live-3col .left-col { width: 24%; }
+body.force-landscape .split.live-3col .mid-col { width: 34%; }
+body.force-landscape .split.live-3col .right-col { width: 42%; }
+
 body.force-landscape .poster-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
