@@ -2729,6 +2729,8 @@ function play(it, ls, fs, fe) {
     if (p2 && p2.catch) p2.catch(function() {});
   } else {
     v.src = it.url;
+    /* se o vídeo .mp4 não carregar (link quebrado, servidor fora), tenta outro motor na hora em vez de ficar 5s no "Iniciando..." */
+    v.onerror = function() { if (myPlay !== st.playId) return; if (!retry('hls')) showSlow(); };
     var p3 = v.play();
     if (p3 && p3.catch) p3.catch(function() { setPill('warn', 'TOQUE PLAY'); ovS.textContent = 'Toque em Play ou Externo'; });
   }
@@ -3078,6 +3080,7 @@ on('bVodCats', 'click', function() {
 
 on('dPlay', 'click', function() {
   if (st.cur && st.cur.url && st.cur.type !== 'series') { play(st.cur, st.cl, true); return; }
+  if (st.cur && !st.cur.url && st.cur.type !== 'series') { toast('Este filme não tem vídeo para abrir.'); return; }
   var s = st.selSer, ns = s ? Object.keys(s.seasons || {}).sort(function(a, b) { return Number(a) - Number(b); }) : [];
   if (ns.length) { var firstEp = (s.seasons[st.selSea || ns[0]] || [])[0]; if (firstEp) play(firstEp, s.seasons[st.selSea || ns[0]], true); }
 });
