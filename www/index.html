@@ -2660,6 +2660,7 @@ var spdIdx = 0, fitContain = true;
 function play(it, ls, fs, fe) {
   if (!it || !it.url) return;
   if (!fe) it._tries = 0; /* toque novo no canal = orçamento novo de tentativas; a retentativa passa o motor e mantém */
+  st._reloadTried = false;
   stop();
   st.playId = (st.playId || 0) + 1;
   var myPlay = st.playId;
@@ -2694,11 +2695,26 @@ function play(it, ls, fs, fe) {
   ovT.textContent = it.name;
   ovS.textContent = 'Iniciando (' + eg.toUpperCase() + ')...';
 
+  /* registra os eventos ANTES de dar play em qualquer motor: se o vídeo começar rápido,
+     o 'playing' não pode passar antes do handler existir (senão a tela de "Iniciando..." nunca some) */
+  v.onwaiting = function() { setPill('warn', 'BUFFER'); };
+  v.onplaying = function() {
+    clearTimeout(st.tm);
+    ovB.classList.add('hide');
+    setPill('ok', it.type === 'live' ? 'AO VIVO' : 'REPRODUZINDO');
+  };
+
   st.tm = setTimeout(function() {
     if (myPlay !== st.playId) return;
     if (v.readyState < 2) {
       if (eg === 'hls') { if (!retry('ts')) showSlow(); }
       else if (eg === 'ts') { if (!retry('native')) showSlow(); }
+      else if (!st._reloadTried) {
+        /* filme .mp4/.mkv não começou a carregar: recarrega a fonte uma vez antes de desistir */
+        st._reloadTried = true;
+        try { v.load(); var pr = v.play(); if (pr && pr.catch) pr.catch(function() {}); } catch (e) {}
+        st.tm = setTimeout(function() { if (myPlay !== st.playId) return; if (v.readyState < 2) showSlow(); }, 5000);
+      }
       else showSlow();
     }
   }, 5000);
@@ -2752,18 +2768,16 @@ function play(it, ls, fs, fe) {
     if (p2 && p2.catch) p2.catch(function() {});
   } else {
     v.src = it.url;
+    /* carrega de forma explícita: o stop() anterior chama v.load() para zerar o elemento,
+       e sem este load() o novo src pode não começar a carregar no WebView (filme fica no "Iniciando...") */
+    try { v.load(); } catch (e) {}
     /* se o vídeo .mp4 não carregar (link quebrado, servidor fora), tenta outro motor na hora em vez de ficar 5s no "Iniciando..." */
     v.onerror = function() { if (myPlay !== st.playId) return; if (!retry('hls')) showSlow(); };
     var p3 = v.play();
     if (p3 && p3.catch) p3.catch(function() { setPill('warn', 'TOQUE PLAY'); ovS.textContent = 'Toque em Play ou Externo'; });
   }
 
-  v.onwaiting = function() { setPill('warn', 'BUFFER'); };
-  v.onplaying = function() {
-    clearTimeout(st.tm);
-    ovB.classList.add('hide');
-    setPill('ok', it.type === 'live' ? 'AO VIVO' : 'REPRODUZINDO');
-  };
+
   /* vigia: o vídeo pode dizer que está tocando e mesmo assim ficar preto (canal travado, ou sem imagem porque o navegador não reproduz o vídeo dele, ex.: 4K/HEVC). Sem isso o usuário fica olhando uma tela preta sem nenhuma mensagem. */
   clearInterval(st.wd);
   var lastT = (v && typeof v.currentTime === 'number') ? v.currentTime : -1, stallN = 0, noVidN = 0, wdDone = false, myWd = null;
