@@ -944,6 +944,14 @@ video {
   .split.live-3col .vbox { height: 210px; }
 }
 
+/* Em pé, o Ao Vivo sempre empilha as 3 colunas em largura total. Sem isso, na primeira abertura em pé as colunas ficavam estreitas e empilhadas, com o lado direito vazio, e só voltavam ao normal depois de virar o celular. */
+@media (orientation: portrait) {
+  body .split.live-3col { flex-direction: column !important; }
+  body .split.live-3col .left-col { width: 100% !important; max-height: 38dvh; flex-shrink: 0; }
+  body .split.live-3col .mid-col { width: 100% !important; max-height: 30dvh; flex-shrink: 0; }
+  body .split.live-3col .right-col { width: 100% !important; flex: 1; min-height: 0; }
+}
+
 
 /* Controle de TV: foco bem visível em tudo que é selecionável */
 .nf-card:focus, .nf-card:focus-visible, .poster-card:focus, .poster-card:focus-visible,
