@@ -1337,6 +1337,8 @@ video {
   <div class="intro-skip">Toque para pular</div>
 </div>
 
+<!-- Cordova: no APK este arquivo existe (o Cordova copia para assets/www) e ativa a ponte nativa — sem ele o botão Voltar do Android nunca chega ao app e o sistema fecha o aplicativo. No navegador o arquivo não existe e o erro 404 é inofensivo. -->
+<script src="cordova.js"></script>
 <script>
 window.onerror = function(msg) { try { if (window.toast) toast('Erro: ' + String(msg || '').slice(0, 80)); } catch(e){} return false; };
 window.addEventListener('unhandledrejection', function(e) { try { if (window.toast) toast('Falha ao carregar, tente de novo.'); } catch(err){} });
