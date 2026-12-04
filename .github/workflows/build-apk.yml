@@ -34,6 +34,19 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # O padrão desta action instala o pacote "tools", que o Google
+          # removeu do repositório do SDK — o sdkmanager falha ("Failed to
+          # find package 'tools'") e a build morre aqui. packages: ''
+          # desliga essa instalação; o próximo passo instala exatamente
+          # o que o Cordova 15 precisa.
+          packages: ''
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
 
       - name: Install Cordova CLI
         run: npm install -g cordova
