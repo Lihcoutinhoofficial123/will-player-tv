@@ -158,11 +158,10 @@ body.force-landscape .poster-grid {
   }
 }
 
-/* no celular (em pé ou deitado), com uma categoria escolhida, a barra de categorias some e só ficam as capas */
-@media (max-width: 1099px) {
-  body.vod-cats-hidden .split .left-col { display: none; }
-  body.vod-cats-hidden .split .right-col { width: 100%; }
-}
+/* com uma categoria escolhida, a barra de categorias some e só ficam as capas.
+   A classe vod-cats-hidden só é aplicada no celular (isMobileDev), então na TV as categorias ficam. */
+body.vod-cats-hidden .split .left-col { display: none; }
+body.vod-cats-hidden .split .right-col { width: 100%; }
 
 @media (min-width: 1100px) {
   #cfg { max-width: 1120px; padding: 24px 28px 80px; }
@@ -3117,8 +3116,10 @@ on('dPlay', 'click', function() {
 });
 
 function applyVodCats() {
-  /* só no celular, em pé ou deitado (na TV a tela é grande e as categorias ficam) */
-  var hide = Boolean(st.vodPicked) && (st.sec === 'movies' || st.sec === 'series') && window.innerWidth < 1100;
+  /* só no celular, em pé ou deitado (na TV a tela é grande e as categorias ficam).
+     Usa isMobileDev (menor lado da tela < 900) em vez da largura da janela: no telefone
+     deitado a janela pode passar de 1100px e as categorias paravam de sumir. */
+  var hide = Boolean(st.vodPicked) && (st.sec === 'movies' || st.sec === 'series') && isMobileDev;
   document.body.classList.toggle('vod-cats-hidden', hide);
 }
 function syncVodPanels() {
