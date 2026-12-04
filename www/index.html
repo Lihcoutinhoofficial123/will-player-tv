@@ -2249,12 +2249,18 @@ function noFs(fromPopstate) {
       document.webkitExitFullscreen();
     }
   } catch (e) {}
+  /* saiu da tela cheia: libera a rotação (a não ser que o modo Horizontal esteja travado) */
+  try { if (!st.landscapeMode && screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   if (wasFs && !fromPopstate && st.screen === 'app') armBack();
 }
 
 var lastFsExitAt = 0;
 function onNativeFullscreenChange() {
   var nativeActive = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  if (nativeActive) {
+    /* vídeo em tela cheia: vira para a horizontal automaticamente (play = tela cheia deitado) */
+    try { if (screen.orientation && screen.orientation.lock) { var lp = screen.orientation.lock('landscape'); if (lp && lp.catch) lp.catch(function() {}); } } catch (e) {}
+  }
   if (!nativeActive && st.fs) {
     lastFsExitAt = Date.now();
     clearTimeout(st.syncFsTimer);
