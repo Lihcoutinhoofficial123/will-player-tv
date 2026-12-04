@@ -1,0 +1,55 @@
+# Will Player TV — build do APK pelo Cordova na nuvem (GitHub Actions)
+# Por que na nuvem: nesta VM o Gradle/Cordova não compila porque os sockets
+# TCP do Java são bloqueados pelo sandbox (a permissão "Outras conexões TCP"
+# não destrava do lado daqui, mesmo ligada). No runner do GitHub Actions o
+# Gradle funciona normalmente — é o jeito padrão de compilar Cordova em 2026.
+# O que faz: a cada push na branch main (ou no botão "Run workflow") ele
+# instala Node 20 + Java 17 + Android SDK, adiciona a plataforma Android,
+# roda `cordova build android --debug` e deixa o APK pronto em Artifacts.
+# Saída: platforms/android/app/build/outputs/apk/debug/app-debug.apk
+# (APK debug, instala direto no celular permitindo "fontes desconhecidas").
+name: Build APK (Cordova)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Cordova CLI
+        run: npm install -g cordova
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Add Android platform
+        run: cordova platform add android
+
+      - name: Build debug APK
+        run: cordova build android --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Will-Player-TV-debug
+          path: platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
