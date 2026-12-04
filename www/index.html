@@ -2688,8 +2688,9 @@ function play(it, ls, fs, fe) {
       startLevel: -1,
       capLevelToPlayerSize: true,
       abrEwmaDefaultEstimate: 2000000,
-      abrBandWidthFactor: 0.9,
-      abrBandWidthUpFactor: 0.9,
+      /* ABR buscando a melhor qualidade: sobe para a qualidade mais alta que a internet aguenta (0.7) e só desce quando precisa (0.8) */
+      abrBandWidthFactor: 0.8,
+      abrBandWidthUpFactor: 0.7,
       maxBufferLength: isLive ? 10 : 20,
       maxMaxBufferLength: isLive ? 20 : 30,
       backBufferLength: 4,
