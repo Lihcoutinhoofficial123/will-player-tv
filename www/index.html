@@ -3110,10 +3110,10 @@ on('bVodCats', 'click', function() {
 });
 
 on('dPlay', 'click', function() {
-  if (st.cur && st.cur.url && st.cur.type !== 'series') { play(st.cur, st.cl, true); return; }
+  if (st.cur && st.cur.url && st.cur.type !== 'series') { play(st.cur, st.cl, false); return; }
   if (st.cur && !st.cur.url && st.cur.type !== 'series') { toast('Este filme não tem vídeo para abrir.'); return; }
   var s = st.selSer, ns = s ? Object.keys(s.seasons || {}).sort(function(a, b) { return Number(a) - Number(b); }) : [];
-  if (ns.length) { var firstEp = (s.seasons[st.selSea || ns[0]] || [])[0]; if (firstEp) play(firstEp, s.seasons[st.selSea || ns[0]], true); }
+  if (ns.length) { var firstEp = (s.seasons[st.selSea || ns[0]] || [])[0]; if (firstEp) play(firstEp, s.seasons[st.selSea || ns[0]], false); }
 });
 
 function applyVodCats() {
