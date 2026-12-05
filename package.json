@@ -13,13 +13,17 @@
   "author": "Apache Cordova Team",
   "license": "Apache-2.0",
   "dependencies": {
-    "cordova-plugin-media3": "^2.0.1",
-    "cordova-plugin-chromecast": "git+https://github.com/Videodock/cordova-plugin-chromecast.git#a096638acdc77044b8214cf180c1f091dd48ddb9"
+    "cordova-plugin-media3": "1.1.35",
+    "cordova-plugin-chromecast": "git+https://github.com/Videodock/cordova-plugin-chromecast.git#a096638acdc77044b8214cf180c1f091dd48ddb9",
+    "cordova-plugin-file": "^8.1.0",
+    "cordova-plugin-local-notification": "0.9.0-beta.3"
   },
   "cordova": {
     "plugins": {
       "cordova-plugin-media3": {},
-      "cordova-plugin-chromecast": {}
+      "cordova-plugin-chromecast": {},
+      "cordova-plugin-file": {},
+      "cordova-plugin-local-notification": {}
     }
   },
   "devDependencies": {
