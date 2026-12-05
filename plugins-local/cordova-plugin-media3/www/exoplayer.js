@@ -1,5 +1,7 @@
+/*global cordova, module*/
 /*
  The MIT License (MIT)
+
  Copyright (c) 2017 Nedim Cholich
 
  Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -19,110 +21,79 @@
  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  SOFTWARE.
-*/
+ */
+module.exports = {
+    show: function (parameters, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "show", [parameters]);
+    },
+    setStream: function (url, controller, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setStream", [url, controller]);
+    },
+    playPause: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "playPause", []);
+    },
+    stop: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "stop", []);
+    },
+    seekTo: function (milliseconds, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "seekTo", [milliseconds]);
+    },
+    seekBy: function (milliseconds, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "seekBy", [milliseconds]);
+    },
+    getState: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "getState", []);
+    },
+    showController: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "showController", []);
+    },
+    hideController: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "hideController", []);
+    },
+    setController: function (controller, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setController", [controller]);
+    },
+    close: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "close", []);
+    },
+    setZIndex: function(zIndex, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setZIndex", [zIndex]);
+    },
+    play: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "play", []);
+    },
+    pause: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "pause", []);
+    },
 
-var exec = require('cordova/exec');
-
-function ExoPlayer() {
-    this._events = {};
-}
-
-ExoPlayer.prototype.show = function(params, success, error) {
-    if (typeof params === 'function') {
-        error = success;
-        success = params;
-        params = {};
+    subTitleOff: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "subTitleOff", []);
+    },
+    setSubtitleTrack: function (index, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setSubtitleTrack", [index]);
+    },
+    setAudioTrack: function (index, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setAudioTrack", [index]);
+    },
+    setSubtitleStyle: function (subtitle_color, subtitle_background, edgeColor, edgeType, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setSubtitleStyle", [subtitle_color, subtitle_background, edgeColor, edgeType]);
+    },
+    setAspectRatio: function (aspectRatio, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setAspectRatio", [aspectRatio]);
+    },
+    isPipModeSupported: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "isPipModeSupported", []);
+    },
+    createPIPMode: function (successCallback, errorCallback) {   
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "createPIPMode", []);
+    },
+    isPipMode: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "isPipMode", []);
+    },
+    getDuration: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "getDuration", []);
+    },
+    getCurrentPosition: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "getCurrentPosition", []);
     }
-    exec(success, error, 'ExoPlayer', 'show', [params]);
 };
-
-ExoPlayer.prototype.setStream = function(params, success, error) {
-    if (typeof params === 'function') {
-        error = success;
-        success = params;
-        params = {};
-    }
-    exec(success, error, 'ExoPlayer', 'setStream', [params]);
-};
-
-ExoPlayer.prototype.playPause = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'playPause', []);
-};
-
-ExoPlayer.prototype.stop = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'stop', []);
-};
-
-ExoPlayer.prototype.seekTo = function(milliseconds, success, error) {
-    exec(success, error, 'ExoPlayer', 'seekTo', [milliseconds]);
-};
-
-ExoPlayer.prototype.seekBy = function(milliseconds, success, error) {
-    exec(success, error, 'ExoPlayer', 'seekBy', [milliseconds]);
-};
-
-ExoPlayer.prototype.getState = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'getState', []);
-};
-
-ExoPlayer.prototype.showController = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'showController', []);
-};
-
-ExoPlayer.prototype.hideController = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'hideController', []);
-};
-
-ExoPlayer.prototype.setController = function(controller, success, error) {
-    exec(success, error, 'ExoPlayer', 'setController', [controller]);
-};
-
-ExoPlayer.prototype.close = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'close', []);
-};
-
-ExoPlayer.prototype.setZIndex = function(zIndex, success, error) {
-    exec(success, error, 'ExoPlayer', 'setZIndex', [zIndex]);
-};
-
-ExoPlayer.prototype.play = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'play', []);
-};
-
-ExoPlayer.prototype.pause = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'pause', []);
-};
-
-ExoPlayer.prototype.setSubtitleTrack = function(trackId, success, error) {
-    exec(success, error, 'ExoPlayer', 'setSubtitleTrack', [trackId]);
-};
-
-ExoPlayer.prototype.setAudioTrack = function(trackId, success, error) {
-    exec(success, error, 'ExoPlayer', 'setAudioTrack', [trackId]);
-};
-
-ExoPlayer.prototype.subTitleOff = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'subTitleOff', []);
-};
-
-ExoPlayer.prototype.setSubtitleStyle = function(style, success, error) {
-    exec(success, error, 'ExoPlayer', 'setSubtitleStyle', [style]);
-};
-
-ExoPlayer.prototype.setAspectRatio = function(aspectRatio, success, error) {
-    exec(success, error, 'ExoPlayer', 'setAspectRatio', [aspectRatio]);
-};
-
-ExoPlayer.prototype.createPIPMode = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'createPIPMode', []);
-};
-
-ExoPlayer.prototype.isPipModeSupported = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'isPipModeSupported', []);
-};
-
-ExoPlayer.prototype.isPipMode = function(success, error) {
-    exec(success, error, 'ExoPlayer', 'isPipMode', []);
-};
-
-module.exports = new ExoPlayer();
