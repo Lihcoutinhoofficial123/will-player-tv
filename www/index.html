@@ -3262,6 +3262,29 @@ function futGameInfo(ev) {
     homeName: nm(home), awayName: nm(away), homeShort: sh(home), awayShort: sh(away) };
 }
 var FUT_BROADCASTERS = /espn|sportv|premiere|fox\s*sports|tnt\s*sports|band\s*sports|dazn|paramount/i;
+/* v16.1 (defeito 2): cada liga tem a sua emissora esperada no Brasil — o fallback
+   antigo devolvia o PRIMEIRO canal esportivo da lista (o mesmo para todos os jogos).
+   A busca é sempre NA LISTA AO VIVO do usuário (nada hardcoded de canal/servidor);
+   se a liga não tiver canal correspondente na lista, o jogo fica SEM chip. */
+var FUT_LEAGUE_CHANNELS = {
+  'bra.1': [/premiere/i, /sportv/i],
+  'esp.1': [/espn/i],
+  'eng.1': [/espn/i],
+  'ita.1': [/espn/i],
+  'ger.1': [/sportv/i, /espn/i],
+  'fra.1': [/espn/i],
+  'uefa.champions': [/tnt\s*sports/i, /espn/i]
+};
+/* nomes/atalhos da liga para aceitar no título do EPG (ex.: "Brasileirão", "Champions") */
+var FUT_LEAGUE_NAMES = {
+  'bra.1': ['brasileirao', 'brasileiro'],
+  'esp.1': ['la liga'],
+  'eng.1': ['premier league', 'premier'],
+  'ita.1': ['serie a', 'campeonato italiano'],
+  'ger.1': ['bundesliga'],
+  'fra.1': ['ligue 1'],
+  'uefa.champions': ['champions league', 'champions', 'liga dos campeoes', 'uefa champions']
+};
 function futSportsChannels() {
   var re = /esport|futebol|futbol|sport/i;
   var out = [];
@@ -3272,14 +3295,33 @@ function futSportsChannels() {
   }
   return out;
 }
-function futMatchEpg(info) {
+/* v16.1: aceita também o nome da liga no título do EPG e nomes parciais dos times.
+   Pontuação: nome completo do time = +2; palavra parcial do time (4 letras) = +1;
+   nome da liga = +1. Precisa de 2+ para casar (a liga sozinha não basta, para não
+   pegar o canal de outro jogo da mesma liga). */
+function futMatchEpg(info, leagueId) {
   if (!info || !st.futEpg) return null;
-  var names = [];
+  var full = [], partial = [], leagueNames = [];
   [info.homeName, info.awayName, info.homeShort, info.awayShort].forEach(function(n) {
     var nn = futNormalize(n);
-    if (nn && nn.length >= 3 && names.indexOf(nn) === -1) names.push(nn);
+    if (nn && nn.length >= 3 && full.indexOf(nn) === -1) full.push(nn);
+    nn.split(' ').forEach(function(w) {
+      if (w.length >= 4) { var p = w.slice(0, 4); if (partial.indexOf(p) === -1) partial.push(p); }
+    });
   });
-  if (!names.length) return null;
+  if (leagueId) {
+    var lg = null;
+    for (var li = 0; li < FUT_LEAGUES.length; li++) { if (FUT_LEAGUES[li].id === leagueId) { lg = FUT_LEAGUES[li]; break; } }
+    if (lg) {
+      var ln = futNormalize(lg.name);
+      if (ln) leagueNames.push(ln);
+      (FUT_LEAGUE_NAMES[leagueId] || []).forEach(function(a) {
+        var an = futNormalize(a);
+        if (an && leagueNames.indexOf(an) === -1) leagueNames.push(an);
+      });
+    }
+  }
+  if (!full.length && !leagueNames.length) return null;
   var best = null, bestScore = 0;
   var sports = futSportsChannels();
   for (var i = 0; i < sports.length; i++) {
@@ -3287,20 +3329,32 @@ function futMatchEpg(info) {
     var e = st.futEpg[ch.sid];
     if (!e || !e.title) continue;
     var t = futNormalize(e.title);
+    var words = t.split(' ');
     var score = 0;
-    for (var j = 0; j < names.length; j++) { if (t.indexOf(names[j]) >= 0) score += 2; }
+    for (var j = 0; j < full.length; j++) { if (t.indexOf(full[j]) >= 0) score += 2; }
+    for (var k = 0; k < partial.length; k++) {
+      for (var w2 = 0; w2 < words.length; w2++) { if (words[w2].indexOf(partial[k]) === 0) { score += 1; break; } }
+    }
+    for (var m = 0; m < leagueNames.length; m++) { if (t.indexOf(leagueNames[m]) >= 0) { score += 1; break; } }
     if (score > bestScore) { bestScore = score; best = ch; }
   }
   return bestScore >= 2 ? best : null;
 }
-function futFindChannel(ev) {
+function futFindChannel(ev, leagueId) {
   var info = futGameInfo(ev);
   if (!info) return null;
-  var epgCh = futMatchEpg(info);
+  var epgCh = futMatchEpg(info, leagueId);
   if (epgCh) return { ch: epgCh, via: 'epg' };
+  /* v16.1 (defeito 2): fallback POR LIGA — cada jogo busca a emissora da sua liga
+     na lista ao vivo do usuário. Sem canal daquela liga, fica sem chip (nunca
+     força um canal errado nem o mesmo canal para todos os jogos). */
+  var pats = (leagueId && FUT_LEAGUE_CHANNELS[leagueId]) || null;
+  if (!pats) return null;
   var sports = futSportsChannels();
-  for (var i = 0; i < sports.length; i++) {
-    if (FUT_BROADCASTERS.test(sports[i].name || '')) return { ch: sports[i], via: 'suggest' };
+  for (var p = 0; p < pats.length; p++) {
+    for (var i = 0; i < sports.length; i++) {
+      if (pats[p].test(sports[i].name || '')) return { ch: sports[i], via: 'suggest' };
+    }
   }
   return null;
 }
@@ -3341,7 +3395,7 @@ function futTodayEvents() {
   if (!src) return out;
   FUT_LEAGUES.forEach(function(lg) {
     var evs = src[lg.id] || [];
-    for (var i = 0; i < evs.length; i++) out.push({ ev: evs[i], league: lg.name });
+    for (var i = 0; i < evs.length; i++) out.push({ ev: evs[i], league: lg.name, leagueId: lg.id });
   });
   out.sort(function(a, b) { return futGameRank(a.ev) - futGameRank(b.ev); });
   return out;
@@ -3350,6 +3404,8 @@ function futTodayEvents() {
    aba que o usuario esta vendo no Futebol. Reaproveita o que o Futebol ja buscou. */
 function futEnsureToday() {
   var c = st.futebolToday;
+  /* cache de hoje vencido (10 min): busca de novo em vez de mostrar jogos velhos */
+  if (c && c.done && c.at && (Date.now() - c.at) > 10 * 60 * 1000) { st.futebolToday = null; c = null; }
   if (c && (c.done || c.loading)) return;
   if (st.futebol && st.futebol.day === 'hoje') {
     if (!st.futebol.done) return; /* loadFutebol ja esta buscando hoje; o cache e alimentado la */
@@ -3369,10 +3425,19 @@ function futEnsureToday() {
     });
   });
 }
-function futHomeCard(ev, leagueName) {
+/* v16.1 (defeito 3): tocar no canal do jogo ABRE o canal ao vivo e COMEÇA a tocar.
+   Um único caminho para o Futebol e para a fileira da home: valida o canal e a URL
+   (sem URL válida, avisa em vez de não fazer nada) e só depois navega e toca. */
+function playFutChannel(ch) {
+  if (!ch) { toast('Este jogo não tem canal para assistir.'); return; }
+  if (!ch.url) { toast('O canal ' + (ch.name || '') + ' não tem vídeo para abrir.'); return; }
+  setSection('live');
+  openLiveChannel(ch, st.live);
+}
+function futHomeCard(ev, leagueName, leagueId) {
   var info = futGameInfo(ev);
   if (!info) return null;
-  var fc = futFindChannel(ev);
+  var fc = futFindChannel(ev, leagueId);
   var b = document.createElement('button');
   b.type = 'button';
   b.className = 'nf-card nf-card-fut';
@@ -3407,7 +3472,7 @@ function futHomeCard(ev, leagueName) {
     b.appendChild(ch);
   }
   b.onclick = function() {
-    if (fc) { setSection('live'); openLiveChannel(fc.ch, st.live); }
+    if (fc) playFutChannel(fc.ch);
     else setSection('futebol');
   };
   return b;
@@ -3415,18 +3480,22 @@ function futHomeCard(ev, leagueName) {
 function renderHomeFutRow() {
   var title = $('nfRowFutTitle'), box = $('nfRowFut');
   if (!title || !box) return;
+  /* v16.1 (defeito 1): dispara o carregamento mesmo sem eventos ainda — antes,
+     a fileira escondia e retornava sem chamar futEnsureToday(), então os jogos
+     nunca começavam a carregar pela home e a fileira só aparecia depois de
+     entrar num canal ao vivo e voltar. */
+  futEnsureToday();
   var evs = futTodayEvents();
   if (!evs.length) { title.style.display = 'none'; box.style.display = 'none'; box.innerHTML = ''; return; }
-  futEnsureToday();
   futLoadEpg();
   title.style.display = '';
   box.style.display = '';
   box.innerHTML = '';
   var frag = document.createDocumentFragment();
   var list = evs.slice(0, 10);
-  for (var i = 0; i < list.length; i++) { var c = futHomeCard(list[i].ev, list[i].league); if (c) frag.appendChild(c); }
+  for (var i = 0; i < list.length; i++) { var c = futHomeCard(list[i].ev, list[i].league, list[i].leagueId); if (c) frag.appendChild(c); }
   /* capas duplicadas: o loop volta a capa sem voltar para o começo (igual as outras fileiras) */
-  for (var j = 0; j < list.length; j++) { var c2 = futHomeCard(list[j].ev, list[j].league); if (c2) frag.appendChild(c2); }
+  for (var j = 0; j < list.length; j++) { var c2 = futHomeCard(list[j].ev, list[j].league, list[j].leagueId); if (c2) frag.appendChild(c2); }
   box.appendChild(frag);
 }
 function loadFutebol(force) {
@@ -3493,7 +3562,7 @@ function renderFutChips() {
   FUT_LEAGUES.forEach(function(lg) { chip(lg.name, lg.id); });
   box.appendChild(frag);
 }
-function futGameRow(ev) {
+function futGameRow(ev, leagueId) {
   var info = futGameInfo(ev);
   if (!info) return null;
   var home = info.home, away = info.away, status = info.status, stt = info.state;
@@ -3520,7 +3589,7 @@ function futGameRow(ev) {
   var wrap = document.createElement('div');
   wrap.className = 'fut-game-wrap';
   wrap.appendChild(row);
-  var fc = futFindChannel(ev);
+  var fc = futFindChannel(ev, leagueId);
   if (fc) {
     var chipRow = document.createElement('div');
     chipRow.className = 'fut-ch-row';
@@ -3535,11 +3604,11 @@ function futGameRow(ev) {
     var cn = document.createElement('span');
     cn.textContent = fc.ch.name;
     chip.appendChild(cn);
-    chip.onclick = function(e2) { if (e2 && e2.stopPropagation) e2.stopPropagation(); setSection('live'); openLiveChannel(fc.ch, st.live); };
+    chip.onclick = function(e2) { if (e2 && e2.stopPropagation) e2.stopPropagation(); playFutChannel(fc.ch); };
     chipRow.appendChild(chip);
     wrap.appendChild(chipRow);
     row.style.cursor = 'pointer';
-    row.onclick = function() { setSection('live'); openLiveChannel(fc.ch, st.live); };
+    row.onclick = function() { playFutChannel(fc.ch); };
   }
   return wrap;
 }
@@ -3556,7 +3625,7 @@ function renderFutGames() {
     if (!evs.length) return;
     var h = document.createElement('div'); h.className = 'fut-league'; h.textContent = lg.name + ' — ' + evs.length + (evs.length === 1 ? ' jogo' : ' jogos');
     frag.appendChild(h);
-    for (var i = 0; i < evs.length; i++) { var r = futGameRow(evs[i]); if (r) { frag.appendChild(r); shown++; } }
+    for (var i = 0; i < evs.length; i++) { var r = futGameRow(evs[i], lg.id); if (r) { frag.appendChild(r); shown++; } }
   });
   fb.totalGames = total;
   box.appendChild(frag);
@@ -3676,11 +3745,21 @@ function openCast(name) {
 }
 on('bCastBack', 'click', function() { handleBackAction(false); });
 function openLiveChannel(ch, ls) {
+  /* v16.1 (defeito 3): sem URL válida, avisa em vez de não fazer nada (o play()
+     retorna em silêncio quando não há URL — o usuário só via o canal "não ir"). */
+  if (!ch || !ch.url) { toast('Este canal não tem vídeo para abrir.'); return; }
   /* em pé: ao abrir o canal, fecha o painel da subcategoria para o player ficar visível */
   try { if ($('midCol')) $('midCol').classList.remove('expanded'); } catch (e) {}
   recordWatch('live', ch);
   ensureAppView();
-  if (st.cur && st.cur.url === ch.url && st.pl && st.pl.url === ch.url) { goFs(); return; }
+  /* 2º toque no canal que já está tocando vai para tela cheia — mas só se o vídeo
+     estiver tocando de verdade. Se ele foi parado no meio (ex.: voltou do Futebol,
+     que chama stop()), st.pl ainda aponta para ele mas o vídeo está parado: nesse
+     caso toca de novo em vez de só tentar a tela cheia num vídeo parado. */
+  var vLive = $('vid');
+  var alreadyPlaying = st.cur && st.cur.url === ch.url && st.pl && st.pl.url === ch.url
+    && vLive && !vLive.paused && !vLive.ended && vLive.readyState >= 2;
+  if (alreadyPlaying) { goFs(); return; }
   st.vodMode = false;
   st.cur = ch;
   st.cl = ls || st.cl;
