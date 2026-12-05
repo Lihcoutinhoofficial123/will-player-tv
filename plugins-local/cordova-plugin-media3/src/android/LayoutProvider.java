@@ -26,8 +26,9 @@ import android.app.*;
 import android.graphics.*;
 import android.util.*;
 import android.view.*;
+import android.widget.*;
 import androidx.media3.common.ForwardingPlayer;
-import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.*;
 import java.lang.String;
 import org.json.*;
 import com.squareup.picasso.*;
@@ -36,72 +37,58 @@ import android.util.Log;
 public class LayoutProvider {
     public static final String TAG = "LayoutProvider";
 
-    private static enum Button {
+    private enum BUTTON {
         exo_prev, exo_rew, exo_play, exo_pause, exo_ffwd, exo_next
     }
 
     public static FrameLayout getMainLayout(Activity activity) {
         FrameLayout layout = new FrameLayout(activity);
-        layout.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        layout.setBackgroundColor(Color.BLACK);
+        layout.setLayoutParams(new LinearLayout.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT));
+        layout.setKeepScreenOn(true);
         return layout;
     }
 
     public static PlayerView getExoPlayerView(Activity activity, Configuration config) {
         PlayerView view = new PlayerView(activity);
-        view.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        view.setUseController(true);
-        view.setShowBuffering(config.showBuffering() ? PlayerView.SHOW_BUFFERING_WHEN_PLAYING : PlayerView.SHOW_BUFFERING_NEVER);
-        view.setResizeMode(config.isAspectRatioFillScreen() ? androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL : androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
-        view.setBackgroundColor(Color.BLACK);
+        view.setLayoutParams(new LinearLayout.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT));
+        if (config.isAspectRatioFillScreen()) {
+            view.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
+        }
+        view.setShowMultiWindowTimeBar(true);
+        view.setControllerHideOnTouch(true);
+        view.setControllerShowTimeoutMs((int) config.getHideTimeout());
         setupController(view, activity, config.getController());
         return view;
     }
 
-    public static LinearLayout getBackgroundLinearLayout(Activity activity) {
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        layout.setBackgroundColor(Color.TRANSPARENT);
-        return layout;
-    }
-
-    public static FrameLayout.LayoutParams getDialogLayoutParams(Activity activity, Configuration config) {
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        JSONObject dimensions = config.getDimensions();
-        if (dimensions != null) {
-            int width = dimensions.optInt("width", FrameLayout.LayoutParams.MATCH_PARENT);
-            int height = dimensions.optInt("height", FrameLayout.LayoutParams.MATCH_PARENT);
-            params = new FrameLayout.LayoutParams(width, height);
-        }
-        return params;
-    }
-
     public static void setupController(PlayerView parentView, Activity activity, JSONObject controller) {
-        if (controller == null) {
-            return;
+        if (controller != null) {
+            parentView.setUseController(true);
+            setupButtons(parentView, activity, controller);
+            setupBar(parentView, activity, controller);
+            setupBuffering(parentView, activity, controller);
         }
-        setupButtons(parentView, activity, controller);
-        setupBar(parentView, activity, controller);
-        setupSurface(parentView, activity, controller);
-        setupPlaybackSpeedButton(parentView, activity, controller);
-        setupPipButton(parentView, activity, controller);
-        setupSeekButtons(parentView, activity, controller);
-        setupNextButton(parentView, activity, controller);
+        else {
+            parentView.setUseController(false);
+        }
     }
 
     private static void setupButtons(PlayerView parentView, Activity activity, JSONObject controller) {
-        // Check if the controller has buttons
-        if (controller.optBoolean("hideControls", false)) {
-            LinearLayout exoButtons = (LinearLayout) findView(parentView, activity, "exo_buttons");
-            if (null != exoButtons) {
-                exoButtons.setVisibility(View.GONE);
-            }
-        }
-        else if (controller.optBoolean("backButton", false)) {
-            LinearLayout exoButtons = (LinearLayout) findView(parentView, activity, "exo_buttons");
-            if (null != exoButtons) {
-                exoButtons.setVisibility(View.VISIBLE);
+        String packageName = activity.getPackageName();
+        int buttonsColor = Color.parseColor(controller.optString("buttonsColor", "#FFFFFF"));
+        JSONObject buttonsConfig = controller.optJSONObject("controlIcons");
+        if (buttonsConfig != null) {
+            for (BUTTON button : BUTTON.values()) {
+                ImageButton imageButton = (ImageButton) findView(parentView, activity, button.toString());
+                if (imageButton != null) {
+                    String iconUrl = buttonsConfig.optString(button.toString(), null);
+                    if (iconUrl != null && !iconUrl.isEmpty()) {
+                        Picasso.get().load(iconUrl).into(imageButton);
+                    }
+                    else {
+                        imageButton.setColorFilter(buttonsColor);
+                    }
+                }
             }
         }
         else {
@@ -113,6 +100,10 @@ public class LayoutProvider {
     }
 
     private static void setupBar(PlayerView parentView, Activity activity, JSONObject controller) {
+        String streamTitle = controller.optString("streamTitle", null);
+        String streamDescription = controller.optString("streamDescription", null);
+        String streamImage = controller.optString("streamImage", null);
+        int textColor = Color.parseColor(controller.optString("textColor", "#FFFFFF"));
         ImageView imageView = (ImageView) findView(parentView, activity, "exo_image");
         TextView titleView = (TextView) findView(parentView, activity, "exo_title");
         TextView subtitleView = (TextView) findView(parentView, activity, "exo_subtitle");
@@ -123,15 +114,19 @@ public class LayoutProvider {
             positionView = (TextView) findView(timebarView, activity, "exo_position");
             durationView = (TextView) findView(timebarView, activity, "exo_duration");
         }
+
+        if (null != titleView) {
+            titleView.setTextColor(textColor);
+        }
+        if (null != subtitleView) {
+            subtitleView.setTextColor(textColor);
+        }
         if (null != positionView) {
-            positionView.setTextColor(Color.WHITE);
+            positionView.setTextColor(textColor);
         }
         if (null != durationView) {
-            durationView.setTextColor(Color.WHITE);
+            durationView.setTextColor(textColor);
         }
-        String streamImage = controller.optString("streamImage");
-        String streamTitle = controller.optString("streamTitle");
-        String streamDescription = controller.optString("streamDescription");
         if(null != streamImage && null != imageView) {
             Picasso.get().load(streamImage).into(imageView);
         }
@@ -139,125 +134,86 @@ public class LayoutProvider {
             titleView.setText(streamTitle);
         }
         if (null != subtitleView) {
-            if (null != streamDescription && !streamDescription.equals("null")) {
+            if (null != streamDescription && !streamDescription.equals("null")) { // TODO: Why are we getting string "null" here?
                 subtitleView.setText(streamDescription);
             }
             else {
                 subtitleView.setVisibility(View.GONE);
             }
         }
-        if (controller.optBoolean("hideProgress") && null != timebarView) {
-            timebarView.setVisibility(View.GONE);
-        }
-    }
-
-    private static void setupSurface(PlayerView parentView, Activity activity, JSONObject controller) {
-        View surfaceView = findView(parentView, activity, "exo_content_frame");
-        if (null != surfaceView) {
-            surfaceView.setBackgroundColor(Color.BLACK);
-        }
-    }
-
-    private static void setupPlaybackSpeedButton(PlayerView parentView, Activity activity, JSONObject controller) {
-        TextView playbackSpeedButton = (TextView) findView(parentView, activity, "exo_playback_speed");
-        if (null != playbackSpeedButton) {
-            playbackSpeedButton.setVisibility(View.GONE);
+        if (controller.optBoolean("hideProgress")) {
+            if (null != timebarView) {
+                timebarView.setVisibility(View.GONE);
+            }
         }
         else {
-            // Create a new playback speed button
-            TextView newPlaybackSpeedButton = new TextView(activity);
-            newPlaybackSpeedButton.setText("1.0x");
-            newPlaybackSpeedButton.setTextColor(Color.WHITE);
-            newPlaybackSpeedButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            newPlaybackSpeedButton.setPadding(16, 16, 16, 16);
-            newPlaybackSpeedButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    // TODO: Implement playback speed change
+            if (controller.optBoolean("hidePosition", false)) {
+                if (null != positionView) {
+                    positionView.setVisibility(View.GONE);
                 }
-            });
-            // Add the button to the controller view
-            if (parentView instanceof ViewGroup) {
-                ((ViewGroup) parentView).addView(newPlaybackSpeedButton);
+            }
+            if (controller.optBoolean("hideDuration", false)) {
+                if (null != durationView) {
+                    durationView.setVisibility(View.GONE);
+                }
             }
         }
     }
 
-    private static void setupPipButton(PlayerView parentView, Activity activity, JSONObject controller) {
-        ImageView pipButton = (ImageView) findView(parentView, activity, "exo_pip");
-        if (null != pipButton) {
-            pipButton.setVisibility(View.GONE);
-        }
-        else {
-            // Create a new PIP button
-            ImageView newPipButton = new ImageView(activity);
-            newPipButton.setImageResource(android.R.drawable.ic_menu_more);
-            newPipButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    // TODO: Implement PIP mode
-                }
-            });
-            // Add the button to the controller view
-            if (parentView instanceof ViewGroup) {
-                ((ViewGroup) parentView).addView(newPipButton);
-            }
+    private static void setupBuffering(PlayerView parentView, Activity activity, JSONObject controller) {
+        int bufferingColor = Color.parseColor(controller.optString("bufferingColor", "#FFFFFF"));
+        ProgressBar bufferingView = (ProgressBar) findView(parentView, activity, "exo_buffering");
+        if (null != bufferingView) {
+            bufferingView.getIndeterminateDrawable().setColorFilter(bufferingColor, PorterDuff.Mode.SRC_IN);
         }
     }
 
-    private static void setupSeekButtons(PlayerView parentView, Activity activity, JSONObject controller) {
-        ImageView rewindButton = (ImageView) findView(parentView, activity, "exo_rew");
-        ImageView fastForwardButton = (ImageView) findView(parentView, activity, "exo_ffwd");
-        if (null != rewindButton) {
-            rewindButton.setVisibility(View.GONE);
-        }
-        if (null != fastForwardButton) {
-            fastForwardButton.setVisibility(View.GONE);
+    public static void setBufferingVisibility(PlayerView parentView, Activity activity, boolean visible) {
+        ProgressBar bufferingView = (ProgressBar) findView(parentView, activity, "exo_buffering");
+        if (null != bufferingView) {
+            bufferingView.setVisibility(visible ? View.VISIBLE : View.GONE);
         }
     }
 
-    private static View findView(View parentView, Activity activity, String viewId) {
-        if (null == parentView) {
+    private static View findView(View view, Activity activity, String name) {
+        if (null == view) {
             return null;
         }
-        int resId = activity.getResources().getIdentifier(viewId, "id", activity.getPackageName());
-        if (0 == resId) {
-            resId = androidx.media3.ui.R.id.exo_controller;
-            if (viewId.equals("exo_buttons")) {
-                resId = androidx.media3.ui.R.id.exo_bottom_bar;
-            } else if (viewId.equals("exo_image")) {
-                resId = androidx.media3.ui.R.id.exo_artwork;
-            } else if (viewId.equals("exo_title")) {
-                resId = androidx.media3.ui.R.id.exo_title;
-            } else if (viewId.equals("exo_subtitle")) {
-                resId = androidx.media3.ui.R.id.exo_subtitle;
-            } else if (viewId.equals("exo_timebar")) {
-                resId = androidx.media3.ui.R.id.exo_progress;
-            } else if (viewId.equals("exo_position")) {
-                resId = androidx.media3.ui.R.id.exo_position;
-            } else if (viewId.equals("exo_duration")) {
-                resId = androidx.media3.ui.R.id.exo_duration;
-            }
-        }
-        return parentView.findViewById(resId);
+        int viewId = activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+        return view.findViewById(viewId);
     }
 
-    private static void setupNextButton(PlayerView parentView, Activity activity, JSONObject controller) {
-        ImageView nextButton = (ImageView) findView(parentView, activity, "exo_next");
-        if (null != nextButton) {
-            nextButton.setVisibility(View.GONE);
+    public static WindowManager.LayoutParams getDialogLayoutParams(Activity activity, Configuration config, Dialog dialog) {
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams();
+        params.copyFrom(dialog.getWindow().getAttributes());
+        JSONObject dimensions = config.getDimensions();
+        if (dimensions != null) {
+            int width = dimensions.optInt("width", -1);
+            int height = dimensions.optInt("height", -1);
+            if (width > 0) {
+                params.width = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, width, activity.getResources().getDisplayMetrics());
+            }
+            else {
+                params.width = WindowManager.LayoutParams.MATCH_PARENT;
+            }
+            if (height > 0) {
+                params.height = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, height, activity.getResources().getDisplayMetrics());
+            }
+            else {
+                params.height = WindowManager.LayoutParams.MATCH_PARENT;
+            }
         }
-        ImageView prevButton = (ImageView) findView(parentView, activity, "exo_prev");
-        if (null != prevButton) {
-            prevButton.setVisibility(View.GONE);
+        else {
+            params.width = WindowManager.LayoutParams.MATCH_PARENT;
+            params.height = WindowManager.LayoutParams.MATCH_PARENT;
         }
-        ImageView rewindButton = (ImageView) findView(parentView, activity, "exo_rew");
-        if (null != rewindButton) {
-            rewindButton.setVisibility(View.GONE);
-        }
-        ImageView fastForwardButton = (ImageView) findView(parentView, activity, "exo_ffwd");
-        if (null != fastForwardButton) {
-            fastForwardButton.setVisibility(View.GONE);
-        }
+        return params;
+    }
+
+    public static LinearLayout getBackgroundLinearLayout(Activity activity) {
+        LinearLayout layout = new LinearLayout(activity);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        return layout;
     }
 }
