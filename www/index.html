@@ -937,6 +937,15 @@ video {
 .fut-status.live { background:var(--rd); color:#fff; }
 .fut-status.post { background:#3f3f46; }
 .fut-league { font-size:.72rem; font-weight:900; color:#d4d4d8; margin-top:6px; }
+/* v16 Futebol: canal que transmite o jogo (quadradinho clicavel) */
+.fut-game-wrap { display:flex; flex-direction:column; gap:4px; }
+.fut-ch-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding-left:2px; }
+.fut-ch-label { font-size:.6rem; font-weight:800; color:#a1a1aa; white-space:nowrap; }
+.fut-ch { display:flex; align-items:center; gap:6px; background:#181822; border:1px solid #3f3f46; border-radius:20px; padding:4px 10px 4px 5px; cursor:pointer; color:#fff; font-size:.72rem; font-weight:800; }
+.fut-ch img { width:20px; height:20px; object-fit:contain; border-radius:50%; background:#111; }
+.fut-ch-live { border-color:var(--rd); background:#2a0d10; }
+.fut-ch-live::after { content:'AO VIVO'; font-size:.55rem; font-weight:900; color:#ff6b73; }
+.fut-ch-suggest { border-style:dashed; }
 .epg-bar { height:5px; background:#27272a; border-radius:4px; overflow:hidden; margin-top:6px; }
 .epg-bar > div { height:100%; background:var(--rd); }
 .cast-row { display:flex; gap:10px; overflow-x:auto; padding:6px 0 2px; }
@@ -963,6 +972,20 @@ video {
 .nf-card .nf-ttl { font-size: 12px; font-weight: 800; margin-top: 5px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #fff; }
 .nf-card-live { min-width: 150px; width: 150px; }
 .nf-card-live img { aspect-ratio: 16/9; }
+/* v16 Futebol: cartao de jogo na fileira "Jogos de hoje" da home */
+.nf-card-fut { min-width: 176px; width: 176px; background: #181822; border: 1px solid #2e2e3d; border-radius: 10px; padding: 10px; }
+.nf-card-fut .nf-fut-league { font-size: 10px; font-weight: 900; color: #a1a1aa; text-transform: uppercase; letter-spacing: .4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf-card-fut .nf-fut-teams { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.nf-card-fut .nf-fut-team { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.nf-card-fut .nf-fut-team img { width: 30px; height: 30px; object-fit: contain; }
+.nf-card-fut .nf-fut-team span { font-size: 11px; font-weight: 800; text-align: center; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #fff; }
+.nf-card-fut .nf-fut-score { font-size: 15px; font-weight: 900; text-align: center; min-width: 44px; color: #fff; }
+.nf-card-fut .nf-fut-score small { display: block; font-size: 9px; color: #a1a1aa; font-weight: 700; }
+.nf-card-fut .nf-fut-badge { font-size: 9px; font-weight: 900; padding: 2px 7px; border-radius: 20px; background: #27272a; color: #e4e4e7; width: fit-content; }
+.nf-card-fut .nf-fut-badge.live { background: var(--rd); color: #fff; }
+.nf-card-fut .nf-fut-ch { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 11px; font-weight: 800; color: #fca5a5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf-card-fut .nf-fut-ch img { width: 18px; height: 18px; object-fit: contain; border-radius: 50%; background: #111; flex-shrink: 0; }
+.nf-card-fut .nf-fut-ch.suggest { color: #a1a1aa; }
 /* Will Player TV em 3D rodando */
 @keyframes wpSpin3d { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
 .brand-icon { animation: wpSpin3d 5s linear infinite; transform-style: preserve-3d; }
@@ -1220,6 +1243,8 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
         </div>
       </div>
     </div>
+    <div class="nf-row-title" id="nfRowFutTitle" style="display:none">⚽ Jogos de hoje</div>
+    <div class="nf-row" id="nfRowFut" style="display:none"></div>
     <div class="nf-row-title">Para você</div>
     <div class="nf-row" id="nfRowForYou"></div>
     <div class="nf-row-title">Em alta</div>
@@ -1581,7 +1606,7 @@ function nfCard(item, kind, ls) {
   var b = document.createElement('button');
   b.type = 'button';
   b.className = 'nf-card' + (kind === 'live' ? ' nf-card-live' : '');
-  b.appendChild(makeThumbImg('poster-img', item.logo));
+  b.appendChild(makeThumbImg('poster-img', item.logo, item.name));
   var t = document.createElement('div');
   t.className = 'nf-ttl';
   t.textContent = item.name || '';
@@ -1695,6 +1720,7 @@ function renderNetflixHome() {
   fill('nfRowMovies', moviesSorted, 'movie', moviesSorted);
   fill('nfRowSeries', serList, 'series', serList);
   fill('nfRowLive', liveSorted, 'live', liveSorted);
+  renderHomeFutRow(); /* v16: fileira "Jogos de hoje" (escondida sem dados) */
   for (var _sj = 0; _sj < _nfr.length; _sj++) { var _rr = _nfr[_sj]; if (savedRowScroll[_rr.id] !== undefined) _rr.scrollLeft = savedRowScroll[_rr.id]; }
 }
 
@@ -2657,12 +2683,12 @@ function loadXt(rh, ru, rp) {
     ];
     var subRes = new Array(subUrls.length);
     var subDone = 0;
+    var homeShownEarly = false;
+    st._homeEarly = false;
 
-    function finalizeXt() {
-      if (finished) return;
-      clearTimeout(hardTimer);
-      finished = true;
-
+    /* v16 Entrada progressiva: monta as listas com o que ja chegou (categorias
+       que ainda nao chegaram usam o nome padrao e sao corrigidas quando chegam). */
+    function buildListsFromSub() {
       var mp = function(a) {
         var m = {};
         if (!Array.isArray(a)) return m;
@@ -2724,6 +2750,28 @@ function loadXt(rh, ru, rp) {
         };
       }
       st.series = sm;
+    }
+    /* Mostra a home assim que ao vivo OU filmes chegarem (nao espera as 6 listas).
+       As outras listas vao preenchendo a home quando chegam. */
+    function showHomeEarly() {
+      if (finished) return; /* finalize final ja rodou: nao mexe mais */
+      if (subRes[1] == null && subRes[3] == null) return; /* espera ao menos uma lista de itens */
+      buildListsFromSub();
+      if (!st.live.length && !st.movies.length && !Object.keys(st.series).length) return;
+      if (!homeShownEarly) {
+        homeShownEarly = true;
+        st._homeEarly = true;
+        setScreen('home');
+      } else {
+        updCounts(); /* ja na home: so atualiza as fileiras com a lista que chegou */
+      }
+    }
+
+    function finalizeXt() {
+      if (finished) return;
+      clearTimeout(hardTimer);
+      finished = true;
+      buildListsFromSub();
       if (!st.live.length && !st.movies.length && !Object.keys(st.series).length) {
         setConnStatus('xt', 'err', 'Conectou, mas as listas vieram vazias. Verifique se a conta está ativa e toque em Entrar de novo.');
         return;
@@ -2742,6 +2790,7 @@ function loadXt(rh, ru, rp) {
         getJson(subUrls[idx], function(d) {
           subRes[idx] = d;
           subDone++;
+          showHomeEarly();
           if (subDone === subUrls.length) { clearTimeout(guard); finalizeXt(); }
         });
       })(i);
@@ -2750,13 +2799,19 @@ function loadXt(rh, ru, rp) {
 }
 
 function done(srcBox) {
-  resetAppTasks();
+  var early = !!st._homeEarly;
+  st._homeEarly = false;
+  if (!early) resetAppTasks(); /* entrada progressiva ja entrou: nao limpa a navegacao */
   updCounts();
   var pw = st._partialWarn; st._partialWarn = null;
   if (pw && pw.length) setConnStatus(srcBox || 'xt', 'ok', 'Lista carregada, mas não carregou: ' + pw.join(', ') + '.');
   else setConnStatus(srcBox || 'xt', 'ok', 'Lista carregada com sucesso!');
   try { serCacheApply(); prefetchSeries(); } catch (e) {}
-  setTimeout(function() { setScreen('home'); if (pw && pw.length) { try { toast('Não carregou: ' + pw.join(', ') + '. Toque em Entrar de novo para tentar outra vez.'); } catch (e) {} } }, 150);
+  setTimeout(function() {
+    if (st.screen === 'cfg') setScreen('home'); /* ainda na tela de login: entra na home */
+    else updCounts(); /* ja dentro do app (entrada progressiva): so atualiza */
+    if (pw && pw.length) { try { toast('Não carregou: ' + pw.join(', ') + '. Toque em Entrar de novo para tentar outra vez.'); } catch (e) {} }
+  }, 150);
 }
 
 on('lXt', 'click', function() { loadXt($('iH').value, $('iU').value, $('iP').value); });
@@ -3180,19 +3235,231 @@ function futDateStr(offsetDays) {
 function futTimeStr(iso) {
   try { var d = new Date(iso); if (isNaN(d.getTime())) return ''; function p(n) { return (n < 10 ? '0' : '') + n; } return p(d.getHours()) + ':' + p(d.getMinutes()); } catch (e) { return ''; }
 }
-function loadFutebol() {
+/* ===== v16 Futebol: canal que transmite o jogo + fileira "Jogos de hoje" na home =====
+   O canal vem SEMPRE da lista Xtream do usuario (nada hardcoded, nenhum servidor
+   especifico). Primeiro tenta o EPG (get_short_epg) dos canais esportivos: se o
+   programa atual do canal menciona um time do jogo, esse e o canal. Sem EPG,
+   usa um canal esportivo conhecido da lista (ESPN, SporTV, Premiere...) como
+   SUGESTAO. Sem nenhum dos dois, o jogo aparece sem chip de canal (nunca inventa). */
+function futNormalize(s) {
+  try {
+    var t = String(s || '').toLowerCase();
+    t = t.normalize ? t.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : t;
+    return t.replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  } catch (e) { return String(s || '').toLowerCase(); }
+}
+function futGameInfo(ev) {
+  var comp = (ev && ev.competitions && ev.competitions[0]) || {};
+  var cs = comp.competitors || [];
+  var home = null, away = null;
+  for (var i = 0; i < cs.length; i++) { if (cs[i].homeAway === 'home') home = cs[i]; else if (cs[i].homeAway === 'away') away = cs[i]; }
+  if (!home || !away) return null;
+  var status = comp.status || {};
+  var state = (status.type && status.type.state) || '';
+  function nm(t) { return (t.team && (t.team.displayName || t.team.shortDisplayName)) || ''; }
+  function sh(t) { return (t.team && (t.team.shortDisplayName || t.team.displayName)) || ''; }
+  return { home: home, away: away, status: status, state: state,
+    homeName: nm(home), awayName: nm(away), homeShort: sh(home), awayShort: sh(away) };
+}
+var FUT_BROADCASTERS = /espn|sportv|premiere|fox\s*sports|tnt\s*sports|band\s*sports|dazn|paramount/i;
+function futSportsChannels() {
+  var re = /esport|futebol|futbol|sport/i;
+  var out = [];
+  for (var i = 0; i < (st.live || []).length; i++) {
+    var ch = st.live[i];
+    if (!ch) continue;
+    if (re.test(ch.category || '') || re.test(ch.name || '')) out.push(ch);
+  }
+  return out;
+}
+function futMatchEpg(info) {
+  if (!info || !st.futEpg) return null;
+  var names = [];
+  [info.homeName, info.awayName, info.homeShort, info.awayShort].forEach(function(n) {
+    var nn = futNormalize(n);
+    if (nn && nn.length >= 3 && names.indexOf(nn) === -1) names.push(nn);
+  });
+  if (!names.length) return null;
+  var best = null, bestScore = 0;
+  var sports = futSportsChannels();
+  for (var i = 0; i < sports.length; i++) {
+    var ch = sports[i];
+    var e = st.futEpg[ch.sid];
+    if (!e || !e.title) continue;
+    var t = futNormalize(e.title);
+    var score = 0;
+    for (var j = 0; j < names.length; j++) { if (t.indexOf(names[j]) >= 0) score += 2; }
+    if (score > bestScore) { bestScore = score; best = ch; }
+  }
+  return bestScore >= 2 ? best : null;
+}
+function futFindChannel(ev) {
+  var info = futGameInfo(ev);
+  if (!info) return null;
+  var epgCh = futMatchEpg(info);
+  if (epgCh) return { ch: epgCh, via: 'epg' };
+  var sports = futSportsChannels();
+  for (var i = 0; i < sports.length; i++) {
+    if (FUT_BROADCASTERS.test(sports[i].name || '')) return { ch: sports[i], via: 'suggest' };
+  }
+  return null;
+}
+function futLoadEpg() {
+  if (!st.creds) return;
+  if (st.futEpgLoading) return;
+  if (st.futEpgAt && (Date.now() - st.futEpgAt) < 15 * 60 * 1000) return; /* EPG recente: nao busca de novo */
+  var sports = futSportsChannels().slice(0, 12);
+  if (!sports.length) return;
+  st.futEpgLoading = true;
+  st.futEpg = st.futEpg || {};
+  var pending = sports.length;
+  function oneDone() {
+    if (--pending <= 0) { st.futEpgLoading = false; st.futEpgAt = Date.now(); renderFutGames(); renderHomeFutRow(); }
+  }
+  sports.forEach(function(ch) {
+    if (!ch.sid) { oneDone(); return; }
+    getJson(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_short_epg&stream_id=' + encodeURIComponent(ch.sid) + '&limit=2', function(e) {
+      if (e && e.epg_listings && e.epg_listings[0]) {
+        st.futEpg[ch.sid] = { title: b64(e.epg_listings[0].title || ''), at: Date.now() };
+      }
+      oneDone();
+    });
+  });
+}
+function futGameRank(ev) {
+  var info = futGameInfo(ev);
+  var stt = info ? info.state : '';
+  if (stt === 'in') return 0;
+  if (stt === 'pre') return 1;
+  return 2;
+}
+function futTodayEvents() {
+  var out = [];
+  var src = null;
+  if (st.futebolToday && st.futebolToday.leagues) src = st.futebolToday.leagues;
+  else if (st.futebol && st.futebol.day === 'hoje' && st.futebol.leagues) src = st.futebol.leagues;
+  if (!src) return out;
+  FUT_LEAGUES.forEach(function(lg) {
+    var evs = src[lg.id] || [];
+    for (var i = 0; i < evs.length; i++) out.push({ ev: evs[i], league: lg.name });
+  });
+  out.sort(function(a, b) { return futGameRank(a.ev) - futGameRank(b.ev); });
+  return out;
+}
+/* Busca os jogos de HOJE em segundo plano para a fileira da home, sem tocar na
+   aba que o usuario esta vendo no Futebol. Reaproveita o que o Futebol ja buscou. */
+function futEnsureToday() {
+  var c = st.futebolToday;
+  if (c && (c.done || c.loading)) return;
+  if (st.futebol && st.futebol.day === 'hoje') {
+    if (!st.futebol.done) return; /* loadFutebol ja esta buscando hoje; o cache e alimentado la */
+    st.futebolToday = { leagues: st.futebol.leagues, ok: st.futebol.ok, done: true, loading: false, at: Date.now() };
+    renderHomeFutRow();
+    return;
+  }
+  st.futebolToday = { leagues: {}, pending: FUT_LEAGUES.length, ok: 0, done: false, loading: true };
+  var ds = futDateStr(0);
+  FUT_LEAGUES.forEach(function(lg) {
+    getJson('https://site.api.espn.com/apis/site/v2/sports/soccer/' + lg.id + '/scoreboard?dates=' + ds, function(d) {
+      var cc = st.futebolToday; if (!cc) return;
+      cc.pending--;
+      if (d && Array.isArray(d.events)) { cc.ok++; cc.leagues[lg.id] = d.events; }
+      renderHomeFutRow();
+      if (cc.pending <= 0) { cc.done = true; cc.loading = false; cc.at = Date.now(); renderHomeFutRow(); }
+    });
+  });
+}
+function futHomeCard(ev, leagueName) {
+  var info = futGameInfo(ev);
+  if (!info) return null;
+  var fc = futFindChannel(ev);
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'nf-card nf-card-fut';
+  var lg = document.createElement('div'); lg.className = 'nf-fut-league'; lg.textContent = leagueName || '';
+  b.appendChild(lg);
+  var teams = document.createElement('div'); teams.className = 'nf-fut-teams';
+  function teamEl(t, short) {
+    var d = document.createElement('div'); d.className = 'nf-fut-team';
+    if (t.team && t.team.logo) { var im = document.createElement('img'); im.src = safeImgSrc(t.team.logo); im.alt = ''; attachImgFallback(im); d.appendChild(im); }
+    var nm = document.createElement('span'); nm.textContent = short || '';
+    d.appendChild(nm); return d;
+  }
+  teams.appendChild(teamEl(info.home, info.homeShort));
+  var sc = document.createElement('div'); sc.className = 'nf-fut-score';
+  if (info.state === 'post') sc.innerHTML = escHtml(info.home.score || '0') + ' x ' + escHtml(info.away.score || '0') + '<small>ENCERRADO</small>';
+  else if (info.state === 'in') sc.innerHTML = escHtml(info.home.score || '0') + ' x ' + escHtml(info.away.score || '0') + '<small>' + escHtml((info.status && info.status.displayClock) || 'AO VIVO') + '</small>';
+  else sc.innerHTML = '<small>' + escHtml(futTimeStr(ev.date)) + '</small>';
+  teams.appendChild(sc);
+  teams.appendChild(teamEl(info.away, info.awayShort));
+  b.appendChild(teams);
+  var badge = document.createElement('span');
+  badge.className = 'nf-fut-badge' + (info.state === 'in' ? ' live' : '');
+  badge.textContent = info.state === 'in' ? 'AO VIVO' : info.state === 'post' ? 'ENCERRADO' : (futTimeStr(ev.date) || '');
+  b.appendChild(badge);
+  if (fc) {
+    var ch = document.createElement('div');
+    ch.className = 'nf-fut-ch' + (fc.via === 'epg' ? '' : ' suggest');
+    if (fc.ch.logo) { var ci = document.createElement('img'); ci.src = safeImgSrc(fc.ch.logo); ci.alt = ''; attachImgFallback(ci); ch.appendChild(ci); }
+    var cn = document.createElement('span');
+    cn.textContent = (fc.via === 'epg' ? '▶ ' : '') + fc.ch.name;
+    ch.appendChild(cn);
+    b.appendChild(ch);
+  }
+  b.onclick = function() {
+    if (fc) { setSection('live'); openLiveChannel(fc.ch, st.live); }
+    else setSection('futebol');
+  };
+  return b;
+}
+function renderHomeFutRow() {
+  var title = $('nfRowFutTitle'), box = $('nfRowFut');
+  if (!title || !box) return;
+  var evs = futTodayEvents();
+  if (!evs.length) { title.style.display = 'none'; box.style.display = 'none'; box.innerHTML = ''; return; }
+  futEnsureToday();
+  futLoadEpg();
+  title.style.display = '';
+  box.style.display = '';
+  box.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  var list = evs.slice(0, 10);
+  for (var i = 0; i < list.length; i++) { var c = futHomeCard(list[i].ev, list[i].league); if (c) frag.appendChild(c); }
+  /* capas duplicadas: o loop volta a capa sem voltar para o começo (igual as outras fileiras) */
+  for (var j = 0; j < list.length; j++) { var c2 = futHomeCard(list[j].ev, list[j].league); if (c2) frag.appendChild(c2); }
+  box.appendChild(frag);
+}
+function loadFutebol(force) {
   var day = (st.futebol && st.futebol.day) || 'hoje';
   var ds = futDateStr(day === 'amanha' ? 1 : 0);
   st.futebol = { day: day, leagues: {}, pending: FUT_LEAGUES.length, ok: 0, done: false, totalGames: 0, filter: (st.futebol && st.futebol.filter) || 'Todos' };
   var stEl = $('futStatus'); if (stEl) stEl.textContent = 'Carregando jogos de ' + (day === 'amanha' ? 'amanhã' : 'hoje') + '...';
   var g = $('futGames'); if (g) g.innerHTML = '';
   renderFutChips();
+  /* v16: se a home ja buscou os jogos de hoje (e o cache e recente), reaproveita (nao busca a ESPN 2x). force=true (toque na aba) sempre busca de novo. */
+  if (!force && day === 'hoje' && st.futebolToday && st.futebolToday.done && st.futebolToday.ok && st.futebolToday.at && (Date.now() - st.futebolToday.at) < 10 * 60 * 1000) {
+    st.futebol.leagues = st.futebolToday.leagues;
+    st.futebol.ok = st.futebolToday.ok;
+    st.futebol.pending = 0;
+    st.futebol.done = true;
+    renderFutGames();
+    renderHomeFutRow();
+    futLoadEpg();
+    return;
+  }
   FUT_LEAGUES.forEach(function(lg) {
     getJson('https://site.api.espn.com/apis/site/v2/sports/soccer/' + lg.id + '/scoreboard?dates=' + ds, function(d) {
       var fb = st.futebol; if (!fb || fb.day !== day) return; /* trocou de aba: ignora a resposta atrasada */
       fb.pending--;
       if (d && Array.isArray(d.events)) { fb.ok++; fb.leagues[lg.id] = d.events; }
+      /* v16: alimenta o cache de hoje da home (para nao buscar 2x) */
+      if (day === 'hoje') {
+        st.futebolToday = st.futebolToday || { leagues: {}, ok: 0, done: false, loading: false, at: 0 };
+        if (d && Array.isArray(d.events)) { st.futebolToday.ok = (st.futebolToday.ok || 0) + 1; st.futebolToday.leagues[lg.id] = d.events; }
+        if (fb.pending <= 0) { st.futebolToday.done = true; st.futebolToday.loading = false; st.futebolToday.at = Date.now(); }
+      }
       renderFutGames();
+      renderHomeFutRow();
       if (fb.pending <= 0) {
         fb.done = true;
         if (!fb.ok) renderFutebolFallback();
@@ -3200,6 +3467,7 @@ function loadFutebol() {
       }
     });
   });
+  futLoadEpg();
 }
 function renderFutebol() {
   var day = (st.futebol && st.futebol.day) || 'hoje';
@@ -3226,13 +3494,9 @@ function renderFutChips() {
   box.appendChild(frag);
 }
 function futGameRow(ev) {
-  var comp = (ev.competitions && ev.competitions[0]) || {};
-  var cs = comp.competitors || [];
-  var home = null, away = null;
-  for (var i = 0; i < cs.length; i++) { if (cs[i].homeAway === 'home') home = cs[i]; else if (cs[i].homeAway === 'away') away = cs[i]; }
-  if (!home || !away) return null;
-  var status = comp.status || {};
-  var stt = (status.type && status.type.state) || '';
+  var info = futGameInfo(ev);
+  if (!info) return null;
+  var home = info.home, away = info.away, status = info.status, stt = info.state;
   var row = document.createElement('div');
   row.className = 'fut-game';
   function teamEl(t, cls) {
@@ -3252,7 +3516,32 @@ function futGameRow(ev) {
   badge.className = 'fut-status' + (stt === 'in' ? ' live' : stt === 'post' ? ' post' : '');
   badge.textContent = stt === 'in' ? 'AO VIVO' : stt === 'post' ? 'FIM' : (futTimeStr(ev.date) || '');
   row.appendChild(badge);
-  return row;
+  /* v16: canal que transmite o jogo (quadradinho clicavel). Sem canal, sem chip. */
+  var wrap = document.createElement('div');
+  wrap.className = 'fut-game-wrap';
+  wrap.appendChild(row);
+  var fc = futFindChannel(ev);
+  if (fc) {
+    var chipRow = document.createElement('div');
+    chipRow.className = 'fut-ch-row';
+    var lb = document.createElement('span');
+    lb.className = 'fut-ch-label';
+    lb.textContent = fc.via === 'epg' ? 'Passando em:' : 'Sugestão:';
+    chipRow.appendChild(lb);
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'fut-ch' + (fc.via === 'epg' ? ' fut-ch-live' : ' fut-ch-suggest');
+    if (fc.ch.logo) { var ci = document.createElement('img'); ci.src = safeImgSrc(fc.ch.logo); ci.alt = ''; attachImgFallback(ci); chip.appendChild(ci); }
+    var cn = document.createElement('span');
+    cn.textContent = fc.ch.name;
+    chip.appendChild(cn);
+    chip.onclick = function(e2) { if (e2 && e2.stopPropagation) e2.stopPropagation(); setSection('live'); openLiveChannel(fc.ch, st.live); };
+    chipRow.appendChild(chip);
+    wrap.appendChild(chipRow);
+    row.style.cursor = 'pointer';
+    row.onclick = function() { setSection('live'); openLiveChannel(fc.ch, st.live); };
+  }
+  return wrap;
 }
 function renderFutGames() {
   var box = $('futGames'); if (!box) return;
@@ -3279,6 +3568,7 @@ function renderFutGames() {
     else if (!total) se.textContent = '';
   }
   if (fb.done && !total && !fb.ok) renderFutebolFallback();
+  renderHomeFutRow();
 }
 function renderFutebolFallback() {
   var box = $('futGames'); if (!box) return;
@@ -3297,7 +3587,7 @@ function renderFutebolFallback() {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'item-btn';
       var cleft = document.createElement('div'); cleft.className = 'cleft';
-      if (it.logo) cleft.appendChild(makeThumbImg('th sq', it.logo));
+      if (it.logo) cleft.appendChild(makeThumbImg('th sq', it.logo, it.name));
       var tw = document.createElement('div'); tw.style.minWidth = '0';
       tw.innerHTML = '<div class="cname">' + escHtml(it.name) + '</div><div class="csub">' + escHtml(it.category) + ' • Toque para assistir</div>';
       cleft.appendChild(tw); b.appendChild(cleft);
@@ -3311,8 +3601,8 @@ function futebolCountTxt() {
   if (st.futebol && st.futebol.totalGames) return st.futebol.totalGames + (st.futebol.totalGames === 1 ? ' jogo hoje' : ' jogos hoje');
   return 'Jogos do dia';
 }
-on('futTabHoje', 'click', function() { st.futebol = st.futebol || {}; st.futebol.day = 'hoje'; loadFutebol(); });
-on('futTabAmanha', 'click', function() { st.futebol = st.futebol || {}; st.futebol.day = 'amanha'; loadFutebol(); });
+on('futTabHoje', 'click', function() { st.futebol = st.futebol || {}; st.futebol.day = 'hoje'; loadFutebol(true); });
+on('futTabAmanha', 'click', function() { st.futebol = st.futebol || {}; st.futebol.day = 'amanha'; loadFutebol(true); });
 
 /* ===== v13 Elenco (MAX PRO: atores na sinopse + página do ator) ===== */
 function parseCast(c) {
@@ -3371,7 +3661,7 @@ function openCast(name) {
     (function(it) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'poster-card';
-      b.appendChild(makeThumbImg('poster-img', it.logo));
+      b.appendChild(makeThumbImg('poster-img', it.logo, it.name));
       var meta = document.createElement('div');
       meta.innerHTML = '<div class="poster-ttl">' + escHtml(it.name) + '</div><div class="poster-sub">' + escHtml(it.category || '') + '</div>';
       b.appendChild(meta);
@@ -3614,13 +3904,48 @@ for (var ni = 0; ni < navs.length; ni++) {
   (function(b) { b.onclick = function() { setSection(b.dataset.s); }; })(navs[ni]);
 }
 
-function makeThumbImg(cls, logoUrl) {
+/* v16 Otimização: capas nunca vazias. O placeholder (fundo escuro + inicial do
+   título) aparece na hora; a imagem real carrega quando a capa se aproxima da
+   tela (IntersectionObserver com margem generosa de 800px), nunca só quando já
+   está visível. Sem IntersectionObserver, carrega na hora. Se a imagem real
+   quebrar, o fallback existente (FB) entra. */
+function coverPlaceholder(label) {
+  var ch = String(label || 'W').trim().charAt(0).toUpperCase() || 'W';
+  var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='160'><rect width='120' height='160' fill='#181822'/><text x='60' y='96' font-family='Arial' font-weight='900' font-size='52' fill='#e50914' text-anchor='middle'>" + escHtml(ch) + "</text></svg>";
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+var coverObserver = null;
+function observeCover(img) {
+  if (typeof IntersectionObserver === 'undefined') return false;
+  try {
+    if (!coverObserver) {
+      coverObserver = new IntersectionObserver(function(entries) {
+        for (var i = 0; i < entries.length; i++) {
+          var e = entries[i];
+          if (!e.isIntersecting) continue;
+          var im = e.target;
+          try { coverObserver.unobserve(im); } catch (e2) {}
+          if (im.dataset && im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; }
+        }
+      }, { rootMargin: '800px 0px' });
+    }
+    coverObserver.observe(img);
+    return true;
+  } catch (e) { return false; }
+}
+function makeThumbImg(cls, logoUrl, label) {
   var img = document.createElement('img');
   img.className = cls;
-  img.alt = '';
+  img.alt = label || '';
   img.loading = 'lazy';
   img.decoding = 'async';
-  img.src = safeImgSrc(logoUrl);
+  var real = safeImgSrc(logoUrl);
+  /* placeholder bonito na hora (nunca quadrado vazio); a imagem real entra quando se aproxima */
+  img.src = coverPlaceholder(label);
+  if (real && real !== FB) {
+    img.dataset.src = real;
+    if (!observeCover(img)) { img.src = real; delete img.dataset.src; }
+  }
   attachImgFallback(img);
   return img;
 }
@@ -3733,7 +4058,7 @@ function renLeft() {
 
               var cleft = document.createElement('div');
               cleft.className = 'cleft';
-              if (it.logo) cleft.appendChild(makeThumbImg('th sq', it.logo));
+              if (it.logo) cleft.appendChild(makeThumbImg('th sq', it.logo, it.name));
               var txtWrap = document.createElement('div');
               txtWrap.style.minWidth = '0';
               txtWrap.innerHTML = '<div class="cname">' + escHtml(it.name) + '</div><div class="csub">Toque para assistir</div>';
@@ -3811,7 +4136,7 @@ function renMidLive() {
       cb.className = 'item-btn' + (ip ? ' ply' : is ? ' sel' : '');
       var cleft = document.createElement('div');
       cleft.className = 'cleft';
-      if (it.logo) cleft.appendChild(makeThumbImg('th sq', it.logo));
+      if (it.logo) cleft.appendChild(makeThumbImg('th sq', it.logo, it.name));
       var txtWrap = document.createElement('div');
       txtWrap.style.minWidth = '0';
       txtWrap.innerHTML = '<div class="cname">' + escHtml(it.name) + '</div><div class="csub">1x prévia • 2x tela cheia</div>';
@@ -3862,7 +4187,7 @@ function renVodCovers() {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'poster-card';
-        b.appendChild(makeThumbImg('poster-img', s.logo));
+        b.appendChild(makeThumbImg('poster-img', s.logo, s.name));
         var meta = document.createElement('div');
         meta.innerHTML = '<div class="poster-ttl">' + escHtml(s.name) + '</div><div class="poster-sub">' + escHtml(s.category) + '</div>';
         b.appendChild(meta);
@@ -3893,7 +4218,7 @@ function renVodCovers() {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'poster-card';
-      b.appendChild(makeThumbImg('poster-img', it.logo));
+      b.appendChild(makeThumbImg('poster-img', it.logo, it.name));
       var meta = document.createElement('div');
       meta.innerHTML = '<div class="poster-ttl">' + escHtml(it.name) + '</div><div class="poster-sub">' + (fv ? '★ Favorito • ' : '') + escHtml(it.category) + '</div>';
       b.appendChild(meta);
