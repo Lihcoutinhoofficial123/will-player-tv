@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <plugin xmlns="http://www.phonegap.com/ns/plugins/1.0"
-        id="cordova-plugin-exoplayer-tv"
-        version="2.6.0">
+        id="cordova-plugin-media3"
+        version="1.1.35-willplayer1">
 
     <name>ExoPlayer</name>
     <description>Cordova Plugin implementing ExoPlayer video/audio player</description>
@@ -50,17 +50,19 @@
         </edit-config>
 
         <!-- <source-file src="src/res/values/ids.xml" target-dir="res/values/"/>
-        <source-file src="src/res/values/styles.xml" target-dir="res/values/"/>
         <source-file src="src/res/values/constants.xml" target-dir="res/values/"/>
-        <source-file src="src/res/layout/exo_playback_control_view.xml" target-dir="res/layout/"/>
+        <source-file src="src/res/values/styles.xml" target-dir="res/values/"/>
+
         <source-file src="src/res/layout/exo_simple_player_view.xml" target-dir="res/layout/"/>
+        <source-file src="src/res/layout/exo_playback_control_view.xml" target-dir="res/layout/"/>
         <source-file src="src/res/layout/exo_rounded_corners.xml" target-dir="res/layout/"/>
-        <source-file src="src/res/drawable/play.png" target-dir="res/drawable/"/>
-        <source-file src="src/res/drawable/pause.png" target-dir="res/drawable/"/>
-        <source-file src="src/res/drawable/rewind.png" target-dir="res/drawable/"/>
+
         <source-file src="src/res/drawable/fastforward.png" target-dir="res/drawable/"/>
         <source-file src="src/res/drawable/next.png" target-dir="res/drawable/"/>
-        <source-file src="src/res/drawable/previous.png" target-dir="res/drawable/"/> -->
+        <source-file src="src/res/drawable/pause.png" target-dir="res/drawable/"/>
+        <source-file src="src/res/drawable/play.png" target-dir="res/drawable/"/>
+        <source-file src="src/res/drawable/previous.png" target-dir="res/drawable/"/>
+        <source-file src="src/res/drawable/rewind.png" target-dir="res/drawable/"/> -->
 
         <source-file src="src/android/CallbackResponse.java" target-dir="src/ma/naja7host/cordova/plugin/exoplayer/"/>
         <source-file src="src/android/Configuration.java" target-dir="src/ma/naja7host/cordova/plugin/exoplayer/"/>
