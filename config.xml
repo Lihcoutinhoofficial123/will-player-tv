@@ -13,6 +13,7 @@
     <plugin name="cordova-plugin-media3" spec="1.1.35" />
     <plugin name="cordova-plugin-chromecast" spec="https://github.com/Videodock/cordova-plugin-chromecast.git#a096638acdc77044b8214cf180c1f091dd48ddb9" />
     <plugin name="cordova-plugin-file" spec="^8.1.0" />
+    <plugin name="mediarouter-pin" spec="./plugins-local/mediarouter-pin" />
 
     <!-- Libera acesso a qualquer servidor de lista M3U / Xtream -->
     <access origin="*" />
@@ -31,7 +32,6 @@
     <preference name="Fullscreen" value="true" />
 
     <platform name="android">
-        <framework src="mediarouter-pin.gradle" custom="true" type="gradleReference" />
         <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
             <application android:usesCleartextTraffic="true" />
         </edit-config>

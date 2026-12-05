@@ -15,13 +15,15 @@
   "dependencies": {
     "cordova-plugin-media3": "1.1.35",
     "cordova-plugin-chromecast": "git+https://github.com/Videodock/cordova-plugin-chromecast.git#a096638acdc77044b8214cf180c1f091dd48ddb9",
-    "cordova-plugin-file": "^8.1.0"
+    "cordova-plugin-file": "^8.1.0",
+    "mediarouter-pin": "file:plugins-local/mediarouter-pin"
   },
   "cordova": {
     "plugins": {
       "cordova-plugin-media3": {},
       "cordova-plugin-chromecast": {},
-      "cordova-plugin-file": {}
+      "cordova-plugin-file": {},
+      "mediarouter-pin": {}
     }
   },
   "devDependencies": {
