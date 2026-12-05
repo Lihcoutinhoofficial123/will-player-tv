@@ -713,6 +713,13 @@ video {
 /* v17.1: botões de ação dentro do overlay do player (sem imagem / travado):
    o overlay fica DENTRO do vbox, então aparece até em tela cheia (vbox). */
 .ov-acts { display:flex; gap:8px; margin-top:8px; pointer-events:auto; flex-wrap:wrap; justify-content:center; }
+/* v18.1: link sutil de player externo — só aparece quando TODOS os motores
+   falham (nunca botões grandes; a troca de motor é automática). */
+.ov-mini-link { display:block; margin-top:6px; font-size:.62rem; color:#9ca3af; text-decoration:underline; pointer-events:auto; cursor:pointer; background:none; border:none; padding:2px 4px; }
+/* v18.1 Continuar assistindo: barra de progresso e tempo restante no cartão */
+.nf-prog { height:4px; background:#27272a; border-radius:4px; overflow:hidden; margin-top:5px; }
+.nf-prog > div { height:100%; background:var(--rd); }
+.nf-remain { font-size:11px; color:#a1a1aa; margin-top:3px; font-weight:700; }
 .cast-ball { overflow:hidden; }
 .cast-ball img { width:100%; height:100%; object-fit:cover; display:block; }
 
@@ -1046,6 +1053,41 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
 .left-col, .right-col, .mid-col { min-height: 0; }
 #liveRight .vbox { position: sticky; top: 0; z-index: 5; }
 
+/* ===== Configurações (v18.1): temas por variáveis + tela de ajustes ===== */
+:root { --rd2: #b80610; --glow: #24080c; }
+html[data-theme="will"] { --bg:#07070b; --pn:#12121a; --cd:#1a1a25; --rd:#e50914; --rd2:#b80610; --glow:#24080c; }
+html[data-theme="netflix"] { --bg:#000000; --pn:#141414; --cd:#1f1f1f; --rd:#e50914; --rd2:#b00610; --glow:#2b060a; }
+html[data-theme="prime"] { --bg:#0f171e; --pn:#1a242e; --cd:#22303c; --rd:#00a8e1; --rd2:#0077a3; --glow:#06222e; }
+html[data-theme="disney"] { --bg:#040714; --pn:#0a1628; --cd:#12233d; --rd:#0063e5; --rd2:#0a2a6b; --glow:#0a1030; }
+html[data-theme="verde"] { --bg:#04120c; --pn:#0b1f16; --cd:#10291e; --rd:#10b981; --rd2:#047857; --glow:#052e1d; }
+.btn.red { background: linear-gradient(180deg, var(--rd), var(--rd2)); border-color: var(--rd); }
+.brand-mark-3d .l-red { color: var(--rd); }
+.nf-hero-tag { background: var(--rd); }
+#appShell { background: radial-gradient(circle at 50% 0%, var(--glow) 0%, var(--bg) 58%); }
+.set-view { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 9000; overflow-y: auto; padding: 14px; }
+.set-box { max-width: 640px; margin: 0 auto; background: var(--pn); border: 1px solid var(--bd); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.set-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.set-title { font-size: 18px; font-weight: 900; }
+.set-sec-t { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: var(--rd); margin-bottom: 6px; }
+.set-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.set-opts.set-col { flex-direction: column; align-items: stretch; }
+.set-opt.sel { border-color: var(--rd); box-shadow: 0 0 0 2px var(--rd); }
+.set-opt .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.set-note { font-size: 12px; color: var(--mt); line-height: 1.5; }
+.set-pin { display: flex; gap: 8px; margin-top: 8px; }
+.set-pin input, #pinInput { background: var(--cd); color: var(--tx); border: 1px solid var(--bd); border-radius: 8px; padding: 10px; font-size: 18px; letter-spacing: 6px; text-align: center; width: 120px; }
+#pinInput { display: block; margin: 12px auto 4px; }
+/* player nativo (ExoPlayer/Media3): o vídeo fica ATRÁS do WebView, então o
+   fundo do app tem que ficar transparente e só a barra mínima aparece */
+html.np-on body, html.np-on #appShell { background: transparent !important; }
+html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, html.np-on #toast { display: none !important; }
+.np-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 9999; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: transparent; }
+.np-bar span { font-weight: 900; text-shadow: 0 1px 4px #000; }
+
+/* Transmitir para a TV: barra de controle (celular vira o controle remoto) */
+.cast-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9998; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; background: rgba(0,0,0,.85); border-top: 1px solid var(--bd); }
+.cast-bar span:first-child { font-weight: 900; margin-right: auto; }
+.cast-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 </style>
 </head>
 <body>
@@ -1061,6 +1103,99 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
         <button type="button" class="btn red" id="xConfirm">Sim, Fechar</button>
       </div>
     </div>
+  </div>
+
+  <div id="settingsView" class="set-view hide">
+    <div class="set-box">
+      <div class="set-head">
+        <span class="set-title" data-i18n="settings">⚙️ Configurações</span>
+        <button type="button" class="btn" id="bSetClose">✕ <span data-i18n="close">Fechar</span></button>
+      </div>
+      <div class="set-sec">
+        <div class="set-sec-t" data-i18n="language">Idioma</div>
+        <div class="set-opts" id="setLangOpts">
+          <button type="button" class="btn set-opt" data-lang="pt">Português</button>
+          <button type="button" class="btn set-opt" data-lang="en">English</button>
+          <button type="button" class="btn set-opt" data-lang="es">Español</button>
+        </div>
+      </div>
+      <div class="set-sec">
+        <div class="set-sec-t" data-i18n="theme">Tema</div>
+        <div class="set-opts" id="setThemeOpts">
+          <button type="button" class="btn set-opt" data-theme="will"><span class="dot" style="background:#e50914"></span>Will</button>
+          <button type="button" class="btn set-opt" data-theme="netflix"><span class="dot" style="background:#e50914"></span>Netflix</button>
+          <button type="button" class="btn set-opt" data-theme="prime"><span class="dot" style="background:#00a8e1"></span>Prime Video</button>
+          <button type="button" class="btn set-opt" data-theme="disney"><span class="dot" style="background:#0063e5"></span>Disney+</button>
+          <button type="button" class="btn set-opt" data-theme="verde"><span class="dot" style="background:#10b981"></span>Verde</button>
+        </div>
+      </div>
+      <div class="set-sec">
+        <div class="set-sec-t" data-i18n="parental">Controle parental</div>
+        <div class="set-note" id="setPinStatus"></div>
+        <div class="set-opts">
+          <button type="button" class="btn set-opt" id="bPinSet" data-i18n="setPin">Definir PIN</button>
+          <button type="button" class="btn set-opt" id="bPinChange" data-i18n="changePin">Alterar PIN</button>
+          <button type="button" class="btn set-opt" id="bPinOff" data-i18n="disablePin">Desativar bloqueio</button>
+        </div>
+        <div class="set-pin hide" id="setPinBox">
+          <input type="password" id="setPinInput" maxlength="4" inputmode="numeric" placeholder="••••">
+          <button type="button" class="btn red" id="bPinOk">OK</button>
+          <button type="button" class="btn" id="bPinCancel">✕</button>
+        </div>
+        <div class="set-note" data-i18n="pinNote">O PIN bloqueia canais e categorias adultos neste aparelho. É um bloqueio local simples, não é segurança de servidor.</div>
+      </div>
+      <div class="set-sec">
+        <div class="set-sec-t" data-i18n="clearData">Limpar dados</div>
+        <div class="set-opts set-col">
+          <button type="button" class="btn set-opt" id="bClearHist" data-i18n="clearHist">Limpar histórico de navegação</button>
+          <button type="button" class="btn set-opt" id="bClearResume" data-i18n="clearResume">Limpar assistidos / Continuar assistindo</button>
+          <button type="button" class="btn set-opt" id="bClearCache" data-i18n="clearCache">Limpar cache</button>
+        </div>
+        <div class="set-note" id="setClearStatus"></div>
+      </div>
+      <div class="set-sec">
+        <div class="set-sec-t" data-i18n="deviceId">Endereço MAC / ID do dispositivo</div>
+        <div class="set-note"><b id="setDeviceId">—</b></div>
+        <div class="set-note" data-i18n="deviceIdNote">O Android não permite que o aplicativo leia o MAC real do Wi-Fi. Este é um ID estável criado na instalação, usado para ativação e suporte.</div>
+      </div>
+      <div class="set-sec">
+        <div class="set-sec-t" data-i18n="castTitle2">Transmitir para a TV</div>
+        <div class="set-note" id="setCastStatus"></div>
+        <div class="set-opts">
+          <button type="button" class="btn set-opt" id="bMirror">📺 Espelhar tela (Miracast)</button>
+        </div>
+        <div class="set-note" data-i18n="castNote">Transmitir (Chromecast) manda só o vídeo para a TV; o celular vira o controle. Espelhar tela abre as configurações do sistema para escolher a TV e espelha a tela inteira. Só funciona com TV que tenha Chromecast ou Miracast; TV muito antiga, sem nada disso, não recebe.</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pinModal" class="mdl-bg hide">
+    <div class="mdl-box">
+      <div class="ptitle" data-i18n="pinTitle">Digite o PIN</div>
+      <div class="psyn" data-i18n="pinPrompt">Este conteúdo é bloqueado pelo controle parental.</div>
+      <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="••••">
+      <div class="row" style="justify-content:center;margin-top:4px">
+        <button type="button" class="btn" id="pinCancel">Cancelar</button>
+        <button type="button" class="btn red" id="pinOk">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="castBar" class="cast-bar hide">
+    <span id="castTitle">📺 Transmitindo</span>
+    <span class="cast-btns">
+      <button type="button" class="btn" id="bCastBack">⏮ −10s</button>
+      <button type="button" class="btn" id="bCastPP">⏸ Pausar</button>
+      <button type="button" class="btn" id="bCastFwd">+10s ⏭</button>
+      <button type="button" class="btn" id="bCastVolDown">🔉 −</button>
+      <button type="button" class="btn" id="bCastVolUp">🔊 +</button>
+      <button type="button" class="btn red" id="bCastStop">✕ Parar</button>
+    </span>
+  </div>
+
+  <div id="npBar" class="np-bar hide">
+    <span id="npTitle">Will Player TV</span>
+    <button type="button" class="btn" id="bNpClose">✕ Fechar</button>
   </div>
 
   <header>
@@ -1079,7 +1214,8 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
     <div class="row">
       <button type="button" class="btn" id="bLand" title="Alternar modo horizontal no celular">↔ Horizontal</button>
       <button type="button" class="btn red hide" id="bFs">⛶ Tela Cheia</button>
-      <button type="button" class="btn" id="bCfg">⚙️ Lista</button>
+      <button type="button" class="btn" id="bCfg" data-i18n="list">⚙️ Lista</button>
+      <button type="button" class="btn" id="bSettings" title="Configurações">⚙️</button>
     </div>
   </header>
 
@@ -1230,12 +1366,12 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
       <div class="brand-mark-3d"><span class="l-red">Will</span> <span class="w-white">Player TV</span></div>
     </div>
     <div class="nf-topnav">
-      <button type="button" class="btn red" id="nfNavHome">⊞ Início</button>
-      <button type="button" class="btn" id="nfNavLive">📡 Ao Vivo</button>
-      <button type="button" class="btn" id="nfNavMovies">🎬 Filmes</button>
-      <button type="button" class="btn" id="nfNavSeries">📺 Séries</button>
-      <button type="button" class="btn" id="nfNavFutebol">⚽ Futebol</button>
-      <button type="button" class="btn" id="nfNavFavs">⭐ Favoritos</button>
+      <button type="button" class="btn red" id="nfNavHome" data-i18n="navHome">⊞ Início</button>
+      <button type="button" class="btn" id="nfNavLive" data-i18n="navLive">📡 Ao Vivo</button>
+      <button type="button" class="btn" id="nfNavMovies" data-i18n="navMovies">🎬 Filmes</button>
+      <button type="button" class="btn" id="nfNavSeries" data-i18n="navSeries">📺 Séries</button>
+      <button type="button" class="btn" id="nfNavFutebol" data-i18n="navFutebol">⚽ Futebol</button>
+      <button type="button" class="btn" id="nfNavFavs" data-i18n="navFavs">⭐ Favoritos</button>
     </div>
     <div class="nf-hero" id="nfHero">
       <img class="nf-hero-img" id="nfHeroImg" alt="">
@@ -1244,56 +1380,58 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
         <div class="nf-hero-title" id="nfHeroTitle">Will Player TV</div>
         <div class="nf-hero-plot" id="nfHeroPlot">Filmes, séries e canais ao vivo em um só lugar.</div>
         <div class="nf-hero-btns">
-          <button type="button" class="btn" id="nfHeroPlay" style="background:#fff;color:#000">▶ Assistir</button>
-          <button type="button" class="btn" id="nfHeroList">+ Minha Lista</button>
+          <button type="button" class="btn" id="nfHeroPlay" style="background:#fff;color:#000" data-i18n="watch">▶ Assistir</button>
+          <button type="button" class="btn" id="nfHeroList" data-i18n="myList">+ Minha Lista</button>
         </div>
       </div>
     </div>
-    <div class="nf-row-title" id="nfRowFutTitle" style="display:none">⚽ Jogos de hoje</div>
+    <div class="nf-row-title" id="nfRowResumeTitle" style="display:none" data-i18n="continueWatching">▶ Continuar assistindo</div>
+    <div class="nf-row" id="nfRowResume" style="display:none"></div>
+    <div class="nf-row-title" id="nfRowFutTitle" style="display:none" data-i18n="todayGames">⚽ Jogos de hoje</div>
     <div class="nf-row" id="nfRowFut" style="display:none"></div>
-    <div class="nf-row-title">Para você</div>
+    <div class="nf-row-title" data-i18n="forYou">Para você</div>
     <div class="nf-row" id="nfRowForYou"></div>
-    <div class="nf-row-title">Em alta</div>
+    <div class="nf-row-title" data-i18n="trending">Em alta</div>
     <div class="nf-row" id="nfRowTop"></div>
-    <div class="nf-row-title">Filmes</div>
+    <div class="nf-row-title" data-i18n="movies">Filmes</div>
     <div class="nf-row" id="nfRowMovies"></div>
-    <div class="nf-row-title">Séries</div>
+    <div class="nf-row-title" data-i18n="series">Séries</div>
     <div class="nf-row" id="nfRowSeries"></div>
-    <div class="nf-row-title">Canais ao vivo</div>
+    <div class="nf-row-title" data-i18n="liveChannels">Canais ao vivo</div>
     <div class="nf-row" id="nfRowLive"></div>
     <button type="button" class="card-3d" id="tLive">
-      <div class="tile-ttl">📡 Canais ao Vivo</div>
+      <div class="tile-ttl" data-i18n="liveChannels">📡 Canais ao Vivo</div>
       <div class="tile-sub" id="hLiveC">0 canais</div>
     </button>
     <button type="button" class="card-3d" id="tMovies">
-      <div class="tile-ttl">🎬 Filmes</div>
+      <div class="tile-ttl" data-i18n="movies">🎬 Filmes</div>
       <div class="tile-sub" id="hMovC">0 filmes</div>
     </button>
     <button type="button" class="card-3d" id="tSeries">
-      <div class="tile-ttl">📺 Séries</div>
+      <div class="tile-ttl" data-i18n="series">📺 Séries</div>
       <div class="tile-sub" id="hSerC">0 séries</div>
     </button>
     <button type="button" class="card-3d" id="tFavs">
-      <div class="tile-ttl">⭐ Favoritos</div>
+      <div class="tile-ttl" data-i18n="navFavs">⭐ Favoritos</div>
       <div class="tile-sub" id="hFavC">0 salvos</div>
     </button>
     <button type="button" class="card-3d" id="tFutebol">
-      <div class="tile-ttl">⚽ Futebol</div>
+      <div class="tile-ttl" data-i18n="navFutebol">⚽ Futebol</div>
       <div class="tile-sub" id="hFutC">Jogos do dia</div>
     </button>
   </div>
 
   <div id="appView" class="hide">
     <div class="nav-bar" id="navBar">
-      <button type="button" class="btn" id="bHome">⊞ Início</button>
-      <button type="button" class="btn red" data-s="live">📡 Ao Vivo</button>
-      <button type="button" class="btn" data-s="movies">🎬 Filmes</button>
-      <button type="button" class="btn" data-s="series">📺 Séries</button>
-      <button type="button" class="btn" data-s="futebol">⚽ Futebol</button>
-      <button type="button" class="btn" data-s="favs">⭐ Favoritos</button>
+      <button type="button" class="btn" id="bHome" data-i18n="navHome">⊞ Início</button>
+      <button type="button" class="btn red" data-s="live" data-i18n="navLive">📡 Ao Vivo</button>
+      <button type="button" class="btn" data-s="movies" data-i18n="navMovies">🎬 Filmes</button>
+      <button type="button" class="btn" data-s="series" data-i18n="navSeries">📺 Séries</button>
+      <button type="button" class="btn" data-s="futebol" data-i18n="navFutebol">⚽ Futebol</button>
+      <button type="button" class="btn" data-s="favs" data-i18n="navFavs">⭐ Favoritos</button>
     </div>
 
-    <div class="search-row"><input type="text" id="iSr" placeholder="Buscar canal, filme ou série..."></div>
+    <div class="search-row"><input type="text" id="iSr" placeholder="Buscar canal, filme ou série..." data-i18n-ph="searchPh"></div>
 
     <div id="gridView" class="split">
       <section class="left-col" id="leftCol">
@@ -1321,7 +1459,8 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
                 <button type="button" class="btn" id="fPv">⏮ Ant</button>
                 <button type="button" class="btn" id="fNx">Próx ⏭</button>
                 <button type="button" class="btn" id="fRl">🔄 Recarregar</button>
-                <button type="button" class="btn" id="fEx">📲 Externo</button>
+                <button type="button" class="btn" id="fEx" data-i18n="external">📲 Externo</button>
+                <button type="button" class="btn" id="fCast">📺 Transmitir</button>
               </div>
             </div>
             <video id="vid" controls playsinline webkit-playsinline preload="none"></video>
@@ -1331,8 +1470,9 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
               <span id="ovS">Toque em uma categoria e escolha o canal</span>
               <div class="ov-acts hide" id="ovActs">
                 <button type="button" class="btn red" id="ovRetry">🔄 Tentar de novo</button>
-                <button type="button" class="btn" id="ovExt">📲 Externo</button>
+                <button type="button" class="btn" id="ovExt" data-i18n="external">📲 Externo</button>
               </div>
+              <a class="ov-mini-link hide" id="ovExtLink">📲 Abrir em outro player</a>
             </div>
           </div>
 
@@ -1345,10 +1485,11 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
             <div class="psyn" id="epgDesc">Abra uma categoria à esquerda e selecione um canal para assistir sem travar.</div>
             <div class="pacts">
               <button type="button" class="btn" id="lPp">⏯ Play/Pause</button>
-              <button type="button" class="btn red" id="lFs">⛶ Tela Cheia</button>
+              <button type="button" class="btn red" id="lFs" data-i18n="fullscreen">⛶ Tela Cheia</button>
               <button type="button" class="btn" id="lFv">☆ Favoritar</button>
               <button type="button" class="btn" id="lEn">⚙ AUTO</button>
-              <button type="button" class="btn" id="lEx">📲 Externo</button>
+              <button type="button" class="btn" id="lEx" data-i18n="external">📲 Externo</button>
+              <button type="button" class="btn" id="lCast">📺 Transmitir</button>
             </div>
           </div>
         </div>
@@ -1390,9 +1531,11 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
         </div>
         <div class="pacts" style="margin-top:4px">
           <button type="button" class="btn wht" id="dPlay">▶ Assistir</button>
+          <button type="button" class="btn red hide" id="dResume">▶ Continuar</button>
           <button type="button" class="btn" id="dPp">⏯ Play/Pause</button>
           <button type="button" class="btn" id="dFav">☆ Favoritar</button>
-          <button type="button" class="btn" id="dExt">📲 Externo</button>
+          <button type="button" class="btn" id="dExt" data-i18n="external">📲 Externo</button>
+          <button type="button" class="btn" id="dCast">📺 Transmitir</button>
         </div>
         <div id="castBox" class="panel hide" style="margin-top:8px">
           <div class="ptitle">Elenco</div>
@@ -1409,7 +1552,8 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
             </div>
             <div class="row" style="flex-wrap:wrap">
               <button type="button" class="btn" id="vPp">⏯ Play/Pause</button>
-              <button type="button" class="btn" id="vExt2">📲 Externo</button>
+              <button type="button" class="btn" id="vExt2" data-i18n="external">📲 Externo</button>
+              <button type="button" class="btn" id="vCast2">📺 Transmitir</button>
             </div>
           </div>
           <video id="vidVod" controls playsinline webkit-playsinline preload="none"></video>
@@ -1421,6 +1565,7 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
               <button type="button" class="btn red" id="ovVodRetry">🔄 Tentar de novo</button>
               <button type="button" class="btn" id="ovVodExt">📲 Externo</button>
             </div>
+            <a class="ov-mini-link hide" id="ovVodExtLink">📲 Abrir em outro player</a>
           </div>
         </div>
         <div class="pacts">
@@ -1529,6 +1674,599 @@ function fbReq(method, path, body, cb) {
     x.send(body ? JSON.stringify(body) : null);
   } catch (e) { if (cb) cb(null, 0); }
 }
+/* ===== Relatório automático de erro (v18.1) =====
+   Quando o app tenta tudo sozinho e o problema continua (canal sem imagem em
+   todos os motores, canal/filme que nunca começa, capa que não carrega),
+   grava o erro no Firebase para o vendedor ver sem abrir o console.
+   Escreve em /errors/<pushId> com {type, what, detail, appVersion, ts,
+   device, client}. "client" é o usuário Xtream logado (para o vendedor saber
+   DE QUEM é o erro) ou "geral" quando ninguém está logado.
+   NUNCA grava URL de servidor, usuário de login, senha ou qualquer credencial.
+   Se a regra do Firebase ainda não liberar /errors, a gravação falha em
+   silêncio: nunca mostra nada ao usuário, nunca tenta de novo em loop e
+   nunca atrapalha a reprodução. Cada falha distinta só é gravada 1x por
+   sessão (mesmo type + mesmo item). */
+var _errLogged = {};
+function fbPushId() {
+  var chars = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz';
+  var now = Date.now(), id = '', i;
+  for (i = 7; i >= 0; i--) { id = chars.charAt(now % 64) + id; now = Math.floor(now / 64); }
+  for (i = 0; i < 12; i++) id += chars.charAt(Math.floor(Math.random() * 64));
+  return id;
+}
+function errDevice() {
+  try {
+    var ua = navigator.userAgent || '';
+    var m = ua.match(/Android [^;]+; ([^;)]+)/);
+    if (m) return 'Android ' + m[1];
+    if (/iPhone|iPad|iPod/.test(ua)) return 'iOS';
+    return navigator.platform || 'Web';
+  } catch (e) { return 'Web'; }
+}
+function errClient() {
+  try {
+    var acc = curAccount();
+    if (acc && acc.u) return String(acc.u).slice(0, 80);
+  } catch (e) {}
+  return 'geral';
+}
+function errLogBody(type, what, detail) {
+  return { type: String(type), what: String(what).slice(0, 120), detail: String(detail || '').slice(0, 200), appVersion: 'v18', ts: Math.floor(Date.now() / 1000), device: errDevice(), client: errClient() };
+}
+function logAppError(type, what, detail) {
+  try {
+    if (!type || !what) return;
+    var key = type + '|' + String(what);
+    if (_errLogged[key]) return;
+    _errLogged[key] = 1;
+    if (!fbConfigured()) return;
+    fbReq('PUT', '/errors/' + fbPushId() + '.json', errLogBody(type, what, detail), function() {});
+  } catch (e) {}
+}
+/* ===== Configurações (v18.1) =====
+   Tudo local (localStorage): idioma (wp_lang), tema (wp_theme), PIN (wp_pin),
+   ID do aparelho (wp_device_id). Nada sai do telefone. */
+var I18N = {
+  pt: { navHome: '⊞ Início', navLive: '📡 Ao Vivo', navMovies: '🎬 Filmes', navSeries: '📺 Séries', navFutebol: '⚽ Futebol', navFavs: '⭐ Favoritos',
+    searchPh: 'Buscar canal, filme ou série...', forYou: 'Para você', trending: 'Em alta', movies: 'Filmes', series: 'Séries', liveChannels: 'Canais ao vivo', todayGames: '⚽ Jogos de hoje', continueWatching: '▶ Continuar assistindo', watch: '▶ Assistir', myList: '+ Minha Lista', list: '⚙️ Lista', fullscreen: '⛶ Tela Cheia', external: '📲 Externo',
+    settings: '⚙️ Configurações', close: 'Fechar', language: 'Idioma', theme: 'Tema', parental: 'Controle parental', clearData: 'Limpar dados', deviceId: 'Endereço MAC / ID do dispositivo',
+    setPin: 'Definir PIN', changePin: 'Alterar PIN', disablePin: 'Desativar bloqueio',
+    pinOn: 'Bloqueio ATIVADO: canais e categorias adultos pedem o PIN.', pinOff: 'Bloqueio DESATIVADO.',
+    pinNote: 'O PIN bloqueia canais e categorias adultos neste aparelho. É um bloqueio local simples, não é segurança de servidor.',
+    pinTitle: 'Digite o PIN', pinPrompt: 'Este conteúdo é bloqueado pelo controle parental.', pinWrong: 'PIN errado.', pinShort: 'Digite 4 números.',
+    pinSetOk: 'PIN definido.', pinChangedOk: 'PIN alterado.', pinOffOk: 'Bloqueio desativado.', pinNew: 'Agora digite o PIN novo.', pinCurrent: 'Digite o PIN atual.',
+    clearHist: 'Limpar histórico de navegação', clearResume: 'Limpar assistidos / Continuar assistindo', clearCache: 'Limpar cache',
+    clearedHist: 'Histórico de navegação apagado.', clearedResume: 'Assistidos e Continuar assistindo apagados.', clearedCache: 'Cache apagado.',
+    confirmClearHist: 'Apagar o histórico de navegação?', confirmClearResume: 'Apagar os assistidos e o Continuar assistindo?', confirmClearCache: 'Apagar o cache (capas e listas guardadas)?',
+    deviceIdNote: 'O Android não permite que o aplicativo leia o MAC real do Wi-Fi. Este é um ID estável criado na instalação, usado para ativação e suporte.',
+    castTitle2: 'Transmitir para a TV',
+    castNote: 'Transmitir (Chromecast) manda só o vídeo para a TV; o celular vira o controle. Espelhar tela abre as configurações do sistema para escolher a TV e espelha a tela inteira. Só funciona com TV que tenha Chromecast ou Miracast; TV muito antiga, sem nada disso, não recebe.',
+    castReady: 'Chromecast pronto: toque em 📺 Transmitir no player para escolher a TV.',
+    castNoPlugin: 'Transmitir só funciona no aplicativo instalado (APK), com TV Chromecast no mesmo Wi-Fi.',
+    castNoItem: 'Abra um canal, filme ou série primeiro para transmitir.',
+    castNoTv: 'Nenhuma TV encontrada no mesmo Wi-Fi. Verifique se a TV está ligada e no mesmo Wi-Fi.',
+    castLoadFail: 'A TV não conseguiu abrir este vídeo. Tente outro canal ou filme.',
+    castOn: 'Transmitindo para a TV. O celular agora é o controle.',
+    castLiveHls: 'Este canal não pode ser transmitido (só HLS vai para a TV).',
+    castNoMime: 'Este formato de vídeo não pode ser transmitido para a TV.',
+    mirrorAndroidOnly: 'Espelhar tela só funciona no aplicativo Android.',
+    mirrorHint: 'Abrindo as configurações de Transmitir do sistema: escolha a TV lá.' },
+  en: { navHome: '⊞ Home', navLive: '📡 Live', navMovies: '🎬 Movies', navSeries: '📺 Series', navFutebol: '⚽ Football', navFavs: '⭐ Favorites',
+    searchPh: 'Search channel, movie or series...', forYou: 'For you', trending: 'Trending', movies: 'Movies', series: 'Series', liveChannels: 'Live channels', todayGames: "⚽ Today's games", continueWatching: '▶ Continue watching', watch: '▶ Watch', myList: '+ My List', list: '⚙️ List', fullscreen: '⛶ Fullscreen', external: '📲 External',
+    settings: '⚙️ Settings', close: 'Close', language: 'Language', theme: 'Theme', parental: 'Parental control', clearData: 'Clear data', deviceId: 'Device MAC / ID',
+    setPin: 'Set PIN', changePin: 'Change PIN', disablePin: 'Disable lock',
+    pinOn: 'Lock ON: adult channels and categories ask for the PIN.', pinOff: 'Lock OFF.',
+    pinNote: 'The PIN locks adult channels and categories on this device. It is a simple local lock, not server security.',
+    pinTitle: 'Enter the PIN', pinPrompt: 'This content is locked by parental control.', pinWrong: 'Wrong PIN.', pinShort: 'Enter 4 digits.',
+    pinSetOk: 'PIN set.', pinChangedOk: 'PIN changed.', pinOffOk: 'Lock disabled.', pinNew: 'Now enter the new PIN.', pinCurrent: 'Enter the current PIN.',
+    clearHist: 'Clear browsing history', clearResume: 'Clear watched / Continue watching', clearCache: 'Clear cache',
+    clearedHist: 'Browsing history cleared.', clearedResume: 'Watched history and Continue Watching cleared.', clearedCache: 'Cache cleared.',
+    confirmClearHist: 'Clear the browsing history?', confirmClearResume: 'Clear watched history and Continue Watching?', confirmClearCache: 'Clear the cache (covers and saved lists)?',
+    deviceIdNote: 'Android does not let the app read the real Wi-Fi MAC. This is a stable ID created at install, used for activation and support.',
+    castTitle2: 'Cast to TV',
+    castNote: 'Cast (Chromecast) sends only the video to the TV; the phone becomes the remote. Mirror screen opens the system Cast settings to pick the TV and mirrors the whole screen. It only works with a TV that has Chromecast or Miracast; a very old TV with neither will not receive anything.',
+    castReady: 'Chromecast ready: tap 📺 Cast in the player to pick the TV.',
+    castNoPlugin: 'Cast only works in the installed app (APK), with a Chromecast TV on the same Wi-Fi.',
+    castNoItem: 'Open a channel, movie or series first to cast it.',
+    castNoTv: 'No TV found on the same Wi-Fi. Check that the TV is on and on the same Wi-Fi.',
+    castLoadFail: 'The TV could not open this video. Try another channel or movie.',
+    castOn: 'Casting to the TV. The phone is now the remote.',
+    castLiveHls: 'This channel cannot be cast (only HLS goes to the TV).',
+    castNoMime: 'This video format cannot be cast to the TV.',
+    mirrorAndroidOnly: 'Mirror screen only works in the Android app.',
+    mirrorHint: 'Opening the system Cast settings: pick the TV there.' },
+  es: { navHome: '⊞ Inicio', navLive: '📡 En vivo', navMovies: '🎬 Películas', navSeries: '📺 Series', navFutebol: '⚽ Fútbol', navFavs: '⭐ Favoritos',
+    searchPh: 'Buscar canal, película o serie...', forYou: 'Para ti', trending: 'Tendencias', movies: 'Películas', series: 'Series', liveChannels: 'Canales en vivo', todayGames: '⚽ Partidos de hoy', continueWatching: '▶ Seguir viendo', watch: '▶ Ver', myList: '+ Mi lista', list: '⚙️ Lista', fullscreen: '⛶ Pantalla completa', external: '📲 Externo',
+    settings: '⚙️ Configuración', close: 'Cerrar', language: 'Idioma', theme: 'Tema', parental: 'Control parental', clearData: 'Borrar datos', deviceId: 'MAC / ID del dispositivo',
+    setPin: 'Crear PIN', changePin: 'Cambiar PIN', disablePin: 'Desactivar bloqueo',
+    pinOn: 'Bloqueo ACTIVADO: el contenido adulto pide el PIN.', pinOff: 'Bloqueo DESACTIVADO.',
+    pinNote: 'El PIN bloquea canales y categorías para adultos en este dispositivo. Es un bloqueo local simple, no es seguridad de servidor.',
+    pinTitle: 'Escribe el PIN', pinPrompt: 'Este contenido está bloqueado por el control parental.', pinWrong: 'PIN incorrecto.', pinShort: 'Escribe 4 dígitos.',
+    pinSetOk: 'PIN creado.', pinChangedOk: 'PIN cambiado.', pinOffOk: 'Bloqueo desactivado.', pinNew: 'Ahora escribe el PIN nuevo.', pinCurrent: 'Escribe el PIN actual.',
+    clearHist: 'Borrar historial de navegación', clearResume: 'Borrar vistos / Seguir viendo', clearCache: 'Borrar caché',
+    clearedHist: 'Historial de navegación borrado.', clearedResume: 'Historial de vistos y Seguir viendo borrados.', clearedCache: 'Caché borrado.',
+    confirmClearHist: '¿Borrar el historial de navegación?', confirmClearResume: '¿Borrar el historial de vistos y Seguir viendo?', confirmClearCache: '¿Borrar la caché (portadas y listas guardadas)?',
+    deviceIdNote: 'Android no permite leer la MAC real del Wi-Fi. Este es un ID estable creado en la instalación, usado para activación y soporte.',
+    castTitle2: 'Transmitir a la TV',
+    castNote: 'Transmitir (Chromecast) manda solo el video a la TV; el celular es el control. Espejo de pantalla abre los ajustes del sistema para elegir la TV y espeja toda la pantalla. Solo funciona con TV que tenga Chromecast o Miracast; una TV muy antigua, sin nada de eso, no recibe.',
+    castReady: 'Chromecast listo: toca 📺 Transmitir en el reproductor para elegir la TV.',
+    castNoPlugin: 'Transmitir solo funciona en la aplicación instalada (APK), con TV Chromecast en el mismo Wi-Fi.',
+    castNoItem: 'Abre un canal, película o serie primero para transmitir.',
+    castNoTv: 'Ninguna TV encontrada en el mismo Wi-Fi. Verifica que la TV esté encendida y en el mismo Wi-Fi.',
+    castLoadFail: 'La TV no pudo abrir este video. Prueba otro canal o película.',
+    castOn: 'Transmitiendo a la TV. El celular ahora es el control.',
+    castLiveHls: 'Este canal no se puede transmitir (solo HLS va a la TV).',
+    castNoMime: 'Este formato de video no se puede transmitir a la TV.',
+    mirrorAndroidOnly: 'Espejo de pantalla solo funciona en la aplicación Android.',
+    mirrorHint: 'Abriendo los ajustes de Transmitir del sistema: elige la TV allí.' }
+};
+function getLang() { try { var l = Mem.g('wp_lang', 'pt'); return I18N[l] ? l : 'pt'; } catch (e) { return 'pt'; } }
+function t(k) { var l = getLang(); return (I18N[l] && I18N[l][k]) || I18N.pt[k] || k; }
+function setLang(l) { if (!I18N[l]) l = 'pt'; try { Mem.s('wp_lang', l); } catch (e) {} applyLang(); }
+function applyLang() {
+  try {
+    var els = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < els.length; i++) { var k = els[i].getAttribute('data-i18n'); if (k) els[i].textContent = t(k); }
+    var phs = document.querySelectorAll('[data-i18n-ph]');
+    for (var j = 0; j < phs.length; j++) { var k2 = phs[j].getAttribute('data-i18n-ph'); if (k2) phs[j].setAttribute('placeholder', t(k2)); }
+  } catch (e) {}
+  markSelected('setLangOpts', 'data-lang', getLang());
+}
+var THEMES = {
+  will: { bg: '#07070b', pn: '#12121a', cd: '#1a1a25', rd: '#e50914', rd2: '#b80610', glow: '#24080c' },
+  netflix: { bg: '#000000', pn: '#141414', cd: '#1f1f1f', rd: '#e50914', rd2: '#b00610', glow: '#2b060a' },
+  prime: { bg: '#0f171e', pn: '#1a242e', cd: '#22303c', rd: '#00a8e1', rd2: '#0077a3', glow: '#06222e' },
+  disney: { bg: '#040714', pn: '#0a1628', cd: '#12233d', rd: '#0063e5', rd2: '#0a2a6b', glow: '#0a1030' },
+  verde: { bg: '#04120c', pn: '#0b1f16', cd: '#10291e', rd: '#10b981', rd2: '#047857', glow: '#052e1d' }
+};
+var _appliedTheme = 'will';
+function getTheme() { try { var th = Mem.g('wp_theme', 'will'); return THEMES[th] ? th : 'will'; } catch (e) { return 'will'; } }
+function applyTheme(name) {
+  var th = THEMES[name] || THEMES.will;
+  _appliedTheme = THEMES[name] ? name : 'will';
+  try {
+    var de = document.documentElement;
+    de.setAttribute('data-theme', _appliedTheme);
+    for (var k in th) { try { de.style.setProperty('--' + k, th[k]); } catch (e) {} }
+  } catch (e) {}
+  markSelected('setThemeOpts', 'data-theme', _appliedTheme);
+}
+function setTheme(name) { if (!THEMES[name]) name = 'will'; try { Mem.s('wp_theme', name); } catch (e) {} applyTheme(name); }
+function markSelected(containerId, attr, val) {
+  try {
+    var c = $(containerId); if (!c) return;
+    var bs = c.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('sel', bs[i].getAttribute(attr) === val);
+  } catch (e) {}
+}
+/* ----- Controle parental: PIN de 4 dígitos, só local (wp_pin). Não é
+   segurança de servidor: quem tem o aparelho pode apagar os dados do app
+   e o bloqueio some. Adulto = categoria ou nome com adulto/xxx/porn/18+. */
+var PIN_KEY = 'wp_pin';
+function getPin() { try { return Mem.g(PIN_KEY, '') || ''; } catch (e) { return ''; } }
+function hasPin() { return getPin().length === 4; }
+function setPin(p) { try { Mem.s(PIN_KEY, String(p).replace(/\D/g, '').slice(0, 4)); } catch (e) {} updPinStatus(); }
+function clearPin() { try { Mem.s(PIN_KEY, ''); } catch (e) {} updPinStatus(); }
+function verifyPin(p) { return hasPin() && String(p).replace(/\D/g, '') === getPin(); }
+var RE_ADULT = /adult|xxx|porn|erot|sex|\+?18|adulto/i;
+function isAdultCategory(name) { return RE_ADULT.test(String(name || '')); }
+function isAdultItem(it) { if (!it) return false; return isAdultCategory(it.category) || isAdultCategory(it.name) || isAdultCategory(it.group); }
+var _pinCb = null;
+var _pinOpen = false;
+function askPin(cb) {
+  _pinCb = cb || null;
+  _pinOpen = true;
+  var m = $('pinModal'); if (!m) { if (cb) cb(false); return; }
+  var inp = $('pinInput'); if (inp) inp.value = '';
+  m.classList.remove('hide');
+  try { if (inp) inp.focus(); } catch (e) {}
+}
+function closePinModal(ok) { _pinOpen = false; var m = $('pinModal'); if (m) m.classList.add('hide'); var cb = _pinCb; _pinCb = null; if (cb) cb(!!ok); }
+/* retorna true quando BLOQUEOU (o modal abriu; a ação original é repetida
+   pelo callback quando o PIN estiver certo). */
+function pinGate(it, retry) {
+  if (!isAdultItem(it)) return false;
+  if (!hasPin()) return false;
+  if (st.pinUnlocked) return false;
+  askPin(function(ok) { if (ok) { st.pinUnlocked = true; try { retry(); } catch (e) {} } });
+  return true;
+}
+var pinBoxMode = '';
+function pinBoxOpen(mode) {
+  pinBoxMode = mode;
+  var b = $('setPinBox'); if (b) b.classList.remove('hide');
+  var inp = $('setPinInput'); if (inp) { inp.value = ''; try { inp.focus(); } catch (e) {} }
+}
+function pinBoxSubmit(val) {
+  val = String(val || '').replace(/\D/g, '').slice(0, 4);
+  if (val.length !== 4) return 'curto';
+  if (pinBoxMode === 'set') { setPin(val); pinBoxMode = ''; return 'set-ok'; }
+  if (pinBoxMode === 'change1') { if (!verifyPin(val)) return 'errado'; pinBoxMode = 'change2'; return 'novo'; }
+  if (pinBoxMode === 'change2') { setPin(val); pinBoxMode = ''; return 'change-ok'; }
+  if (pinBoxMode === 'off') { if (!verifyPin(val)) return 'errado'; clearPin(); pinBoxMode = ''; return 'off-ok'; }
+  return 'curto';
+}
+function updPinStatus() {
+  try {
+    var s = $('setPinStatus'); if (s) s.textContent = hasPin() ? t('pinOn') : t('pinOff');
+    var b1 = $('bPinSet'); if (b1) b1.textContent = hasPin() ? t('changePin') : t('setPin');
+  } catch (e) {}
+}
+/* ----- Limpar dados: cada ação apaga SÓ o dela. Login/contas (wp_sr,
+   wp_accounts) e a chave do TMDB nunca são apagados. ----- */
+function clearData(kind) {
+  try {
+    if (kind === 'hist') { Mem.s('wp_hist', '{}'); }
+    else if (kind === 'resume') { Mem.s('wp_resume', '{}'); Mem.s('wp_hist', '{}'); }
+    else if (kind === 'cache') {
+      try {
+        if (window.localStorage) {
+          var rm = [];
+          for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k === 'wp_serc' || (k && k.indexOf('wp_cache') === 0)) rm.push(k); }
+          for (var j = 0; j < rm.length; j++) Mem.rm(rm[j]);
+        }
+      } catch (e) {}
+      try { if (window.sessionStorage) sessionStorage.clear(); } catch (e) {}
+    }
+  } catch (e) {}
+  return kind;
+}
+function askConfirm(msg) { try { if (typeof confirm === 'function') return confirm(msg); } catch (e) {} return true; }
+/* ----- ID do aparelho: o Android não deixa o WebView ler o MAC real do
+   Wi-Fi (aleatório desde o Android 6). Gera um ID estável 1x por instalação
+   ("WILL-" + 12 hex) e mostra como Endereço MAC / ID do dispositivo. ----- */
+function getDeviceId() {
+  try {
+    var id = Mem.g('wp_device_id', '');
+    if (id) return id;
+    var hex = '';
+    try {
+      if (window.crypto && crypto.getRandomValues) {
+        var a = new Uint8Array(6); crypto.getRandomValues(a);
+        for (var i = 0; i < 6; i++) hex += ('0' + a[i].toString(16)).slice(-2);
+      }
+    } catch (e) {}
+    if (!hex) { hex = ''; for (var j = 0; j < 12; j++) hex += '0123456789ABCDEF'.charAt(Math.floor(Math.random() * 16)); }
+    id = 'WILL-' + hex.toUpperCase();
+    Mem.s('wp_device_id', id);
+    return id;
+  } catch (e) { return 'WILL-000000000000'; }
+}
+/* ----- Abrir/fechar Configurações (painel por cima da tela atual; o Voltar
+   fecha o painel e volta para onde estava) ----- */
+var _settingsOpen = false;
+function openSettings() {
+  var v = $('settingsView'); if (!v) return;
+  _settingsOpen = true;
+  applyLang(); applyTheme(getTheme()); updPinStatus();
+  var d = $('setDeviceId'); if (d) d.textContent = getDeviceId();
+  var cs = $('setCastStatus'); if (cs) cs.textContent = castAvailable() ? t('castReady') : t('castNoPlugin');
+  var cs = $('setClearStatus'); if (cs) cs.textContent = '';
+  v.classList.remove('hide');
+  var b = $('bSetClose'); try { if (b) b.focus(); } catch (e) {}
+}
+function closeSettings() { _settingsOpen = false; var v = $('settingsView'); if (v) v.classList.add('hide'); }
+on('bSettings', 'click', function() { openSettings(); });
+on('bSetClose', 'click', function() { closeSettings(); });
+on('bNpClose', 'click', function() { try { npClose(true); } catch (e) {} });
+on('pinOk', 'click', function() { var v = $('pinInput') ? $('pinInput').value : ''; if (verifyPin(v)) { closePinModal(true); } else { toast(t('pinWrong')); if ($('pinInput')) $('pinInput').value = ''; } });
+on('pinCancel', 'click', function() { closePinModal(false); });
+on('pinInput', 'keydown', function(e) { if (e && (e.key === 'Enter' || e.keyCode === 13)) { var v = $('pinInput').value; if (verifyPin(v)) closePinModal(true); else { toast(t('pinWrong')); $('pinInput').value = ''; } } });
+on('bPinSet', 'click', function() { pinBoxOpen(hasPin() ? 'change1' : 'set'); });
+on('bPinChange', 'click', function() { if (!hasPin()) { toast(t('pinOff')); return; } pinBoxOpen('change1'); });
+on('bPinOff', 'click', function() { if (!hasPin()) { toast(t('pinOff')); return; } pinBoxOpen('off'); });
+on('bPinOk', 'click', function() {
+  var v = $('setPinInput') ? $('setPinInput').value : '';
+  var r = pinBoxSubmit(v);
+  if (r === 'set-ok') { var b = $('setPinBox'); if (b) b.classList.add('hide'); toast(t('pinSetOk')); }
+  else if (r === 'change-ok') { var b2 = $('setPinBox'); if (b2) b2.classList.add('hide'); toast(t('pinChangedOk')); }
+  else if (r === 'off-ok') { var b3 = $('setPinBox'); if (b3) b3.classList.add('hide'); toast(t('pinOffOk')); }
+  else if (r === 'novo') { if ($('setPinInput')) $('setPinInput').value = ''; toast(t('pinNew')); }
+  else if (r === 'errado') { toast(t('pinWrong')); if ($('setPinInput')) $('setPinInput').value = ''; }
+  else { toast(t('pinShort')); }
+});
+on('bPinCancel', 'click', function() { var b = $('setPinBox'); if (b) b.classList.add('hide'); pinBoxMode = ''; });
+on('bClearHist', 'click', function() { if (!askConfirm(t('confirmClearHist'))) return; clearData('hist'); var s = $('setClearStatus'); if (s) s.textContent = t('clearedHist'); toast(t('clearedHist')); });
+on('bClearResume', 'click', function() { if (!askConfirm(t('confirmClearResume'))) return; clearData('resume'); var s = $('setClearStatus'); if (s) s.textContent = t('clearedResume'); toast(t('clearedResume')); });
+on('bClearCache', 'click', function() { if (!askConfirm(t('confirmClearCache'))) return; clearData('cache'); var s = $('setClearStatus'); if (s) s.textContent = t('clearedCache'); toast(t('clearedCache')); });
+try {
+  var _lo = document.querySelectorAll('#setLangOpts [data-lang]');
+  for (var _li = 0; _li < _lo.length; _li++) { (function(b) { b.addEventListener('click', function() { setLang(b.getAttribute('data-lang')); }); })(_lo[_li]); }
+  var _to = document.querySelectorAll('#setThemeOpts [data-theme]');
+  for (var _ti = 0; _ti < _to.length; _ti++) { (function(b) { b.addEventListener('click', function() { setTheme(b.getAttribute('data-theme')); }); })(_to[_ti]); }
+} catch (e) {}
+
+/* ===== Player nativo (v18.1): ExoPlayer via cordova-plugin-media3 =====
+   O plugin é o único mantido (Media3 1.9.0, nov/2026); os antigos de
+   ExoPlayer 2.x estão mortos. Ele NÃO é um <video> embutido: com
+   inlineView:true o PlayerView fica em tela cheia ATRÁS do WebView (o fundo
+   do app fica transparente, classe html.np-on), e os controles do plugin
+   aparecem por cima do vídeo. Por isso ele entra como ÚLTIMO motor
+   automático: quando o HTML5 falha em todos os motores (sem imagem ou sem
+   começar), o app tenta o nativo sozinho; se o nativo também falhar, volta
+   para o link sutil de externo. O HTML5 continua sendo o caminho normal.
+   Posição para o Continuar assistindo vem do TIMEUPDATE_EVENT (1s) e do
+   fechamento; sem posição do plugin, o resume do HTML5 não é perdido. */
+function npAvailable() { try { return !!(window.ExoPlayer && window.ExoPlayer.show); } catch (e) { return false; } }
+function tryNp(it, resumeMs) { if (!it || it._npTried || !npAvailable()) return false; it._npTried = 1; return npPlay(it, resumeMs); }
+function npShowUI(it) {
+  try {
+    document.documentElement.classList.add('np-on');
+    var b = $('npBar'); if (b) b.classList.remove('hide');
+    var tt = $('npTitle'); if (tt) tt.textContent = it.name || 'Will Player TV';
+  } catch (e) {}
+}
+function npHideUI() {
+  try {
+    document.documentElement.classList.remove('np-on');
+    var b = $('npBar'); if (b) b.classList.add('hide');
+  } catch (e) {}
+}
+function npClose(saveIt) {
+  try { if (st._npWatch) { clearInterval(st._npWatch); st._npWatch = null; } } catch (e) {}
+  var wasActive = !!st._npActive;
+  st._npActive = false;
+  if (wasActive && saveIt !== false && st._npItem && st._npItem.type !== 'live' && st._npPosMs > 0) {
+    try { if (st._npDurMs > 0) saveResumePos(st._npItem, Math.floor(st._npPosMs / 1000), Math.floor(st._npDurMs / 1000)); } catch (e) {}
+  }
+  try { if (window.ExoPlayer && window.ExoPlayer.close) window.ExoPlayer.close(); } catch (e) {}
+  npHideUI();
+  st._npItem = null;
+}
+function npFallback(it) {
+  try {
+    var ovB = activeOv(), ovS = activeOvS(), ovT = activeOvM();
+    if (ovB) ovB.classList.remove('hide');
+    if (ovT) ovT.textContent = it.name;
+    if (ovS) ovS.textContent = 'Sem imagem neste aplicativo. Tente abrir em outro player.';
+    setPill('warn', 'SEM IMAGEM');
+    hideOvActions(); showOvExtLink(); exitNativeVideoFs();
+  } catch (e) {}
+}
+function npPlay(it, resumeMs) {
+  if (!npAvailable() || !it || !it.url) return false;
+  try { stop(); } catch (e) {}
+  st.playId = (st.playId || 0) + 1;
+  var myNp = st.playId;
+  var isV = it.type !== 'live';
+  st._npActive = true; st._npItem = it;
+  st._npPosMs = resumeMs || 0; st._npDurMs = 0; st._npLastSave = 0; st._npNoVid = 0;
+  npShowUI(it);
+  var seekMs = isV ? (resumeMs || 0) : 0;
+  try {
+    window.ExoPlayer.show({
+      url: it.url,
+      userAgent: 'WillPlayerTV',
+      aspectRatio: 'FILL_SCREEN',
+      autoPlay: true,
+      seekTo: seekMs,
+      inlineView: true,
+      controller: { streamTitle: it.name || 'Will Player TV', streamDescription: it.category || '' }
+    }, function(ev) {
+      if (myNp !== st.playId || !st._npActive) return;
+      try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
+      if (!ev) return;
+      if (ev.eventType === 'TIMEUPDATE_EVENT' && ev.position != null) {
+        st._npPosMs = +ev.position;
+        if (isV && st._npPosMs - (st._npLastSave || 0) >= 10000) {
+          st._npLastSave = st._npPosMs;
+          try { if (st._npDurMs > 0) saveResumePos(it, Math.floor(st._npPosMs / 1000), Math.floor(st._npDurMs / 1000)); } catch (e) {}
+        }
+      }
+      if (ev.eventType === 'STATE_CHANGED_EVENT') {
+        if (ev.duration) st._npDurMs = +ev.duration;
+        if (ev.playbackState === 'STATE_ENDED') { if (isV) clearResumeFor(it); npClose(false); }
+      }
+      if (ev.eventType === 'TIMELINE_EVENT' && ev.periodDuration0) st._npDurMs = +ev.periodDuration0;
+      if (ev.eventType === 'PLAYER_ERROR_EVENT') {
+        logAppError('native_error', it.name, String((ev.errorType || '') + ' ' + (ev.errorMessage || '')).slice(0, 200));
+        npClose(false); npFallback(it);
+      }
+      if (ev.eventType === 'STOP_EVENT') { npClose(true); }
+    }, function() { if (myNp !== st.playId) return; npClose(false); npFallback(it); });
+  } catch (e) { npClose(false); return false; }
+  /* vigia do player nativo: tocando mas sem imagem (videoWidth 0) = falha */
+  try {
+    st._npWatch = setInterval(function() {
+      if (!st._npActive || myNp !== st.playId) { clearInterval(st._npWatch); st._npWatch = null; return; }
+      try {
+        window.ExoPlayer.getState(function(s) {
+          if (!st._npActive || myNp !== st.playId) return;
+          try { s = (typeof s === 'string') ? JSON.parse(s) : s; } catch (e) { return; }
+          if (!s) return;
+          if (s.duration) st._npDurMs = +s.duration;
+          if (s.playbackState === 'STATE_READY' && s.videoWidth === 0) {
+            st._npNoVid = (st._npNoVid || 0) + 1;
+            if (st._npNoVid >= 3) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_image' : 'vod_no_image', it.name, 'sem imagem no player nativo'); npFallback(it); }
+          } else st._npNoVid = 0;
+        }, function() {});
+      } catch (e) {}
+    }, 2000);
+  } catch (e) {}
+  return true;
+}
+
+/* ===== Externo (v18.1): o botão não abria nada porque o config.xml não
+   tinha <allow-intent href="intent:*" /> — o WebView do Cordova engolia a
+   navegação intent: em silêncio. Com a regra, o intent abre o seletor do
+   sistema (VLC, MX Player...). O '#' da URL é cortado: ele terminaria o
+   intent antes do #Intent e o endereço chegaria cortado. */
+function buildExtIntent(url) {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  var clean = String(url).split('#')[0];
+  return 'intent:' + clean + '#Intent;type=video/*;action=android.intent.action.VIEW;end';
+}
+/* ===== Transmitir para a TV (Chromecast) + Espelhar tela (Miracast) (v18.1) =====
+   Plugin: Videodock/cordova-plugin-chromecast, travado no commit a096638
+   (Cast SDK 23.0.0, receptor padrão CC1AD845 — sem conta de desenvolvedor).
+   Não há plugin de Cast mantido no npm: os outros são de 2017-2023 e estão
+   mortos. Limites reais, avisados ao usuário quando não há TV:
+   - ao vivo só vai como HLS (.m3u8); .ts puro NÃO toca no receptor padrão
+     (o endereço .ts do Xtream existe também em .m3u8, e é esse que vai);
+   - a TV baixa o endereço sozinha: mesmo Wi-Fi, endereço direto, sem
+     cabeçalho especial; provedor que exige cabeçalho não vai tocar na TV;
+   - HEVC/4K em HLS não é garantido no receptor padrão;
+   - TV sem Chromecast nem Miracast não recebe nada. */
+var CAST_COMMIT = 'a096638acdc77044b8214cf180c1f091dd48ddb9';
+var castSession = null, castMedia = null, castItem = null, castTimer = null;
+var castVolLevel = 0.5, castPaused = false, castReceivers = false;
+function castAvailable() { try { return !!(window.chrome && window.chrome.cast && window.chrome.cast.initialize); } catch (e) { return false; } }
+function castInit() {
+  if (!castAvailable() || castSession) return;
+  try {
+    var apiConfig = new chrome.cast.ApiConfig(
+      new chrome.cast.SessionRequest(''),
+      function(s) { castSession = s || null; if (s) castOnSession(s); },
+      function(avail) { castReceivers = !!avail; updCastBtns(); });
+    chrome.cast.initialize(apiConfig, function() {}, function() {});
+  } catch (e) {}
+}
+function updCastBtns() {
+  try {
+    var ids = ['lCast', 'dCast', 'vCast2', 'fCast'];
+    for (var i = 0; i < ids.length; i++) { var b = $(ids[i]); if (b) b.style.opacity = castReceivers ? '' : '0.55'; }
+  } catch (e) {}
+}
+function castMimeFor(url) {
+  var u = String(url || '').toLowerCase();
+  if (/\.m3u8(\?|$)/.test(u)) return 'application/x-mpegURL';
+  if (/\.mp4(\?|$)/.test(u)) return 'video/mp4';
+  if (/\.mkv(\?|$)/.test(u)) return 'video/x-matroska';
+  return null;
+}
+function castUrlFor(it) {
+  var u = String(it.url || '');
+  if (/\.m3u8/i.test(u)) return u;
+  if (/\.ts/i.test(u)) return u.replace(/\.ts(\?|#|$)/i, '.m3u8$1');
+  return u;
+}
+function castToggle() {
+  if (castSession) { castStop(true); return; }
+  if (!castAvailable()) { toast(t('castNoPlugin')); return; }
+  var it = st.cur || st.pl;
+  if (!it || !it.url) { toast(t('castNoItem')); return; }
+  if (it.type === 'live' && !/\.m3u8/i.test(it.url) && !/\.ts/i.test(it.url)) { toast(t('castLiveHls')); return; }
+  castInit();
+  try {
+    chrome.cast.requestSession(function(s) { castSession = s; castOnSession(s); },
+      function(err) {
+        if (err && err.code === 'cancel') return;
+        toast(t('castNoTv'));
+      });
+  } catch (e) { toast(t('castNoTv')); }
+}
+function castOnSession(s) {
+  castSession = s;
+  var it = st.cur || st.pl;
+  if (!it || !it.url) { castStop(false); return; }
+  castItem = it;
+  var url = castUrlFor(it), mime = castMimeFor(url);
+  if (!mime) { toast(t('castNoMime')); castStop(false); return; }
+  try {
+    var mi = new chrome.cast.media.MediaInfo(url, mime);
+    mi.streamType = it.type === 'live' ? chrome.cast.media.StreamType.LIVE : chrome.cast.media.StreamType.BUFFERED;
+    mi.metadata = new chrome.cast.media.GenericMediaMetadata();
+    mi.metadata.title = it.name || 'Will Player TV';
+    mi.metadata.images = it.logo ? [{ url: it.logo }] : [];
+    if (it.type !== 'live') { var e = resumeEntryFor(it); if (e && e.pos > 0) mi.currentTime = e.pos; }
+    var req = new chrome.cast.media.LoadRequest(mi);
+    s.loadMedia(req, function(m) {
+      castMedia = m;
+      castPaused = false;
+      try { if (m && m.addUpdateListener) m.addUpdateListener(function() { if (m.playerState === 'IDLE' && m.idleReason === 'FINISHED') castOnEnded(); }); } catch (e) {}
+      castShowBar(it);
+      castStartPoll();
+      try { var v = activeVid(); if (v) v.pause(); } catch (e) {}
+      toast(t('castOn'));
+    }, function() { toast(t('castLoadFail')); castStop(false); });
+  } catch (e) { toast(t('castLoadFail')); castStop(false); }
+}
+function castShowBar(it) {
+  try {
+    var b = $('castBar'); if (b) b.classList.remove('hide');
+    var tt = $('castTitle'); if (tt) tt.textContent = '📺 ' + (it.name || 'Transmitindo');
+    updCastPP();
+  } catch (e) {}
+}
+function castHideBar() { try { var b = $('castBar'); if (b) b.classList.add('hide'); } catch (e) {} }
+function updCastPP() { try { var b = $('bCastPP'); if (b) b.textContent = castPaused ? '▶ Continuar' : '⏸ Pausar'; } catch (e) {} }
+function castStartPoll() {
+  try { if (castTimer) clearInterval(castTimer); } catch (e) {}
+  castTimer = setInterval(function() {
+    if (!castSession || !castMedia) return;
+    try {
+      var pos = null;
+      if (typeof castMedia.getEstimatedTime === 'function') pos = castMedia.getEstimatedTime();
+      else if (typeof castMedia.currentTime === 'number') pos = castMedia.currentTime;
+      if (pos != null && castItem && castItem.type !== 'live') {
+        var dur = castMedia.duration || 0;
+        if (dur > 0) saveResumePos(castItem, Math.floor(pos), Math.floor(dur));
+      }
+    } catch (e) {}
+  }, 5000);
+}
+function castOnEnded() { if (castItem && castItem.type !== 'live') clearResumeFor(castItem); castStop(false); }
+function castStop(backToLocal) {
+  var it = castItem;
+  try { if (castTimer) { clearInterval(castTimer); castTimer = null; } } catch (e) {}
+  try {
+    if (castMedia) {
+      var pos = (typeof castMedia.getEstimatedTime === 'function') ? castMedia.getEstimatedTime() : castMedia.currentTime;
+      if (pos != null && it && it.type !== 'live' && castMedia.duration) saveResumePos(it, Math.floor(pos), Math.floor(castMedia.duration));
+    }
+  } catch (e) {}
+  try { if (castSession) castSession.stop(function() {}, function() {}); } catch (e) {}
+  castSession = null; castMedia = null; castItem = null; castPaused = false;
+  castHideBar();
+  if (backToLocal && it) {
+    try {
+      var e = resumeEntryFor(it);
+      if (e && e.pos > 0) it._resumeAt = e.pos;
+      play(it, st.cl, false);
+    } catch (e2) {}
+  }
+}
+function castTogglePP() {
+  if (!castMedia) return;
+  try {
+    if (castPaused) { castMedia.play({}, function() { castPaused = false; updCastPP(); }, function() {}); }
+    else { castMedia.pause({}, function() { castPaused = true; updCastPP(); }, function() {}); }
+  } catch (e) {}
+}
+function castSeek(dsec) {
+  if (!castMedia || !castItem || castItem.type === 'live') return;
+  try {
+    var cur = (typeof castMedia.getEstimatedTime === 'function') ? castMedia.getEstimatedTime() : (castMedia.currentTime || 0);
+    var req = new chrome.cast.media.SeekRequest(Math.max(0, cur + dsec));
+    castMedia.seek(req, function() {}, function() {});
+  } catch (e) {}
+}
+function castVol(d) {
+  if (!castSession) return;
+  castVolLevel = Math.min(1, Math.max(0, castVolLevel + d));
+  try { castSession.setReceiverVolumeLevel(castVolLevel, function() {}, function() {}); } catch (e) {}
+}
+/* Espelhar tela (Miracast): abre a página de Transmitir do sistema Android
+   (Configurações > Dispositivos conectados > Transmitir). NÃO é um seletor
+   dentro do app e não devolve nada ao app: lá o usuário escolhe a TV e a
+   tela inteira é espelhada. Em alguns aparelhos o intent não abre — nesse
+   caso o caminho manual é Configurações > Dispositivos conectados > Transmitir. */
+function mirrorScreen() {
+  if (!/Android/i.test(navigator.userAgent)) { toast(t('mirrorAndroidOnly')); return; }
+  try { location.href = 'intent:#Intent;action=android.settings.CAST_SETTINGS;end'; } catch (e) {}
+  toast(t('mirrorHint'));
+}
+on('lCast', 'click', castToggle); on('dCast', 'click', castToggle);
+on('vCast2', 'click', castToggle); on('fCast', 'click', castToggle);
+on('bCastPP', 'click', castTogglePP);
+on('bCastBack', 'click', function() { castSeek(-10); });
+on('bCastFwd', 'click', function() { castSeek(10); });
+on('bCastVolDown', 'click', function() { castVol(-0.1); });
+on('bCastVolUp', 'click', function() { castVol(0.1); });
+on('bCastStop', 'click', function() { castStop(true); });
+on('bMirror', 'click', mirrorScreen);
+try { document.addEventListener('deviceready', function() { try { castInit(); } catch (e) {} }, false); } catch (e) {}
+
 function genActCode() {
   var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '';
   for (var i = 0; i < 6; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -1546,7 +2284,8 @@ var st = {
   cl: [], ei: 0, fs: false, hls: null, ts: null, tm: null,
   vodMode: false, backBusy: false, navStack: [], syncFsTimer: null,
   landscapeMode: false, searchTimer: null,
-  futebol: null, liveFilter: null, castName: null
+  futebol: null, liveFilter: null, castName: null,
+  _npActive: false, _npItem: null, _npPosMs: 0, _npDurMs: 0, _npWatch: null, _npNoVid: 0, _npLastSave: 0, pinUnlocked: false
 };
 
 var Mem = {
@@ -1562,6 +2301,10 @@ var Mem = {
   s: function(k, v) {
     this.m[k] = v;
     try { localStorage.setItem(k, v); } catch (e) {}
+  },
+  rm: function(k) {
+    delete this.m[k];
+    try { localStorage.removeItem(k); } catch (e) {}
   }
 };
 
@@ -1583,11 +2326,12 @@ function safeImgSrc(url) {
   return FB;
 }
 
-function attachImgFallback(img) {
+function attachImgFallback(img, logWhat) {
   if (!img) return;
   img.onerror = function() {
     this.onerror = null;
     this.src = FB;
+    if (logWhat) logAppError('covers_failed', logWhat, 'capa não carregou');
   };
 }
 
@@ -1658,6 +2402,79 @@ function recordWatch(kind, it) {
     h.cats[kind][c] = (h.cats[kind][c] || 0) + 1;
   }
   saveHist(h);
+}
+/* ===== Continuar assistindo (v18.1) =====
+   Posição de filmes e episódios, salva SÓ no aparelho (localStorage wp_resume,
+   igual ao wp_hist — nada sai do telefone). A home mostra a fileira
+   "Continuar assistindo" com barra de progresso e tempo restante; tocar retoma
+   do ponto salvo. Título assistido até o fim (>=95%) sai da fileira. */
+var RESUME_KEY = 'wp_resume';
+function getResume() { try { var r = JSON.parse(Mem.g(RESUME_KEY, '{}')); if (r && typeof r === 'object') return r; } catch (e) {} return {}; }
+function saveResume(r) { try { Mem.s(RESUME_KEY, JSON.stringify(r)); } catch (e) {} }
+function fmtClock(sec) {
+  sec = Math.max(0, Math.floor(sec || 0));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return h ? h + ':' + p(m) + ':' + p(s) : m + ':' + p(s);
+}
+function fmtRemain(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  if (sec < 60) return 'menos de 1 min';
+  var m = Math.round(sec / 60);
+  if (m < 60) return 'restam ' + m + ' min';
+  var h = Math.floor(m / 60), mm = m % 60;
+  return 'restam ' + h + 'h' + (mm ? ' ' + mm + ' min' : '');
+}
+function epIdFromUrl(url) {
+  var m = String(url || '').match(/\/(\d+)\.(?:mp4|mkv|ts|m3u8)(?:[?#]|$)/i);
+  return m ? m[1] : null;
+}
+function resumeKeyFor(it) {
+  if (!it) return null;
+  if (it.type === 'movie') return 'm:' + (it.vid || it.id || it.name);
+  if (it.type === 'episode') {
+    var epId = epIdFromUrl(it.url) || it.name;
+    return 'e:' + (it._serId || 'x') + ':' + (it._sea || 'x') + ':' + epId;
+  }
+  return null;
+}
+function resumeEntryFor(it) {
+  var k = resumeKeyFor(it);
+  if (!k) return null;
+  return getResume()[k] || null;
+}
+function saveResumePos(it, pos, dur) {
+  if (!it || it.type === 'live') return;
+  var k = resumeKeyFor(it);
+  if (!k || !dur || !isFinite(dur) || dur <= 0) return;
+  var r = getResume();
+  if (pos >= dur * 0.95) { if (r[k]) { delete r[k]; saveResume(r); } return; }
+  if (pos < 5) return;
+  var kind = it.type === 'episode' ? 'episode' : 'movie';
+  if (kind === 'episode' && !it._serId) return;
+  var e = r[k] || {};
+  e.kind = kind; e.key = k;
+  if (kind === 'movie') {
+    e.vid = it.vid || it.id; e.name = it.name; e.logo = it.logo; e.category = it.category; e.url = it.url;
+  } else {
+    e.sid = it._serId; e.seriesName = it.category; e.logo = it.logo;
+    e.season = it._sea; e.epName = it.name; e.epId = epIdFromUrl(it.url); e.url = it.url;
+  }
+  e.pos = Math.floor(pos); e.dur = Math.floor(dur); e.ts = Date.now();
+  r[k] = e;
+  saveResume(r);
+}
+function clearResumeFor(it) {
+  var k = resumeKeyFor(it);
+  if (!k) return;
+  var r = getResume();
+  if (r[k]) { delete r[k]; saveResume(r); }
+}
+function resumeList() {
+  var r = getResume(), list = [];
+  for (var k in r) { if (r[k] && r[k].pos > 0 && r[k].dur > 0) list.push(r[k]); }
+  list.sort(function(a, b) { return (b.ts || 0) - (a.ts || 0); });
+  return list.slice(0, 10);
 }
 function topCat(h, kind) { var cats = (h.cats && h.cats[kind]) || {}, best = null, bn = 0; for (var k in cats) { if (cats[k] > bn) { bn = cats[k]; best = k; } } return best; }
 function sortByHist(list, kind, h) {
@@ -1744,6 +2561,7 @@ function renderNetflixHome() {
   fill('nfRowSeries', serList, 'series', serList);
   fill('nfRowLive', liveSorted, 'live', liveSorted);
   renderHomeFutRow(); /* v16: fileira "Jogos de hoje" (escondida sem dados) */
+  renderResumeRow(); /* v18.1: fileira "Continuar assistindo" (escondida sem nada salvo) */
   for (var _sj = 0; _sj < _nfr.length; _sj++) { var _rr = _nfr[_sj]; if (savedRowScroll[_rr.id] !== undefined) _rr.scrollLeft = savedRowScroll[_rr.id]; }
 }
 
@@ -1781,6 +2599,15 @@ window.addEventListener('resize', function() {
     var isNativeLandscape = window.innerWidth > window.innerHeight;
     document.body.classList.toggle('force-landscape', !isNativeLandscape);
   }
+});
+/* Continuar assistindo: ao sair do app / ir para o fundo, salva a posição */
+window.addEventListener('pagehide', function() {
+  try {
+    if (st.pl && st.pl.type !== 'live') {
+      var sv = st.vodMode ? $('vidVod') : $('vid');
+      if (sv && sv.duration && isFinite(sv.duration) && sv.duration > 0) saveResumePos(st.pl, sv.currentTime || 0, sv.duration);
+    }
+  } catch (e) {}
 });
 
 function armBack() { try { history.pushState({ wp: Date.now() }, ''); } catch (e) {} }
@@ -2435,6 +3262,9 @@ function activeOvS() { return st.vodMode ? $('ovVodS') : $('ovS'); }
 function activeOvActs() { return st.vodMode ? $('ovVodActs') : $('ovActs'); }
 function showOvActions() { var a = activeOvActs(); if (a) a.classList.remove('hide'); }
 function hideOvActions() { var a = activeOvActs(); if (a) a.classList.add('hide'); }
+function activeOvExtLink() { return st.vodMode ? $('ovVodExtLink') : $('ovExtLink'); }
+function showOvExtLink() { var a = activeOvExtLink(); if (a) a.classList.remove('hide'); }
+function hideOvExtLink() { var a = activeOvExtLink(); if (a) a.classList.add('hide'); }
 /* tela cheia nativa do próprio vídeo (botão da barra do player / iOS): o overlay
    do app não aparece nela. Num canal sem imagem ou travado, sai da tela cheia
    nativa para a mensagem e os botões ficarem visíveis. */
@@ -2544,11 +3374,15 @@ document.addEventListener('backbutton', function(e) {
 }, false);
 
 function stepBackOneTask(fromPopstate) {
+  /* PIN / Configurações / player nativo: fecha a camada de cima e fica onde está */
+  if (_pinOpen) { try { closePinModal(false); } catch (e) {} return true; }
+  if (_settingsOpen) { try { closeSettings(); } catch (e) {} return true; }
+  if (st._npActive) { try { npClose(true); } catch (e) {} return true; }
   if (!$('exitModal').classList.contains('hide')) { $('exitModal').classList.add('hide'); return true; }
   /* 1. tela cheia: só sai dela, fica onde está */
   if (st.fs || document.fullscreenElement || document.webkitFullscreenElement) { noFs(fromPopstate); return true; }
   /* 2. filme/série tocando na sinopse: fecha o player e fica na sinopse */
-  if (st.screen === 'app' && !$('detailView').classList.contains('hide') && !$('detPlayerWrap').classList.contains('hide')) { stop(); $('detPlayerWrap').classList.add('hide'); return true; }
+  if (st.screen === 'app' && !$('detailView').classList.contains('hide') && !$('detPlayerWrap').classList.contains('hide')) { stop(); $('detPlayerWrap').classList.add('hide'); updateResumeBtn(); return true; }
   /* 2b. página do ator: volta para a sinopse */
   if (st.screen === 'app' && st.castName && $('castView') && !$('castView').classList.contains('hide')) { st.castName = null; removeTask('cast'); $('castView').classList.add('hide'); $('detailView').classList.remove('hide'); return true; }
   /* 3. sinopse aberta: volta para as capas (ou para a Início, se veio de lá) */
@@ -2584,6 +3418,7 @@ window.addEventListener('keydown', function(e) {
 });
 
 function togPP() {
+  if (castSession && castMedia) { castTogglePP(); return; }
   var v = activeVid();
   if (!v) return;
   if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function() {}); }
@@ -2906,6 +3741,15 @@ on('iFl', 'change', function(e) {
 });
 
 function stop() {
+  /* player nativo: fecha o ExoPlayer e salva a posição dele antes de tudo */
+  try { if (st._npActive) npClose(true); } catch (e) {}
+  /* Continuar assistindo: salva a posição antes de parar (voltar, trocar de item, home) */
+  try {
+    if (st.pl && st.pl.type !== 'live') {
+      var sv = st.vodMode ? $('vidVod') : $('vid');
+      if (sv && sv.duration && isFinite(sv.duration) && sv.duration > 0) saveResumePos(st.pl, sv.currentTime || 0, sv.duration);
+    }
+  } catch (e) {}
   st.playId = (st.playId || 0) + 1;
   clearTimeout(st.tm);
   clearInterval(st.wd);
@@ -2930,7 +3774,9 @@ function play(it, ls, fs, fe) {
   var myPlay = st.playId;
   var tries = it._tries || 0;
   /* TV convencional: no máximo 2 trocas de motor por canal - depois para de tentar e avisa, em vez de ficar entrando e saindo */
-  function showSlow() { setPill('err', 'INSTÁVEL'); ovS.textContent = 'Canal instável no momento. Toque em outro canal.'; ovB.classList.remove('hide'); showOvActions(); exitNativeVideoFs(); }
+  function showSlow(failType) { if (tryNp(it, resumeAt)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } setPill('err', 'INSTÁVEL'); ovS.textContent = 'Canal instável no momento. Toque em outro canal.'; ovB.classList.remove('hide'); if (failType) logAppError(failType, it.name, 'sem resposta em todos os motores'); showOvExtLink(); exitNativeVideoFs(); }
+  /* próximo motor na ordem hls -> ts -> native; null quando não há mais motor */
+  function nextEgAfter(cur) { if (cur === 'hls') return 'ts'; if (cur === 'ts') return 'native'; return null; }
   function retry(nextEg) {
     if (tries >= 2 || myPlay !== st.playId) return false;
     it._tries = tries + 1;
@@ -2942,6 +3788,10 @@ function play(it, ls, fs, fe) {
   if (ls) st.cl = ls;
   var isV = it.type !== 'live';
   st.vodMode = isV;
+  var noStartT = it.type === 'live' ? 'channel_no_start' : 'vod_no_start';
+  var stallT = it.type === 'live' ? 'channel_stalled' : 'vod_stalled';
+  var noImgT = it.type === 'live' ? 'channel_no_image' : 'vod_no_image';
+  if (it.type === 'episode' && !it._serId && st.selSer) { it._serId = st.selSer.id; if (!it._sea) it._sea = st.selSea; }
   if (isV) { $('detPlayerWrap').classList.remove('hide'); $('fsVodT').textContent = it.name; }
   else { $('fsT').textContent = it.name; }
 
@@ -2957,20 +3807,50 @@ function play(it, ls, fs, fe) {
   var eg = fe || (md !== 'auto' ? md : (/\.m3u8/i.test(it.url) ? 'hls' : (/\.mp4|\.mkv|\/movie\/|\/series\//i.test(it.url) ? 'native' : 'ts')));
   st._lastEg = eg; /* último motor usado: o "Tentar de novo" tenta o próximo */
   ovB.classList.remove('hide');
-  hideOvActions();
+  hideOvActions(); hideOvExtLink();
   ovT.textContent = it.name;
   ovS.textContent = 'Iniciando (' + eg.toUpperCase() + ')...';
 
   /* registra os eventos ANTES de dar play em qualquer motor: se o vídeo começar rápido,
      o 'playing' não pode passar antes do handler existir (senão a tela de "Iniciando..." nunca some) */
   var started = false;
+  /* Continuar assistindo: retoma do ponto salvo (só VOD). A busca acontece
+     quando os metadados carregam (nativo) ou o manifesto está pronto (HLS);
+     o onplaying tenta de novo se ainda não buscou. */
+  var resumeAt = (it && typeof it._resumeAt === 'number' && it._resumeAt > 0) ? it._resumeAt : 0;
+  var seekDone = false;
+  function tryResumeSeek() {
+    if (seekDone || !resumeAt) return;
+    if (!v.duration || !isFinite(v.duration)) return;
+    if (resumeAt >= v.duration - 5) { seekDone = true; return; }
+    try { v.currentTime = resumeAt; seekDone = true; } catch (e) {}
+  }
+  v.onloadedmetadata = function() { if (myPlay === st.playId) tryResumeSeek(); };
   v.onwaiting = function() { setPill('warn', 'BUFFER'); };
   v.onplaying = function() {
     started = true;
+    tryResumeSeek();
     clearTimeout(st.tm);
     ovB.classList.add('hide');
     hideOvActions();
     setPill('ok', it.type === 'live' ? 'AO VIVO' : 'REPRODUZINDO');
+  };
+  /* salva a posição a cada ~10s e ao pausar / terminar (Continuar assistindo) */
+  var lastSaveT = 0;
+  v.ontimeupdate = function() {
+    if (myPlay !== st.playId) return;
+    if (isV && v.duration && isFinite(v.duration) && v.duration > 0) {
+      var t = v.currentTime || 0;
+      if (t - lastSaveT >= 10) { lastSaveT = t; saveResumePos(it, t, v.duration); }
+    }
+  };
+  v.onpause = function() {
+    if (myPlay !== st.playId) return;
+    if (isV && v.duration && isFinite(v.duration) && v.duration > 0) saveResumePos(it, v.currentTime || 0, v.duration);
+  };
+  v.onended = function() {
+    if (myPlay !== st.playId) return;
+    if (isV) clearResumeFor(it);
   };
 
   /* Filmes/séries (.mp4) de servidor lento demoram mais para começar a carregar do que um canal ao vivo:
@@ -2979,15 +3859,15 @@ function play(it, ls, fs, fe) {
   st.tm = setTimeout(function() {
     if (myPlay !== st.playId) return;
     if (v.readyState < 2) {
-      if (eg === 'hls') { if (!retry('ts')) showSlow(); }
-      else if (eg === 'ts') { if (!retry('native')) showSlow(); }
+      if (eg === 'hls') { if (!retry('ts')) showSlow(noStartT); }
+      else if (eg === 'ts') { if (!retry('native')) showSlow(noStartT); }
       else if (!st._reloadTried) {
         /* filme .mp4/.mkv não começou a carregar: recarrega a fonte uma vez antes de desistir */
         st._reloadTried = true;
         try { v.load(); var pr = v.play(); if (pr && pr.catch) pr.catch(function() {}); } catch (e) {}
-        st.tm = setTimeout(function() { if (myPlay !== st.playId) return; if (v.readyState < 2) showSlow(); }, isV ? 15000 : 5000);
+        st.tm = setTimeout(function() { if (myPlay !== st.playId) return; if (v.readyState < 2) showSlow(noStartT); }, isV ? 15000 : 5000);
       }
-      else showSlow();
+      else showSlow(noStartT);
     }
   }, isV ? 15000 : 5000);
 
@@ -3026,14 +3906,14 @@ function play(it, ls, fs, fe) {
       if (!d || !d.fatal || myPlay !== st.playId || !st.hls) return;
       /* erro de mídia: recupera sem reiniciar tudo; erro de rede: troca o motor (no máximo 2 vezes) */
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { try { st.hls.recoverMediaError(); return; } catch (e) {} }
-      if (!retry('ts')) showSlow();
+      if (!retry('ts')) showSlow(noStartT);
     });
   } else if (eg === 'ts' && window.mpegts && mpegts.isSupported()) {
     st.ts = mpegts.createPlayer(
       { type: 'mpegts', isLive: it.type === 'live', url: it.url },
       { enableWorker: true, stashInitialSize: 128 * 1024, liveBufferLatencyChasing: it.type === 'live', liveBufferLatencyMaxLatency: 1.5, liveBufferLatencyMinLatency: 0.3, autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 8, autoCleanupMinBackwardDuration: 3 }
     );
-    try { st.ts.on(mpegts.Events.ERROR, function() { if (myPlay !== st.playId) return; if (!retry('native')) showSlow(); }); } catch (e) {}
+    try { st.ts.on(mpegts.Events.ERROR, function() { if (myPlay !== st.playId) return; if (!retry('native')) showSlow(noStartT); }); } catch (e) {}
     st.ts.attachMediaElement(v);
     st.ts.load();
     var p2 = st.ts.play();
@@ -3044,7 +3924,7 @@ function play(it, ls, fs, fe) {
        e sem este load() o novo src pode não começar a carregar no WebView (filme fica no "Iniciando...") */
     try { v.load(); } catch (e) {}
     /* se o vídeo .mp4 não carregar (link quebrado, servidor fora), tenta outro motor na hora em vez de ficar 5s no "Iniciando..." */
-    v.onerror = function() { if (myPlay !== st.playId) return; if (!retry('hls')) showSlow(); };
+    v.onerror = function() { if (myPlay !== st.playId) return; if (!retry('hls')) showSlow(noStartT); };
     var p3 = v.play();
     if (p3 && p3.catch) p3.catch(function() { setPill('warn', 'TOQUE PLAY'); ovS.textContent = 'Toque em Play ou Externo'; ovB.classList.remove('hide'); showOvActions(); });
   }
@@ -3071,8 +3951,8 @@ function play(it, ls, fs, fe) {
         ovB.classList.remove('hide'); ovT.textContent = it.name;
         ovS.textContent = (it.type === 'live' ? 'Canal não começou a tocar. ' : 'Vídeo não começou a tocar. ') + 'Tentando outro modo...';
         setPill('warn', 'SEM RESPOSTA');
-        showOvActions(); exitNativeVideoFs();
-        setTimeout(function() { if (myPlay !== st.playId) return; if (!retry(eg === 'hls' ? 'ts' : 'native')) showSlow(); }, 800);
+        hideOvActions(); hideOvExtLink();
+        setTimeout(function() { if (myPlay !== st.playId) return; if (!retry(eg === 'hls' ? 'ts' : 'native')) showSlow(noStartT); }, 800);
       }
       return;
     }
@@ -3083,10 +3963,26 @@ function play(it, ls, fs, fe) {
       noVidN++;
       if (noVidN >= 3) {
         wdDone = true; clearInterval(myWd);
-        ovB.classList.remove('hide'); ovT.textContent = it.name;
-        ovS.textContent = 'Tocando sem imagem: o navegador não reproduz o vídeo deste canal (ex.: canal 4K). Toque em Externo abaixo para abrir em outro player.';
-        setPill('warn', 'SEM IMAGEM');
-        showOvActions(); exitNativeVideoFs();
+        /* v18.1: sem imagem = troca de motor AUTOMÁTICA, sem botão. Só um
+           texto pequeno enquanto tenta; o link de externo só aparece quando
+           nenhum motor tem imagem. */
+        var nx = nextEgAfter(eg);
+        if (nx && retry(nx)) {
+          ovB.classList.remove('hide'); ovT.textContent = it.name;
+          ovS.textContent = 'Tocando sem imagem, tentando outro modo automaticamente...';
+          setPill('warn', 'SEM IMAGEM');
+          hideOvActions(); hideOvExtLink();
+        } else if (tryNp(it, resumeAt)) {
+          /* player nativo (ExoPlayer): última tentativa automática antes de desistir */
+          ovB.classList.add('hide');
+          hideOvActions(); hideOvExtLink();
+        } else {
+          ovB.classList.remove('hide'); ovT.textContent = it.name;
+          ovS.textContent = 'Sem imagem neste aplicativo. Tente abrir em outro player.';
+          setPill('warn', 'SEM IMAGEM');
+          logAppError(noImgT, it.name, 'sem imagem em todos os motores');
+          hideOvActions(); showOvExtLink(); exitNativeVideoFs();
+        }
       }
       return;
     }
@@ -3096,8 +3992,8 @@ function play(it, ls, fs, fe) {
     ovB.classList.remove('hide'); ovT.textContent = it.name;
     ovS.textContent = (it.type === 'live' ? 'Canal travado sem avançar. ' : 'Vídeo travado sem avançar. ') + 'Tentando outro modo...';
     setPill('warn', 'TRAVADO');
-    showOvActions(); exitNativeVideoFs();
-    setTimeout(function() { if (myPlay !== st.playId) return; if (!retry(eg === 'hls' ? 'ts' : 'native')) showSlow(); }, 1200);
+    hideOvActions(); hideOvExtLink();
+    setTimeout(function() { if (myPlay !== st.playId) return; if (!retry(eg === 'hls' ? 'ts' : 'native')) showSlow(stallT); }, 1200);
   }, 2000);
 }
 
@@ -3613,6 +4509,78 @@ function futHomeCard(ev, leagueName, leagueId) {
   };
   return b;
 }
+/* v18.1 Continuar assistindo: fileira da home com o que parou no meio */
+function renderResumeRow() {
+  var title = $('nfRowResumeTitle'), box = $('nfRowResume');
+  if (!title || !box) return;
+  var list = resumeList();
+  if (!list.length) { title.style.display = 'none'; box.style.display = 'none'; box.innerHTML = ''; return; }
+  title.style.display = '';
+  box.style.display = '';
+  box.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  function card(e) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'nf-card';
+    b.appendChild(makeThumbImg('poster-img', e.logo, e.name));
+    var t = document.createElement('div');
+    t.className = 'nf-ttl';
+    t.textContent = e.kind === 'episode' ? (e.seriesName || '') + ' — ' + (e.epName || '') : (e.name || '');
+    b.appendChild(t);
+    var pct = e.dur ? Math.min(100, Math.round(e.pos / e.dur * 100)) : 0;
+    var bar = document.createElement('div');
+    bar.className = 'nf-prog';
+    var fill = document.createElement('div');
+    fill.style.width = pct + '%';
+    bar.appendChild(fill);
+    b.appendChild(bar);
+    var rem = document.createElement('div');
+    rem.className = 'nf-remain';
+    rem.textContent = fmtRemain(e.dur - e.pos);
+    b.appendChild(rem);
+    b.onclick = function() { resumePlay(e); };
+    return b;
+  }
+  for (var i = 0; i < list.length; i++) frag.appendChild(card(list[i]));
+  /* capas duplicadas: o loop volta a capa sem voltar para o começo (igual as outras fileiras) */
+  for (var j = 0; j < list.length; j++) frag.appendChild(card(list[j]));
+  box.appendChild(frag);
+}
+function resumePlay(e) {
+  if (!e) return;
+  if (e.kind === 'episode') {
+    var s = st.series && st.series['x_' + e.sid];
+    if (!s) { toast('Série não encontrada na lista.'); return; }
+    openSeries(s);
+    var ep = { type: 'episode', name: e.epName, logo: e.logo || s.logo, category: e.seriesName || s.name, url: e.url, _serId: e.sid, _sea: e.season, _resumeAt: e.pos };
+    play(ep, [], true);
+  } else {
+    var mv = null;
+    for (var i = 0; i < (st.movies || []).length; i++) { if (String(st.movies[i].vid) === String(e.vid)) { mv = st.movies[i]; break; } }
+    if (mv) { openMovie(mv, st.movies); mv._resumeAt = e.pos; play(mv, st.movies, false); }
+    else {
+      var it = { type: 'movie', vid: e.vid, name: e.name, logo: e.logo, category: e.category, url: e.url, _resumeAt: e.pos };
+      openMovie(it, st.movies); play(it, st.movies, false);
+    }
+  }
+}
+function updateResumeBtn() {
+  var b = $('dResume');
+  if (!b) return;
+  var e = null;
+  if (st.cur && st.cur.type === 'movie') e = resumeEntryFor(st.cur);
+  else if (st.selSer) {
+    var list = resumeList();
+    for (var i = 0; i < list.length; i++) { if (list[i].kind === 'episode' && String(list[i].sid) === String(st.selSer.id)) { e = list[i]; break; } }
+  }
+  if (!e) { b.classList.add('hide'); b.onclick = null; return; }
+  b.classList.remove('hide');
+  b.textContent = e.kind === 'episode'
+    ? '▶ Continuar ' + (e.epName || '') + ' (' + fmtClock(e.pos) + ')'
+    : '▶ Continuar de onde parou (' + fmtClock(e.pos) + ')';
+  b.onclick = function() { resumePlay(e); };
+}
 function renderHomeFutRow() {
   var title = $('nfRowFutTitle'), box = $('nfRowFut');
   if (!title || !box) return;
@@ -3995,6 +4963,7 @@ function openLiveChannel(ch, ls) {
   /* v16.1 (defeito 3): sem URL válida, avisa em vez de não fazer nada (o play()
      retorna em silêncio quando não há URL — o usuário só via o canal "não ir"). */
   if (!ch || !ch.url) { toast('Este canal não tem vídeo para abrir.'); return; }
+  if (pinGate(ch, function() { openLiveChannel(ch, ls); })) return;
   /* em pé: ao abrir o canal, fecha o painel da subcategoria para o player ficar visível */
   try { if ($('midCol')) $('midCol').classList.remove('expanded'); } catch (e) {}
   recordWatch('live', ch);
@@ -4034,6 +5003,7 @@ function openLiveChannel(ch, ls) {
 }
 
 function openMovie(mv, ls) {
+  if (pinGate(mv, function() { openMovie(mv, ls); })) return;
   recordWatch('movie', mv);
   ensureAppView();
   stop();
@@ -4046,13 +5016,14 @@ function openMovie(mv, ls) {
   $('serBox').classList.add('hide');
   pushTask('detail');
   $('dCover').src = safeImgSrc(mv.logo);
-  attachImgFallback($('dCover'));
+  attachImgFallback($('dCover'), mv.name);
   $('dTitle').textContent = mv.name;
   $('dBdg').innerHTML = '<span class="bdg red">FILME</span><span class="bdg">' + escHtml(mv.category) + '</span>';
   $('dSyn').textContent = mv.plot || 'Carregando sinopse...';
   renderCastRow(mv);
   renderRelated(mv);
   upFav();
+  updateResumeBtn();
   if (st.creds && mv.vid && !mv._inf) {
     getJsonFast(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_vod_info&vod_id=' + encodeURIComponent(mv.vid), function(d) {
       if (st.cur !== mv) return; /* já trocou de filme: ignora a resposta atrasada */
@@ -4066,7 +5037,7 @@ function openMovie(mv, ls) {
         if (d.info.director) mv.director = d.info.director;
       }
       $('dCover').src = safeImgSrc(mv.logo);
-      attachImgFallback($('dCover'));
+      attachImgFallback($('dCover'), mv.name);
       $('dSyn').textContent = mv.plot || 'Sinopse não informada na lista.';
       renderCastRow(mv);
       renderRelated(mv);
@@ -4075,6 +5046,7 @@ function openMovie(mv, ls) {
 }
 
 function openSeries(s) {
+  if (pinGate(s, function() { openSeries(s); })) return;
   recordWatch('series', s);
   ensureAppView();
   stop();
@@ -4089,13 +5061,14 @@ function openSeries(s) {
   $('serBox').classList.remove('hide');
   pushTask('detail');
   $('dCover').src = safeImgSrc(s.logo);
-  attachImgFallback($('dCover'));
+  attachImgFallback($('dCover'), s.name);
   $('dTitle').textContent = s.name;
   $('dBdg').innerHTML = '<span class="bdg red">SÉRIE</span><span class="bdg">' + escHtml(s.category) + '</span>';
   $('dSyn').textContent = s.plot || 'Carregando episódios...';
   renderCastRow(s);
   renderRelated(s);
   upFav();
+  updateResumeBtn();
   st.serLoading = true;
   renEpisodes(); /* limpa as temporadas da série anterior na hora, sem esperar a rede */
   if (s.api && st.creds) {
@@ -4105,7 +5078,7 @@ function openSeries(s) {
       if (!ok) { $('dSyn').textContent = 'Não foi possível carregar os episódios. Volte e abra a série de novo.'; renEpisodes(); return; }
       try { if (s.seasons) serCacheSave(s.id, s.seasons); } catch (e) {}
       $('dCover').src = safeImgSrc(s.logo);
-      attachImgFallback($('dCover'));
+      attachImgFallback($('dCover'), s.name);
       $('dSyn').textContent = s.plot || 'Escolha uma temporada e toque no episódio.';
       renderCastRow(s);
       renderRelated(s);
@@ -4144,7 +5117,7 @@ function renEpisodes() {
       b.type = 'button';
       b.className = 'item-btn' + (st.pl && st.pl.url === ep.url ? ' ply' : '');
       b.innerHTML = '<div class="cleft"><div><div class="cname">' + escHtml(ep.name) + '</div><div class="csub">Toque para assistir</div></div></div><span>▶</span>';
-      b.onclick = function() { st.cur = ep; upFav(); play(ep, s.seasons[st.selSea], true); };
+      b.onclick = function() { st.cur = ep; ep._serId = s.id; ep._sea = st.selSea; upFav(); play(ep, s.seasons[st.selSea], true); };
       frag.appendChild(b);
     })(eps[j]);
   }
@@ -4162,7 +5135,7 @@ on('dPlay', 'click', function() {
   if (st.cur && st.cur.url && st.cur.type !== 'series') { play(st.cur, st.cl, false); return; }
   if (st.cur && !st.cur.url && st.cur.type !== 'series') { toast('Este filme não tem vídeo para abrir.'); return; }
   var s = st.selSer, ns = s ? Object.keys(s.seasons || {}).sort(function(a, b) { return Number(a) - Number(b); }) : [];
-  if (ns.length) { var firstEp = (s.seasons[st.selSea || ns[0]] || [])[0]; if (firstEp) play(firstEp, s.seasons[st.selSea || ns[0]], false); }
+  if (ns.length) { var firstEp = (s.seasons[st.selSea || ns[0]] || [])[0]; if (firstEp) { firstEp._serId = s.id; firstEp._sea = st.selSea || ns[0]; play(firstEp, s.seasons[st.selSea || ns[0]], false); } }
 });
 
 function applyVodCats() {
@@ -4301,7 +5274,6 @@ function renLiveQuick() {
   mk('🔍 Pesquisar', function() { try { $('iSr').focus(); } catch (e) {} }, false);
   mk('📺 Todos', function() { st.liveFilter = null; st.cat = null; st.lim = 60; renLeft(); renMidLive(); }, !st.liveFilter && !st.cat);
   mk('⚽ Guia de Jogos', function() { setSection('futebol'); }, false);
-  mk('👤 Área do Cliente', function() { stop(); resetAppTasks(); setScreen('cfg'); var a = getAccounts(); if (a.length) showSavedProfile(a[st.accIdx || 0]); else showLoginView('form'); }, false);
 }
 function renLeft() {
   var bx = $('leftList');
@@ -4580,13 +5552,16 @@ on('fRl', 'click', function() { if (st.pl) play(st.pl, st.cl, true); });
 
 function ext() {
   var t = st.cur || st.pl;
-  if (!t || !t.url || !/^https?:\/\//i.test(t.url)) return;
-  if (/Android/i.test(navigator.userAgent)) location.href = 'intent:' + t.url + '#Intent;type=video/*;action=android.intent.action.VIEW;end';
+  if (!t || !t.url) return;
+  var intent = buildExtIntent(t.url);
+  if (!intent) { toast('Este item não tem endereço para abrir fora do aplicativo.'); return; }
+  if (/Android/i.test(navigator.userAgent)) location.href = intent;
   else toast('Abrir em player externo só funciona no aplicativo Android.');
 }
 on('lEx', 'click', ext); on('dExt', 'click', ext); on('vExt2', 'click', ext); on('fEx', 'click', ext);
 on('ovRetry', 'click', ovRetryPlay); on('ovVodRetry', 'click', ovRetryPlay);
 on('ovExt', 'click', ext); on('ovVodExt', 'click', ext);
+on('ovExtLink', 'click', ext); on('ovVodExtLink', 'click', ext);
 
 function togFav(it) {
   if (!it) return;
@@ -4627,6 +5602,8 @@ on('fPv', 'click', function() { step(-1); });
 on('fNx', 'click', function() { step(1); });
 
 (function() {
+  try { applyTheme(getTheme()); } catch (e) {}
+  try { applyLang(); } catch (e) {}
   setScreen('cfg');
   /* hls.js@1.5.17 e mpegts.js@1.7.3 já estão embutidos neste arquivo, sem CDN */
   playIntro();
