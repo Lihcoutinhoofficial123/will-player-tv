@@ -903,6 +903,45 @@ video {
 }
 
 /* Netflix: fundo #141414, hero e fileiras */
+
+/* v13 MAX PRO / Netflix: boas-vindas, seletor de perfis, Futebol e elenco */
+#welcomeView { display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px; padding:26px 10px 10px; }
+.welcome-title { font-size:1.15rem; font-weight:900; letter-spacing:.04em; }
+.welcome-sub { color:#a1a1aa; font-size:.8rem; max-width:340px; line-height:1.45; }
+.welcome-enter { width:100%; max-width:320px; padding:14px; font-size:1rem; }
+#pickerView { display:flex; flex-direction:column; gap:12px; padding:10px 4px; }
+.picker-title { font-size:1.05rem; font-weight:900; text-align:center; }
+.picker-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+.picker-card { background:#181822; border:1px solid #2e2e3d; border-radius:12px; padding:14px 6px; display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; }
+.picker-card.sel { border-color:var(--rd); box-shadow:0 0 0 1px var(--rd); }
+.picker-card .acc-ball { width:64px; height:64px; font-size:1.5rem; }
+.picker-card-name { font-size:.8rem; font-weight:800; text-align:center; word-break:break-word; }
+.picker-card-add { width:64px; height:64px; border-radius:50%; border:2px dashed #52525b; color:#a1a1aa; font-size:1.6rem; display:flex; align-items:center; justify-content:center; }
+.picker-manage { align-self:center; }
+.picker-del { font-size:.62rem; color:#f87171; font-weight:800; }
+.fut-view { display:flex; flex-direction:column; gap:10px; }
+.fut-tabs { display:flex; gap:8px; }
+.fut-tab.active { background:var(--rd); border-color:var(--rd); color:#fff; }
+.fut-chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; }
+.fut-chip { white-space:nowrap; }
+.fut-chip.active { background:#fff; color:#000; border-color:#fff; }
+.fut-game { display:flex; align-items:center; gap:8px; background:#181822; border:1px solid #2e2e3d; border-radius:10px; padding:8px 10px; }
+.fut-team { flex:1; display:flex; align-items:center; gap:8px; min-width:0; }
+.fut-team.away { justify-content:flex-end; text-align:right; }
+.fut-team img { width:26px; height:26px; object-fit:contain; }
+.fut-team span { font-size:.78rem; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fut-score { font-size:1rem; font-weight:900; min-width:56px; text-align:center; }
+.fut-score small { display:block; font-size:.6rem; color:#a1a1aa; font-weight:700; }
+.fut-status { font-size:.6rem; font-weight:900; padding:3px 8px; border-radius:20px; background:#27272a; color:#e4e4e7; white-space:nowrap; }
+.fut-status.live { background:var(--rd); color:#fff; }
+.fut-status.post { background:#3f3f46; }
+.fut-league { font-size:.72rem; font-weight:900; color:#d4d4d8; margin-top:6px; }
+.epg-bar { height:5px; background:#27272a; border-radius:4px; overflow:hidden; margin-top:6px; }
+.epg-bar > div { height:100%; background:var(--rd); }
+.cast-row { display:flex; gap:10px; overflow-x:auto; padding:6px 0 2px; }
+.cast-item { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:64px; background:none; border:none; cursor:pointer; padding:0; }
+.cast-ball { width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.2rem; font-weight:900; color:#fff; border:2px solid #3f3f46; }
+.cast-name { font-size:.62rem; color:#d4d4d8; text-align:center; max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #homeHub { background: #141414; }
 .nf-hero { grid-column: 1 / -1; width: 100%; position: relative; border-radius: 12px; overflow: hidden; min-height: 230px; display: flex; flex-direction: column; justify-content: flex-end; padding: 18px 16px; background: linear-gradient(160deg, #3a0a0e, #141414 70%); margin-bottom: 6px; }
 .nf-topnav { grid-column: 1 / -1; width: 100%; display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; }
@@ -1022,7 +1061,20 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
         <div class="login-sub">Filmes, séries e canais ao vivo</div>
       </div>
 
-      <div id="savedProfile" class="login-profile hide">
+      <div id="welcomeView">
+      <div class="welcome-logo"><div class="logo-tilt"><div class="brand-mark-3d"><span class="l-red">Will</span> <span class="w-white">Player TV</span></div></div></div>
+      <div class="welcome-title">SEJA BEM-VINDO DE VOLTA</div>
+      <div class="welcome-sub">Filmes, séries e canais ao vivo em um só lugar. Toque em entrar para continuar.</div>
+      <button type="button" class="btn red welcome-enter" id="bWelcomeEnter">ENTRAR AGORA</button>
+      <button type="button" class="login-link" id="bWelcomeOther">Usar outra lista</button>
+    </div>
+    <div id="pickerView" class="hide">
+      <div class="picker-title">Quem está assistindo?</div>
+      <div class="picker-grid" id="pickerGrid"></div>
+      <button type="button" class="login-switch picker-manage" id="bManageProfiles">Gerenciar perfis</button>
+      <button type="button" class="login-switch picker-manage" id="bPickerBack">← Voltar</button>
+    </div>
+    <div id="savedProfile" class="login-profile hide">
         <div class="acc-carousel-wrap" id="accCarouselWrap">
           <button type="button" class="acc-arrow" id="accPrev" aria-label="Conta anterior">‹</button>
           <div class="acc-carousel" id="accCarousel"></div>
@@ -1152,6 +1204,7 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
       <button type="button" class="btn" id="nfNavLive">📡 Ao Vivo</button>
       <button type="button" class="btn" id="nfNavMovies">🎬 Filmes</button>
       <button type="button" class="btn" id="nfNavSeries">📺 Séries</button>
+      <button type="button" class="btn" id="nfNavFutebol">⚽ Futebol</button>
       <button type="button" class="btn" id="nfNavFavs">⭐ Favoritos</button>
     </div>
     <div class="nf-hero" id="nfHero">
@@ -1192,6 +1245,10 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
       <div class="tile-ttl">⭐ Favoritos</div>
       <div class="tile-sub" id="hFavC">0 salvos</div>
     </button>
+    <button type="button" class="card-3d" id="tFutebol">
+      <div class="tile-ttl">⚽ Futebol</div>
+      <div class="tile-sub" id="hFutC">Jogos do dia</div>
+    </button>
   </div>
 
   <div id="appView" class="hide">
@@ -1200,6 +1257,7 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
       <button type="button" class="btn red" data-s="live">📡 Ao Vivo</button>
       <button type="button" class="btn" data-s="movies">🎬 Filmes</button>
       <button type="button" class="btn" data-s="series">📺 Séries</button>
+      <button type="button" class="btn" data-s="futebol">⚽ Futebol</button>
       <button type="button" class="btn" data-s="favs">⭐ Favoritos</button>
     </div>
 
@@ -1208,6 +1266,7 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
     <div id="gridView" class="split">
       <section class="left-col" id="leftCol">
         <div class="strow"><span id="stT">Categorias</span><span id="cnT">0</span></div>
+        <div id="liveQuick" style="display:flex;flex-direction:column;gap:5px;margin-bottom:6px"></div>
         <div id="leftList" style="display:flex;flex-direction:column;gap:5px"></div>
       </section>
 
@@ -1271,7 +1330,18 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
       </section>
     </div>
 
-    <div id="detailView" class="det-wrap hide">
+<div id="futebolView" class="fut-view hide">
+      <div class="strow"><span>⚽ Futebol</span><span id="futCount">0 jogos</span></div>
+      <div class="fut-tabs">
+        <button type="button" class="btn fut-tab active" id="futTabHoje">Hoje</button>
+        <button type="button" class="btn fut-tab" id="futTabAmanha">Amanhã</button>
+      </div>
+      <div class="fut-chips" id="futLeagues"></div>
+      <div id="futStatus" class="empty">Carregando jogos de hoje...</div>
+      <div id="futGames" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+        <div id="detailView" class="det-wrap hide">
       <div><button type="button" class="btn" id="bBack">← Voltar</button></div>
       <div class="panel">
         <div class="det-top">
@@ -1287,6 +1357,10 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
           <button type="button" class="btn" id="dPp">⏯ Play/Pause</button>
           <button type="button" class="btn" id="dFav">☆ Favoritar</button>
           <button type="button" class="btn" id="dExt">📲 Externo</button>
+        </div>
+        <div id="castBox" class="panel hide" style="margin-top:8px">
+          <div class="ptitle">Elenco</div>
+          <div class="cast-row" id="castRow"></div>
         </div>
       </div>
 
@@ -1320,6 +1394,19 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
         <div class="row" id="seaRow" style="flex-wrap:wrap"></div>
         <div id="epList" style="display:flex;flex-direction:column;gap:6px"></div>
       </div>
+    </div>
+    <div id="castView" class="det-wrap hide">
+      <div><button type="button" class="btn" id="bCastBack">← Voltar</button></div>
+      <div class="panel">
+        <div class="det-top">
+          <div class="cast-ball" id="castAvatar" style="width:72px;height:72px;font-size:1.8rem">A</div>
+          <div style="flex:1;min-width:0">
+            <div class="ptitle" id="castName"></div>
+            <div class="psyn" id="castCount"></div>
+          </div>
+        </div>
+      </div>
+      <div id="castGrid" class="poster-grid"></div>
     </div>
   </div>
 
@@ -1409,7 +1496,8 @@ var st = {
   selSer: null, selSea: null, q: '', lim: 60, cur: null, pl: null,
   cl: [], ei: 0, fs: false, hls: null, ts: null, tm: null,
   vodMode: false, backBusy: false, navStack: [], syncFsTimer: null,
-  landscapeMode: false, searchTimer: null
+  landscapeMode: false, searchTimer: null,
+  futebol: null, liveFilter: null, castName: null
 };
 
 var Mem = {
@@ -1485,6 +1573,7 @@ function updCounts() {
   $('hMovC').textContent = st.movies.length + ' filmes';
   $('hSerC').textContent = Object.keys(st.series).length + ' séries';
   $('hFavC').textContent = st.favs.length + ' salvos';
+  var hf = $('hFutC'); if (hf) hf.textContent = futebolCountTxt();
   if (st.screen === 'home') renderNetflixHome();
 }
 function nfCard(item, kind, ls) {
@@ -1702,6 +1791,8 @@ if ($('nfNavLive')) $('nfNavLive').onclick = function() { setSection('live'); };
 if ($('nfNavMovies')) $('nfNavMovies').onclick = function() { setSection('movies'); };
 if ($('nfNavSeries')) $('nfNavSeries').onclick = function() { setSection('series'); };
 if ($('nfNavFavs')) $('nfNavFavs').onclick = function() { setSection('favs'); };
+if ($('nfNavFutebol')) $('nfNavFutebol').onclick = function() { setSection('futebol'); };
+on('tFutebol', 'click', function() { setSection('futebol'); });
 on('tMovies', 'click', function() { setSection('movies'); });
 on('tSeries', 'click', function() { setSection('series'); });
 on('tFavs', 'click', function() { setSection('favs'); });
@@ -1891,6 +1982,69 @@ function selectAccount(i) {
   st.accIdx = Math.max(0, Math.min(a.length - 1, i));
   showSavedProfile(a[st.accIdx]);
 }
+
+/* ===== Seletor de perfis v13 (MAX PRO: "Quem esta assistindo?") ===== */
+var pickerManage = false;
+function renderPicker() {
+  var grid = $('pickerGrid'); if (!grid) return;
+  var a = getAccounts();
+  grid.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < a.length; i++) {
+    (function(acc, idx) {
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'picker-card' + (idx === st.accIdx ? ' sel' : '');
+      var ball = document.createElement('div');
+      ball.className = 'acc-ball';
+      ball.style.background = accBallBg(idx);
+      ball.textContent = ((acc.name || acc.u || 'W').charAt(0) || 'W').toUpperCase();
+      var nm = document.createElement('div');
+      nm.className = 'picker-card-name';
+      nm.textContent = acc.name || acc.u;
+      card.appendChild(ball); card.appendChild(nm);
+      if (pickerManage) {
+        var del = document.createElement('span');
+        del.className = 'picker-del';
+        del.textContent = '✕ Remover';
+        del.onclick = function(ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); removeAccount(idx); };
+        card.appendChild(del);
+      }
+      card.onclick = function() { selectAccount(idx); };
+      frag.appendChild(card);
+    })(a[i], i);
+  }
+  var add = document.createElement('button');
+  add.type = 'button'; add.className = 'picker-card';
+  var plus = document.createElement('div'); plus.className = 'picker-card-add'; plus.textContent = '+';
+  var addNm = document.createElement('div'); addNm.className = 'picker-card-name'; addNm.textContent = 'Adicionar perfil';
+  add.appendChild(plus); add.appendChild(addNm);
+  add.onclick = function() { showLoginView('form'); setLoginMode('xt'); };
+  frag.appendChild(add);
+  grid.appendChild(frag);
+  var mb = $('bManageProfiles'); if (mb) mb.textContent = pickerManage ? 'Concluir' : 'Gerenciar perfis';
+}
+function showPicker() { pickerManage = false; renderPicker(); showLoginView('picker'); }
+function removeAccount(idx) {
+  var a = getAccounts(); if (!a.length || idx < 0 || idx >= a.length) return;
+  var removed = a.splice(idx, 1)[0];
+  saveAccounts(a);
+  if (removed) {
+    try { var sv = JSON.parse(Mem.g('wp_sr', 'null')); if (sv && sv.h === removed.h && sv.u === removed.u) { Mem.s('wp_sr', 'null'); } } catch (e) {}
+  }
+  if (st.accIdx >= a.length) st.accIdx = Math.max(0, a.length - 1);
+  if (!a.length) { showLoginView('form'); setLoginMode('xt'); return; }
+  renderPicker();
+  toast('Perfil removido.');
+}
+on('bManageProfiles', 'click', function() { pickerManage = !pickerManage; renderPicker(); });
+on('bPickerBack', 'click', function() { showLoginView('welcome'); });
+on('bWelcomeEnter', 'click', function() {
+  if (getAccounts().length) showPicker();
+  else showLoginView('form');
+});
+on('bWelcomeOther', 'click', function() { showLoginView('form'); });
+
 function showSavedProfile(sv) {
   var a = getAccounts();
   var acc = sv || null;
@@ -1976,6 +2130,8 @@ function showLoginView(v) {
   $('qrClient').classList.toggle('hide', v !== 'qr');
   $('sellerPanel').classList.toggle('hide', v !== 'seller');
   $('loginOpts').classList.toggle('hide', v !== 'form' && v !== 'profile');
+  var wv = $('welcomeView'); if (wv) wv.classList.toggle('hide', v !== 'welcome');
+  var pv = $('pickerView'); if (pv) pv.classList.toggle('hide', v !== 'picker');
 }
 function savedLoginExists() {
   try { var sv = JSON.parse(Mem.g('wp_sr', 'null')); return !!(sv && sv.t === 'xt' && sv.h && sv.u && sv.p); } catch (e) { return false; }
@@ -2179,7 +2335,7 @@ function fetchSeriesInfo(s, cb, force, noCache) {
     var ok = false;
     if (d && (d.episodes || d.info)) {
       var ss = {};
-      if (d.info) { s.plot = d.info.plot || s.plot; if (d.info.cover) s.logo = d.info.cover; }
+      if (d.info) { s.plot = d.info.plot || s.plot; if (d.info.cover) s.logo = d.info.cover; if (d.info.cast) s.cast = parseCast(d.info.cast); }
       if (d.episodes) {
         var ks = Object.keys(d.episodes);
         for (var i = 0; i < ks.length; i++) {
@@ -2316,6 +2472,8 @@ function stepBackOneTask(fromPopstate) {
   if (st.fs || document.fullscreenElement || document.webkitFullscreenElement) { noFs(fromPopstate); return true; }
   /* 2. filme/série tocando na sinopse: fecha o player e fica na sinopse */
   if (st.screen === 'app' && !$('detailView').classList.contains('hide') && !$('detPlayerWrap').classList.contains('hide')) { stop(); $('detPlayerWrap').classList.add('hide'); return true; }
+  /* 2b. página do ator: volta para a sinopse */
+  if (st.screen === 'app' && st.castName && $('castView') && !$('castView').classList.contains('hide')) { st.castName = null; removeTask('cast'); $('castView').classList.add('hide'); $('detailView').classList.remove('hide'); return true; }
   /* 3. sinopse aberta: volta para as capas (ou para a Início, se veio de lá) */
   if (st.screen === 'app' && !$('detailView').classList.contains('hide')) {
     if (st.detailFromHome) { stop(); resetAppTasks(); setScreen('home'); return true; }
@@ -2965,6 +3123,9 @@ window.addEventListener('keydown', function(e) {
   }
 });
 function ensureAppView() {
+  var fv0 = $('futebolView'); if (fv0) fv0.classList.add('hide');
+  var cv0 = $('castView'); if (cv0) cv0.classList.add('hide');
+  st.castName = null;
   if (st.screen !== 'app') {
     /* veio da Início (fileira/destaque): o Voltar da sinopse volta para a Início, não para as categorias */
     st.detailFromHome = true;
@@ -2976,6 +3137,244 @@ function ensureAppView() {
     st.detailFromHome = false;
   }
 }
+
+/* v13: barra de progresso do programa atual (AGORA) */
+function epgProgress(p0) {
+  try {
+    var s = Date.parse(String(p0.start || '').replace(' ', 'T'));
+    var e = Date.parse(String(p0.end || '').replace(' ', 'T'));
+    if (!s || !e || e <= s) return '';
+    var pct = Math.max(0, Math.min(100, Math.round((Date.now() - s) / (e - s) * 100)));
+    return '<div class="epg-bar"><div style="width:' + pct + '%"></div></div>';
+  } catch (err) { return ''; }
+}
+
+/* ===== v13 Futebol — Jogos do dia (MAX PRO) =====
+   Placar via API pública de resultados (sem chave): site.api.espn.com.
+   Não é servidor de vídeo — só resultados de futebol. Se falhar, a seção
+   mostra os canais de esportes ao vivo da lista (nunca fica em branco). */
+var FUT_LEAGUES = [
+  { id: 'bra.1', name: 'Brasileirão Série A' },
+  { id: 'esp.1', name: 'La Liga' },
+  { id: 'eng.1', name: 'Premier League' },
+  { id: 'ita.1', name: 'Serie A' },
+  { id: 'ger.1', name: 'Bundesliga' },
+  { id: 'fra.1', name: 'Ligue 1' },
+  { id: 'uefa.champions', name: 'Champions League' }
+];
+function futDateStr(offsetDays) {
+  var d = new Date(Date.now() + (offsetDays || 0) * 86400000);
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+}
+function futTimeStr(iso) {
+  try { var d = new Date(iso); if (isNaN(d.getTime())) return ''; function p(n) { return (n < 10 ? '0' : '') + n; } return p(d.getHours()) + ':' + p(d.getMinutes()); } catch (e) { return ''; }
+}
+function loadFutebol() {
+  var day = (st.futebol && st.futebol.day) || 'hoje';
+  var ds = futDateStr(day === 'amanha' ? 1 : 0);
+  st.futebol = { day: day, leagues: {}, pending: FUT_LEAGUES.length, ok: 0, done: false, totalGames: 0, filter: (st.futebol && st.futebol.filter) || 'Todos' };
+  var stEl = $('futStatus'); if (stEl) stEl.textContent = 'Carregando jogos de ' + (day === 'amanha' ? 'amanhã' : 'hoje') + '...';
+  var g = $('futGames'); if (g) g.innerHTML = '';
+  renderFutChips();
+  FUT_LEAGUES.forEach(function(lg) {
+    getJson('https://site.api.espn.com/apis/site/v2/sports/soccer/' + lg.id + '/scoreboard?dates=' + ds, function(d) {
+      var fb = st.futebol; if (!fb || fb.day !== day) return; /* trocou de aba: ignora a resposta atrasada */
+      fb.pending--;
+      if (d && Array.isArray(d.events)) { fb.ok++; fb.leagues[lg.id] = d.events; }
+      renderFutGames();
+      if (fb.pending <= 0) {
+        fb.done = true;
+        if (!fb.ok) renderFutebolFallback();
+        else { var se = $('futStatus'); if (se && fb.totalGames) se.textContent = ''; }
+      }
+    });
+  });
+}
+function renderFutebol() {
+  var day = (st.futebol && st.futebol.day) || 'hoje';
+  var th = $('futTabHoje'), ta = $('futTabAmanha');
+  if (th) th.classList.toggle('active', day === 'hoje');
+  if (ta) ta.classList.toggle('active', day === 'amanha');
+  if (!st.futebol || st.futebol.day !== day) loadFutebol();
+  else { renderFutChips(); renderFutGames(); }
+}
+function renderFutChips() {
+  var box = $('futLeagues'); if (!box) return;
+  var fb = st.futebol || {};
+  box.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  function chip(label, val) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn fut-chip' + ((fb.filter || 'Todos') === val ? ' active' : '');
+    b.textContent = label;
+    b.onclick = function() { if (st.futebol) st.futebol.filter = val; renderFutChips(); renderFutGames(); };
+    frag.appendChild(b);
+  }
+  chip('Todos', 'Todos');
+  FUT_LEAGUES.forEach(function(lg) { chip(lg.name, lg.id); });
+  box.appendChild(frag);
+}
+function futGameRow(ev) {
+  var comp = (ev.competitions && ev.competitions[0]) || {};
+  var cs = comp.competitors || [];
+  var home = null, away = null;
+  for (var i = 0; i < cs.length; i++) { if (cs[i].homeAway === 'home') home = cs[i]; else if (cs[i].homeAway === 'away') away = cs[i]; }
+  if (!home || !away) return null;
+  var status = comp.status || {};
+  var stt = (status.type && status.type.state) || '';
+  var row = document.createElement('div');
+  row.className = 'fut-game';
+  function teamEl(t, cls) {
+    var d = document.createElement('div'); d.className = 'fut-team ' + cls;
+    if (t.team && t.team.logo) { var im = document.createElement('img'); im.src = safeImgSrc(t.team.logo); im.alt = ''; attachImgFallback(im); d.appendChild(im); }
+    var nm = document.createElement('span'); nm.textContent = (t.team && (t.team.shortDisplayName || t.team.displayName)) || '';
+    d.appendChild(nm); return d;
+  }
+  row.appendChild(teamEl(home, 'home'));
+  var sc = document.createElement('div'); sc.className = 'fut-score';
+  if (stt === 'post') sc.innerHTML = escHtml(home.score || '0') + ' x ' + escHtml(away.score || '0') + '<small>ENCERRADO</small>';
+  else if (stt === 'in') sc.innerHTML = escHtml(home.score || '0') + ' x ' + escHtml(away.score || '0') + '<small>' + escHtml(status.displayClock || 'AO VIVO') + '</small>';
+  else sc.innerHTML = '<small>' + escHtml(futTimeStr(ev.date)) + '</small>';
+  row.appendChild(sc);
+  row.appendChild(teamEl(away, 'away'));
+  var badge = document.createElement('span');
+  badge.className = 'fut-status' + (stt === 'in' ? ' live' : stt === 'post' ? ' post' : '');
+  badge.textContent = stt === 'in' ? 'AO VIVO' : stt === 'post' ? 'FIM' : (futTimeStr(ev.date) || '');
+  row.appendChild(badge);
+  return row;
+}
+function renderFutGames() {
+  var box = $('futGames'); if (!box) return;
+  var fb = st.futebol; if (!fb) return;
+  box.innerHTML = '';
+  var total = 0, shown = 0;
+  var frag = document.createDocumentFragment();
+  FUT_LEAGUES.forEach(function(lg) {
+    var evs = fb.leagues[lg.id] || [];
+    total += evs.length;
+    if ((fb.filter || 'Todos') !== 'Todos' && fb.filter !== lg.id) return;
+    if (!evs.length) return;
+    var h = document.createElement('div'); h.className = 'fut-league'; h.textContent = lg.name + ' — ' + evs.length + (evs.length === 1 ? ' jogo' : ' jogos');
+    frag.appendChild(h);
+    for (var i = 0; i < evs.length; i++) { var r = futGameRow(evs[i]); if (r) { frag.appendChild(r); shown++; } }
+  });
+  fb.totalGames = total;
+  box.appendChild(frag);
+  var c = $('futCount'); if (c) c.textContent = shown + (shown === 1 ? ' jogo' : ' jogos');
+  var se = $('futStatus');
+  if (se) {
+    if (!fb.done) se.textContent = 'Carregando jogos...';
+    else if (!total && fb.ok) se.textContent = 'Nenhum jogo nestas ligas hoje.';
+    else if (!total) se.textContent = '';
+  }
+  if (fb.done && !total && !fb.ok) renderFutebolFallback();
+}
+function renderFutebolFallback() {
+  var box = $('futGames'); if (!box) return;
+  var se = $('futStatus');
+  if (se) se.textContent = 'Resultados indisponíveis no momento — canais de esportes ao vivo:';
+  var re = /esport|futebol|futbol|sport/i;
+  var list = [];
+  for (var i = 0; i < st.live.length; i++) { var ch = st.live[i]; if (re.test(ch.category || '')) list.push(ch); }
+  if (!list.length) list = st.live.slice(0, 60);
+  box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<div class="empty">Sem canais ao vivo carregados. Conecte sua lista para ver os esportes.</div>'; return; }
+  var frag = document.createDocumentFragment();
+  var maxL = Math.min(list.length, 60);
+  for (var j = 0; j < maxL; j++) {
+    (function(it) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'item-btn';
+      var cleft = document.createElement('div'); cleft.className = 'cleft';
+      if (it.logo) cleft.appendChild(makeThumbImg('th sq', it.logo));
+      var tw = document.createElement('div'); tw.style.minWidth = '0';
+      tw.innerHTML = '<div class="cname">' + escHtml(it.name) + '</div><div class="csub">' + escHtml(it.category) + ' • Toque para assistir</div>';
+      cleft.appendChild(tw); b.appendChild(cleft);
+      b.onclick = function() { setSection('live'); openLiveChannel(it, list); };
+      frag.appendChild(b);
+    })(list[j]);
+  }
+  box.appendChild(frag);
+}
+function futebolCountTxt() {
+  if (st.futebol && st.futebol.totalGames) return st.futebol.totalGames + (st.futebol.totalGames === 1 ? ' jogo hoje' : ' jogos hoje');
+  return 'Jogos do dia';
+}
+on('futTabHoje', 'click', function() { st.futebol = st.futebol || {}; st.futebol.day = 'hoje'; loadFutebol(); });
+on('futTabAmanha', 'click', function() { st.futebol = st.futebol || {}; st.futebol.day = 'amanha'; loadFutebol(); });
+
+/* ===== v13 Elenco (MAX PRO: atores na sinopse + página do ator) ===== */
+function parseCast(c) {
+  var out = [];
+  if (Array.isArray(c)) { for (var i = 0; i < c.length; i++) { var n = String((c[i] && (c[i].name || c[i])) || '').trim(); if (n) out.push(n); } }
+  else if (typeof c === 'string') {
+    var parts = c.split(',');
+    for (var j = 0; j < parts.length; j++) { var t = parts[j].trim(); if (t) out.push(t); }
+  }
+  return out.slice(0, 12);
+}
+function renderCastRow(item) {
+  var box = $('castBox'), row = $('castRow');
+  if (!box || !row) return;
+  var cast = (item && item.cast) || [];
+  if (!cast.length) { box.classList.add('hide'); row.innerHTML = ''; return; }
+  box.classList.remove('hide');
+  row.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < cast.length; i++) {
+    (function(name, idx) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'cast-item';
+      var ball = document.createElement('div');
+      ball.className = 'cast-ball';
+      ball.style.background = accBallBg(idx % 5);
+      ball.textContent = (name.charAt(0) || 'A').toUpperCase();
+      var nm = document.createElement('div'); nm.className = 'cast-name'; nm.textContent = name;
+      b.appendChild(ball); b.appendChild(nm);
+      b.onclick = function() { openCast(name); };
+      frag.appendChild(b);
+    })(cast[i], i);
+  }
+  row.appendChild(frag);
+}
+function castTitles(name) {
+  var out = [];
+  var low = String(name || '').toLowerCase();
+  function has(it) { var c = it.cast || []; for (var i = 0; i < c.length; i++) { if (String(c[i]).toLowerCase() === low) return true; } return false; }
+  for (var m = 0; m < st.movies.length; m++) { if (has(st.movies[m])) out.push(st.movies[m]); }
+  var keys = Object.keys(st.series || {});
+  for (var k = 0; k < keys.length; k++) { var s2 = st.series[keys[k]]; if (has(s2)) out.push(s2); }
+  return out;
+}
+function openCast(name) {
+  st.castName = name;
+  var titles = castTitles(name);
+  var av = $('castAvatar');
+  av.textContent = (name.charAt(0) || 'A').toUpperCase();
+  av.style.background = accBallBg(0);
+  $('castName').textContent = name;
+  $('castCount').textContent = titles.length + (titles.length === 1 ? ' título na sua lista' : ' títulos na sua lista');
+  var grid = $('castGrid'); grid.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < titles.length; i++) {
+    (function(it) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'poster-card';
+      b.appendChild(makeThumbImg('poster-img', it.logo));
+      var meta = document.createElement('div');
+      meta.innerHTML = '<div class="poster-ttl">' + escHtml(it.name) + '</div><div class="poster-sub">' + escHtml(it.category || '') + '</div>';
+      b.appendChild(meta);
+      b.onclick = function() { if (it.type === 'series') openSeries(it); else openMovie(it, st.movies); };
+      frag.appendChild(b);
+    })(titles[i]);
+  }
+  grid.appendChild(frag);
+  $('detailView').classList.add('hide');
+  $('castView').classList.remove('hide');
+  pushTask('cast');
+}
+on('bCastBack', 'click', function() { handleBackAction(false); });
 function openLiveChannel(ch, ls) {
   /* em pé: ao abrir o canal, fecha o painel da subcategoria para o player ficar visível */
   try { if ($('midCol')) $('midCol').classList.remove('expanded'); } catch (e) {}
@@ -2998,7 +3397,7 @@ function openLiveChannel(ch, ls) {
         var p0 = e.epg_listings[0], p1 = e.epg_listings[1];
         var h1 = String(p0.start || '').slice(11, 16), h2 = String(p0.end || '').slice(11, 16);
         $('epgBdg').innerHTML = '<span class="bdg red">AO VIVO</span>' + (h1 ? '<span class="bdg grn">' + escHtml(h1 + '-' + h2) + '</span>' : '');
-        $('epgDesc').innerHTML = '<b>Agora: ' + escHtml(b64(p0.title)) + '</b> — ' + escHtml(b64(p0.description)) + (p1 ? '<br><span style="color:#a1a1aa">A seguir: ' + escHtml(b64(p1.title)) + '</span>' : '');
+        $('epgDesc').innerHTML = '<b>AGORA: ' + escHtml(b64(p0.title)) + '</b>' + epgProgress(p0) + ' — ' + escHtml(b64(p0.description)) + (p1 ? '<br><span style="color:#a1a1aa">A SEGUIR: ' + escHtml(b64(p1.title)) + '</span>' : '');
         return;
       }
       $('epgDesc').textContent = 'Canal ao vivo (' + ch.category + '). Toque novamente no canal para tela cheia.';
@@ -3025,6 +3424,7 @@ function openMovie(mv, ls) {
   $('dTitle').textContent = mv.name;
   $('dBdg').innerHTML = '<span class="bdg red">FILME</span><span class="bdg">' + escHtml(mv.category) + '</span>';
   $('dSyn').textContent = mv.plot || 'Carregando sinopse...';
+  renderCastRow(mv);
   upFav();
   if (st.creds && mv.vid && !mv._inf) {
     getJsonFast(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_vod_info&vod_id=' + encodeURIComponent(mv.vid), function(d) {
@@ -3034,10 +3434,12 @@ function openMovie(mv, ls) {
       if (d.info) {
         mv.plot = d.info.plot || d.info.description || mv.plot;
         if (d.info.movie_image) mv.logo = d.info.movie_image;
+        if (d.info.cast) mv.cast = parseCast(d.info.cast);
       }
       $('dCover').src = safeImgSrc(mv.logo);
       attachImgFallback($('dCover'));
       $('dSyn').textContent = mv.plot || 'Sinopse não informada na lista.';
+      renderCastRow(mv);
     });
   }
 }
@@ -3061,6 +3463,7 @@ function openSeries(s) {
   $('dTitle').textContent = s.name;
   $('dBdg').innerHTML = '<span class="bdg red">SÉRIE</span><span class="bdg">' + escHtml(s.category) + '</span>';
   $('dSyn').textContent = s.plot || 'Carregando episódios...';
+  renderCastRow(s);
   upFav();
   st.serLoading = true;
   renEpisodes(); /* limpa as temporadas da série anterior na hora, sem esperar a rede */
@@ -3073,6 +3476,7 @@ function openSeries(s) {
       $('dCover').src = safeImgSrc(s.logo);
       attachImgFallback($('dCover'));
       $('dSyn').textContent = s.plot || 'Escolha uma temporada e toque no episódio.';
+      renderCastRow(s);
       renEpisodes();
     });
   } else {
@@ -3168,6 +3572,17 @@ function setSection(sec) {
   var navBtns = document.querySelectorAll('#navBar button[data-s]');
   for (var i = 0; i < navBtns.length; i++) navBtns[i].classList.toggle('red', navBtns[i].dataset.s === sec);
   st.cat = (sec === 'favs') ? 'FAVS' : null;
+  st.liveFilter = null;
+  var cvS = $('castView'); if (cvS) cvS.classList.add('hide');
+  st.castName = null;
+  var fv = $('futebolView');
+  if (sec === 'futebol') {
+    $('gridView').classList.add('hide');
+    if (fv) fv.classList.remove('hide');
+    renderFutebol();
+    return;
+  }
+  if (fv) fv.classList.add('hide');
   syncVodPanels();
   renLeft();
   if (sec !== 'live') renVodCovers();
@@ -3200,10 +3615,32 @@ function makeThumbImg(cls, logoUrl) {
   return img;
 }
 
+
+/* v13 MAX PRO: atalhos no topo da barra lateral do Ao Vivo */
+function renLiveQuick() {
+  var q = $('liveQuick'); if (!q) return;
+  q.innerHTML = '';
+  if (st.sec !== 'live') return;
+  function mk(label, fn, active) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cat-btn' + (active ? ' active' : '');
+    b.innerHTML = '<span>' + escHtml(label) + '</span><span>›</span>';
+    b.onclick = fn;
+    q.appendChild(b);
+  }
+  mk('🔥 Recentes', function() { st.liveFilter = 'recent'; st.cat = null; st.lim = 60; renLeft(); renMidLive(); }, st.liveFilter === 'recent');
+  mk('⭐ Favoritos', function() { st.liveFilter = 'fav'; st.cat = null; st.lim = 60; renLeft(); renMidLive(); }, st.liveFilter === 'fav');
+  mk('🔍 Pesquisar', function() { try { $('iSr').focus(); } catch (e) {} }, false);
+  mk('📺 Todos', function() { st.liveFilter = null; st.cat = null; st.lim = 60; renLeft(); renMidLive(); }, !st.liveFilter && !st.cat);
+  mk('⚽ Guia de Jogos', function() { setSection('futebol'); }, false);
+  mk('👤 Área do Cliente', function() { stop(); resetAppTasks(); setScreen('cfg'); var a = getAccounts(); if (a.length) showSavedProfile(a[st.accIdx || 0]); else showLoginView('form'); }, false);
+}
 function renLeft() {
   var bx = $('leftList');
   var leftScroll = $('leftCol') ? $('leftCol').scrollTop : 0;
   bx.innerHTML = '';
+  renLiveQuick();
   if (st.sec === 'favs') {
     $('stT').textContent = 'Favoritos';
     $('cnT').textContent = st.favs.length + ' itens';
@@ -3251,7 +3688,7 @@ function renLeft() {
       b.className = 'cat-btn' + (isOpen ? ' active' : '');
       b.innerHTML = '<span>' + (st.sec === 'live' ? (isOpen ? '▼ ' : '▸ ') : '') + escHtml(c) + '</span><span>' + counts[c] + '</span>';
       b.onclick = function() {
-        if (st.sec === 'live') { st.cat = isOpen ? null : c; st.lim = 60; renLeft(); }
+        if (st.sec === 'live') { st.cat = isOpen ? null : c; st.liveFilter = null; st.lim = 60; renLeft(); }
         else {
           st.cat = c; st.vodPicked = true; st.lim = 60; pushTask('vodCat');
           $('liveRight').classList.add('hide'); $('vodRight').classList.remove('hide');
@@ -3340,13 +3777,16 @@ function renMidLive() {
   if (!isLive) return;
   box.innerHTML = '';
   var ls = [];
+  var histLive = (getHist().live) || {};
   for (var i = 0; i < st.live.length; i++) {
     var ch = st.live[i];
     if (st.cat && ch.category !== st.cat) continue;
     if (st.q && ch.name.toLowerCase().indexOf(st.q) === -1) continue;
+    if (st.liveFilter === 'recent' && !histLive[liveKey(ch)]) continue;
+    if (st.liveFilter === 'fav') { var isF = false; for (var fi2 = 0; fi2 < st.favs.length; fi2++) { if (st.favs[fi2].url === ch.url) { isF = true; break; } } if (!isF) continue; }
     ls.push(ch);
   }
-  $('midT').textContent = st.cat || 'Todos os canais';
+  $('midT').textContent = st.liveFilter === 'recent' ? 'Recentes' : (st.liveFilter === 'fav' ? 'Favoritos' : (st.cat || 'Todos os canais'));
   $('midC').textContent = ls.length;
   if (!ls.length) { box.innerHTML = '<div class="empty">Nenhum canal nesta categoria.</div>'; return; }
   var frag = document.createDocumentFragment();
@@ -3526,10 +3966,9 @@ on('fNx', 'click', function() { step(1); });
     if (sv && sv.t === 'xt') { $('iH').value = sv.h; $('iU').value = sv.u; $('iP').value = sv.p; }
     else if (sv && sv.t === 'ur') { $('iUrl').value = sv.u; setLoginMode('ur'); }
     renderRecentServers();
-    /* conta salva: mostra o perfil, mas só entra quando apertar o botão Entrar */
-    if (sv && sv.t === 'xt' && sv.h && sv.u && sv.p) {
-      showSavedProfile(sv);
-    }
+    /* v13 MAX PRO: boas-vindas primeiro; o perfil aparece ao tocar em ENTRAR AGORA.
+       A conta salva continua sem conectar sozinha: só entra no botão Entrar. */
+    showLoginView('welcome');
   } catch (e) {}
   on('bEnterSaved', 'click', function() {
     try {
