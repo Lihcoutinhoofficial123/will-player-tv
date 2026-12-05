@@ -65,35 +65,39 @@ public class Configuration {
         return config.optLong("seekTo", -1);
     }
 
-    public long getHideTimeout() {
-        return config.optLong("hideTimeout", 5000);
-    }
-
     public JSONObject getController() {
         return config.optJSONObject("controller");
     }
 
-    public int getConnectTimeout() {
-        return config.optInt("connectTimeout", 8000);
+    public long getHideTimeout() {
+        return config.optLong("hideTimeout", 5000);
     }
 
-    public int getReadTimeout() {
-        return config.optInt("readTimeout", 8000);
+    public long getForwardTimeMs() {
+        return config.optLong("forwardTime", 10000);
     }
 
-    public boolean showBuffering() {
-        return config.optBoolean("showBuffering", true);
+    public long getRewindTimeMs() {
+        return config.optLong("rewindTime", 10000);
     }
 
     public String getSubtitleUrl() {
-        return config.optString("subtitleUrl", "");
+        return config.optString("subtitleUrl", null);
     }
 
-    public String getForwardTimeMs() {
-        return config.optString("forwardTimeMs", "10000");
+    public long getConnectTimeout() {
+        return config.optLong("connectTimeout", 8000);
     }
 
-    public String getRewindTimeMs() {
-        return config.optString("rewindTimeMs", "10000");
+    public long getReadTimeout() {
+        return config.optLong("readTimeout", 8000);
+    }
+
+    public int getRetryCount() {
+        return config.optInt("retryCount", 0);
+    }
+
+    public boolean getShowBuffering() {
+        return config.optBoolean("showBuffering", true);
     }
 }
