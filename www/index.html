@@ -1981,12 +1981,22 @@ try {
    ExoPlayer 2.x estão mortos. Ele NÃO é um <video> embutido: com
    inlineView:true o PlayerView fica em tela cheia ATRÁS do WebView (o fundo
    do app fica transparente, classe html.np-on), e os controles do plugin
-   aparecem por cima do vídeo. Por isso ele entra como ÚLTIMO motor
-   automático: quando o HTML5 falha em todos os motores (sem imagem ou sem
-   começar), o app tenta o nativo sozinho; se o nativo também falhar, volta
-   para o link sutil de externo. O HTML5 continua sendo o caminho normal.
+   aparecem por cima do vídeo. Desde a v18.2 ele é o PRIMEIRO player: ao
+   iniciar um canal/filme/série, o app verifica na hora se o plugin existe
+   (npAvailable é instantâneo — só checa window.ExoPlayer, não toca nada nem
+   espera buffer) e, se existe, toca nele. A qualidade adaptativa é o padrão
+   do Media3 (o DefaultTrackSelector mede a internet e escolhe a melhor
+   qualidade que ela aguenta; não há opção para ligar — e só funciona se o
+   endereço tiver várias qualidades, como no ABR do HLS). Se o nativo
+   falhar (erro, sem começar, sem imagem), volta SOZINHO para o HTML5
+   (npHtml5Fallback); só quando os dois falharem aparece o link sutil de
+   externo. O HTML5 continua existindo como reserva. O tryNp() ainda é a
+   última tentativa automática do HTML5 (quando o nativo já foi tentado
+   primeiro e falhou, ele não tenta de novo).
    Posição para o Continuar assistindo vem do TIMEUPDATE_EVENT (1s) e do
-   fechamento; sem posição do plugin, o resume do HTML5 não é perdido. */
+   fechamento; sem posição do plugin, o resume do HTML5 não é perdido.
+   ATENÇÃO: npPlay recebe a posição em MILISSEGUNDOS (seekTo do plugin);
+   o resumeAt do play() está em SEGUNDOS — sempre multiplique por 1000. */
 function npAvailable() { try { return !!(window.ExoPlayer && window.ExoPlayer.show); } catch (e) { return false; } }
 function tryNp(it, resumeMs) { if (!it || it._npTried || !npAvailable()) return false; it._npTried = 1; return npPlay(it, resumeMs); }
 function npShowUI(it) {
@@ -2013,6 +2023,14 @@ function npClose(saveIt) {
   npHideUI();
   st._npItem = null;
 }
+/* v18.2: o nativo era o PRIMEIRO e falhou — volta sozinho para o HTML5
+   (que tenta hls → ts → native). Só uma vez por toque (_npSkipped).
+   Preserva a tela cheia pedida (_npFs) e o estado atual (st.fs). */
+function npHtml5Fallback(it) {
+  if (!it || it._npSkipped) return;
+  it._npSkipped = 1;
+  try { play(it, st.cl, it._npFs || st.fs, null, true); } catch (e) {}
+}
 function npFallback(it) {
   try {
     var ovB = activeOv(), ovS = activeOvS(), ovT = activeOvM();
@@ -2023,7 +2041,7 @@ function npFallback(it) {
     hideOvActions(); showOvExtLink(); exitNativeVideoFs();
   } catch (e) {}
 }
-function npPlay(it, resumeMs) {
+function npPlay(it, resumeMs, first) {
   if (!npAvailable() || !it || !it.url) return false;
   try { stop(); } catch (e) {}
   st.playId = (st.playId || 0) + 1;
@@ -2060,10 +2078,10 @@ function npPlay(it, resumeMs) {
       if (ev.eventType === 'TIMELINE_EVENT' && ev.periodDuration0) st._npDurMs = +ev.periodDuration0;
       if (ev.eventType === 'PLAYER_ERROR_EVENT') {
         logAppError('native_error', it.name, String((ev.errorType || '') + ' ' + (ev.errorMessage || '')).slice(0, 200));
-        npClose(false); npFallback(it);
+        npClose(false); if (first) npHtml5Fallback(it); else npFallback(it);
       }
       if (ev.eventType === 'STOP_EVENT') { npClose(true); }
-    }, function() { if (myNp !== st.playId) return; npClose(false); npFallback(it); });
+    }, function() { if (myNp !== st.playId) return; npClose(false); if (first) npHtml5Fallback(it); else npFallback(it); });
   } catch (e) { npClose(false); return false; }
   /* vigia do player nativo: tocando mas sem imagem (videoWidth 0) = falha */
   try {
@@ -2077,7 +2095,7 @@ function npPlay(it, resumeMs) {
           if (s.duration) st._npDurMs = +s.duration;
           if (s.playbackState === 'STATE_READY' && s.videoWidth === 0) {
             st._npNoVid = (st._npNoVid || 0) + 1;
-            if (st._npNoVid >= 3) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_image' : 'vod_no_image', it.name, 'sem imagem no player nativo'); npFallback(it); }
+            if (st._npNoVid >= 3) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_image' : 'vod_no_image', it.name, 'sem imagem no player nativo'); if (first) npHtml5Fallback(it); else npFallback(it); }
           } else st._npNoVid = 0;
         }, function() {});
       } catch (e) {}
@@ -2176,6 +2194,7 @@ function castOnSession(s) {
       try { if (m && m.addUpdateListener) m.addUpdateListener(function() { if (m.playerState === 'IDLE' && m.idleReason === 'FINISHED') castOnEnded(); }); } catch (e) {}
       castShowBar(it);
       castStartPoll();
+      try { if (st._npActive) npClose(true); } catch (e) {}
       try { var v = activeVid(); if (v) v.pause(); } catch (e) {}
       toast(t('castOn'));
     }, function() { toast(t('castLoadFail')); castStop(false); });
@@ -3765,16 +3784,16 @@ function stop() {
 var SPDS = [1, 1.25, 1.5, 0.85];
 var spdIdx = 0, fitContain = true;
 
-function play(it, ls, fs, fe) {
+function play(it, ls, fs, fe, fromNp) {
   if (!it || !it.url) return;
-  if (!fe) it._tries = 0; /* toque novo no canal = orçamento novo de tentativas; a retentativa passa o motor e mantém */
+  if (!fe && !fromNp) { it._tries = 0; it._npSkipped = 0; it._npFs = 0; } /* toque novo no canal = orçamento novo de tentativas; a retentativa passa o motor e mantém; o retorno do nativo (fromNp) não zera o _npSkipped */
   st._reloadTried = false;
   stop();
   st.playId = (st.playId || 0) + 1;
   var myPlay = st.playId;
   var tries = it._tries || 0;
   /* TV convencional: no máximo 2 trocas de motor por canal - depois para de tentar e avisa, em vez de ficar entrando e saindo */
-  function showSlow(failType) { if (tryNp(it, resumeAt)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } setPill('err', 'INSTÁVEL'); ovS.textContent = 'Canal instável no momento. Toque em outro canal.'; ovB.classList.remove('hide'); if (failType) logAppError(failType, it.name, 'sem resposta em todos os motores'); showOvExtLink(); exitNativeVideoFs(); }
+  function showSlow(failType) { if (tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } setPill('err', 'INSTÁVEL'); ovS.textContent = 'Canal instável no momento. Toque em outro canal.'; ovB.classList.remove('hide'); if (failType) logAppError(failType, it.name, 'sem resposta em todos os motores'); showOvExtLink(); exitNativeVideoFs(); }
   /* próximo motor na ordem hls -> ts -> native; null quando não há mais motor */
   function nextEgAfter(cur) { if (cur === 'hls') return 'ts'; if (cur === 'ts') return 'native'; return null; }
   function retry(nextEg) {
@@ -3794,6 +3813,23 @@ function play(it, ls, fs, fe) {
   if (it.type === 'episode' && !it._serId && st.selSer) { it._serId = st.selSer.id; if (!it._sea) it._sea = st.selSea; }
   if (isV) { $('detPlayerWrap').classList.remove('hide'); $('fsVodT').textContent = it.name; }
   else { $('fsT').textContent = it.name; }
+
+  /* Continuar assistindo: posição salva em SEGUNDOS (it._resumeAt); o
+     npPlay recebe em MILISSEGUNDOS — por isso o * 1000 abaixo. */
+  var resumeAt = (it && typeof it._resumeAt === 'number' && it._resumeAt > 0) ? it._resumeAt : 0;
+  /* v18.2: ExoPlayer PRIMEIRO (ao vivo, filmes e séries): a verificação é
+     instantânea (npAvailable só checa se o plugin existe — não toca nada,
+     não espera buffer, não atrasa o início). Se o plugin existe, toca nele;
+     se o show() falhar na hora, segue o HTML5. Se o nativo falhar depois
+     (erro, sem começar, sem imagem), o npHtml5Fallback volta sozinho para
+     o HTML5. Sem plugin, segue o HTML5 normal, como antes. */
+  if (!fe && !fromNp && !it._npSkipped && npAvailable()) {
+    it._npTried = 1; /* nativo já tentado neste toque: o showSlow não tenta de novo */
+    it._npFs = !!fs;
+    try { upFav(); } catch (e) {}
+    if (npPlay(it, resumeAt * 1000, true)) return;
+    it._npSkipped = 1; /* o show() falhou na hora: segue o HTML5 */
+  }
 
   var v = activeVid(), ovB = activeOv(), ovT = activeOvM(), ovS = activeOvS();
   v.preload = 'auto';
@@ -3816,8 +3852,8 @@ function play(it, ls, fs, fe) {
   var started = false;
   /* Continuar assistindo: retoma do ponto salvo (só VOD). A busca acontece
      quando os metadados carregam (nativo) ou o manifesto está pronto (HLS);
-     o onplaying tenta de novo se ainda não buscou. */
-  var resumeAt = (it && typeof it._resumeAt === 'number' && it._resumeAt > 0) ? it._resumeAt : 0;
+     o onplaying tenta de novo se ainda não buscou. (resumeAt foi calculado
+     antes, no bloco do ExoPlayer primeiro.) */
   var seekDone = false;
   function tryResumeSeek() {
     if (seekDone || !resumeAt) return;
@@ -3972,8 +4008,9 @@ function play(it, ls, fs, fe) {
           ovS.textContent = 'Tocando sem imagem, tentando outro modo automaticamente...';
           setPill('warn', 'SEM IMAGEM');
           hideOvActions(); hideOvExtLink();
-        } else if (tryNp(it, resumeAt)) {
-          /* player nativo (ExoPlayer): última tentativa automática antes de desistir */
+        } else if (tryNp(it, resumeAt * 1000)) {
+          /* player nativo (ExoPlayer): última tentativa automática antes de
+             desistir (só entra aqui se ele não foi o primeiro desta vez) */
           ovB.classList.add('hide');
           hideOvActions(); hideOvExtLink();
         } else {
