@@ -710,6 +710,12 @@ video {
 .ov strong { font-size: .78rem; }
 .ov span { font-size: .66rem; color: var(--mt); }
 
+/* v17.1: botões de ação dentro do overlay do player (sem imagem / travado):
+   o overlay fica DENTRO do vbox, então aparece até em tela cheia (vbox). */
+.ov-acts { display:flex; gap:8px; margin-top:8px; pointer-events:auto; flex-wrap:wrap; justify-content:center; }
+.cast-ball { overflow:hidden; }
+.cast-ball img { width:100%; height:100%; object-fit:cover; display:block; }
+
 .panel {
   background: var(--cd);
   border: 1px solid var(--bd);
@@ -1323,6 +1329,10 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
               <small>WILL PLAYER TV • @willian0921</small>
               <strong id="ovM">Pronto para reproduzir</strong>
               <span id="ovS">Toque em uma categoria e escolha o canal</span>
+              <div class="ov-acts hide" id="ovActs">
+                <button type="button" class="btn red" id="ovRetry">🔄 Tentar de novo</button>
+                <button type="button" class="btn" id="ovExt">📲 Externo</button>
+              </div>
             </div>
           </div>
 
@@ -1407,12 +1417,21 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
             <small>WILL PLAYER TV • @willian0921</small>
             <strong id="ovVodM">Player VOD</strong>
             <span id="ovVodS">Abrindo mídia...</span>
+            <div class="ov-acts hide" id="ovVodActs">
+              <button type="button" class="btn red" id="ovVodRetry">🔄 Tentar de novo</button>
+              <button type="button" class="btn" id="ovVodExt">📲 Externo</button>
+            </div>
           </div>
         </div>
         <div class="pacts">
           <button type="button" class="btn" id="vSpd">⚡ 1x</button>
           <button type="button" class="btn" id="vFit">🖥 Ajustar</button>
         </div>
+      </div>
+
+      <div id="relBox" class="panel hide">
+        <div class="ptitle" id="relTitle">Filmes relacionados</div>
+        <div class="poster-grid" id="relGrid"></div>
       </div>
 
       <div id="serBox" class="panel hide">
@@ -1487,6 +1506,10 @@ var $ = function(id) { return document.getElementById(id); };
    { "rules": { "activations": { "$code": { ".read": true, ".write": true } } } }
    Sem o dbUrl, o botão de QR avisa que ainda não foi configurado. */
 var FIREBASE_CONFIG = { dbUrl: 'https://will-player-tv-default-rtdb.firebaseio.com' };
+/* v17.1 Fotos do elenco via TMDB (grátis): cole a sua chave em TMDB_API_KEY.
+   Pegue a chave em https://www.themoviedb.org/settings/api (conta grátis).
+   Sem chave, o elenco continua com as bolas de inicial (nunca fica em branco). */
+var TMDB_API_KEY = 'db95b09b0961e64c84d65a249c6abdc6';
 function fbReq(method, path, body, cb) {
   var base = (typeof FIREBASE_CONFIG !== 'undefined' && FIREBASE_CONFIG.dbUrl || '').replace(/\/+$/, '');
   if (!base) { if (cb) cb(null, 0); return; }
@@ -2362,7 +2385,7 @@ function fetchSeriesInfo(s, cb, force, noCache) {
     var ok = false;
     if (d && (d.episodes || d.info)) {
       var ss = {};
-      if (d.info) { s.plot = d.info.plot || s.plot; if (d.info.cover) s.logo = d.info.cover; if (d.info.cast) s.cast = parseCast(d.info.cast); }
+      if (d.info) { s.plot = d.info.plot || s.plot; if (d.info.cover) s.logo = d.info.cover; if (d.info.cast) s.cast = parseCast(d.info.cast); if (d.info.genre) s.genre = d.info.genre; if (d.info.director) s.director = d.info.director; }
       if (d.episodes) {
         var ks = Object.keys(d.episodes);
         for (var i = 0; i < ks.length; i++) {
@@ -2409,6 +2432,33 @@ function activeBox() { return st.vodMode ? $('vboxVod') : $('vbox'); }
 function activeOv() { return st.vodMode ? $('ovVod') : $('ov'); }
 function activeOvM() { return st.vodMode ? $('ovVodM') : $('ovM'); }
 function activeOvS() { return st.vodMode ? $('ovVodS') : $('ovS'); }
+function activeOvActs() { return st.vodMode ? $('ovVodActs') : $('ovActs'); }
+function showOvActions() { var a = activeOvActs(); if (a) a.classList.remove('hide'); }
+function hideOvActions() { var a = activeOvActs(); if (a) a.classList.add('hide'); }
+/* tela cheia nativa do próprio vídeo (botão da barra do player / iOS): o overlay
+   do app não aparece nela. Num canal sem imagem ou travado, sai da tela cheia
+   nativa para a mensagem e os botões ficarem visíveis. */
+function exitNativeVideoFs() {
+  try {
+    var v = activeVid();
+    if (v && v.webkitDisplayingFullscreen && v.webkitExitFullscreen) { try { v.webkitExitFullscreen(); } catch (e) {} }
+    var fe = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fe && v && fe === v) {
+      if (document.exitFullscreen) { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function() {}); }
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    }
+  } catch (e) {}
+}
+/* "Tentar de novo" do overlay: tenta o PRÓXIMO motor (o que falhou pode não
+   decodificar esse canal); sem saber o último, deixa o automático escolher. */
+function ovRetryPlay() {
+  var it = st.pl || st.cur;
+  if (!it || !it.url) { toast('Nenhum canal para tentar de novo.'); return; }
+  var order = ['hls', 'ts', 'native'], next = null, last = st._lastEg;
+  if (last) { var i = order.indexOf(last); if (i >= 0) next = order[(i + 1) % order.length]; }
+  it._tries = 0;
+  play(it, st.cl, st.fs, next);
+}
 
 function clearFsClasses() {
   st.fs = false;
@@ -2880,7 +2930,7 @@ function play(it, ls, fs, fe) {
   var myPlay = st.playId;
   var tries = it._tries || 0;
   /* TV convencional: no máximo 2 trocas de motor por canal - depois para de tentar e avisa, em vez de ficar entrando e saindo */
-  function showSlow() { setPill('err', 'INSTÁVEL'); ovS.textContent = 'Canal instável no momento. Toque em outro canal.'; }
+  function showSlow() { setPill('err', 'INSTÁVEL'); ovS.textContent = 'Canal instável no momento. Toque em outro canal.'; ovB.classList.remove('hide'); showOvActions(); exitNativeVideoFs(); }
   function retry(nextEg) {
     if (tries >= 2 || myPlay !== st.playId) return false;
     it._tries = tries + 1;
@@ -2905,7 +2955,9 @@ function play(it, ls, fs, fe) {
 
   var md = ENG[st.ei];
   var eg = fe || (md !== 'auto' ? md : (/\.m3u8/i.test(it.url) ? 'hls' : (/\.mp4|\.mkv|\/movie\/|\/series\//i.test(it.url) ? 'native' : 'ts')));
+  st._lastEg = eg; /* último motor usado: o "Tentar de novo" tenta o próximo */
   ovB.classList.remove('hide');
+  hideOvActions();
   ovT.textContent = it.name;
   ovS.textContent = 'Iniciando (' + eg.toUpperCase() + ')...';
 
@@ -2917,6 +2969,7 @@ function play(it, ls, fs, fe) {
     started = true;
     clearTimeout(st.tm);
     ovB.classList.add('hide');
+    hideOvActions();
     setPill('ok', it.type === 'live' ? 'AO VIVO' : 'REPRODUZINDO');
   };
 
@@ -2993,13 +3046,13 @@ function play(it, ls, fs, fe) {
     /* se o vídeo .mp4 não carregar (link quebrado, servidor fora), tenta outro motor na hora em vez de ficar 5s no "Iniciando..." */
     v.onerror = function() { if (myPlay !== st.playId) return; if (!retry('hls')) showSlow(); };
     var p3 = v.play();
-    if (p3 && p3.catch) p3.catch(function() { setPill('warn', 'TOQUE PLAY'); ovS.textContent = 'Toque em Play ou Externo'; });
+    if (p3 && p3.catch) p3.catch(function() { setPill('warn', 'TOQUE PLAY'); ovS.textContent = 'Toque em Play ou Externo'; ovB.classList.remove('hide'); showOvActions(); });
   }
 
 
   /* vigia: o vídeo pode dizer que está tocando e mesmo assim ficar preto (canal travado, ou sem imagem porque o navegador não reproduz o vídeo dele, ex.: 4K/HEVC). Sem isso o usuário fica olhando uma tela preta sem nenhuma mensagem. */
   clearInterval(st.wd);
-  var lastT = (v && typeof v.currentTime === 'number') ? v.currentTime : -1, stallN = 0, noVidN = 0, wdDone = false, myWd = null;
+  var lastT = (v && typeof v.currentTime === 'number') ? v.currentTime : -1, stallN = 0, noVidN = 0, noStartN = 0, wdDone = false, myWd = null;
   myWd = st.wd = setInterval(function() {
     if (wdDone || myPlay !== st.playId) { clearInterval(myWd); return; }
     var v2 = activeVid();
@@ -3007,7 +3060,22 @@ function play(it, ls, fs, fe) {
     /* ainda carregando (o vídeo nem começou a tocar): não conta como travado. Antes, o vigia
        contava o tempo parado durante o carregamento inicial e mostrava "travado sem avançar"
        num filme que só estava demorando para carregar, e trocava de motor descartando o progresso. */
-    if (!started) { stallN = 0; noVidN = 0; return; }
+    if (!started) {
+      stallN = 0; noVidN = 0;
+      /* v17.1: o vídeo tem metadados (readyState ok) mas NUNCA começa a tocar: antes
+         ninguém avisava e o usuário ficava na tela preta para sempre (o st.tm só
+         trata readyState < 2). Depois de um tempo sem começar, avisa e troca o motor. */
+      noStartN++;
+      if (noStartN >= (isV ? 10 : 6)) {
+        wdDone = true; clearInterval(myWd);
+        ovB.classList.remove('hide'); ovT.textContent = it.name;
+        ovS.textContent = (it.type === 'live' ? 'Canal não começou a tocar. ' : 'Vídeo não começou a tocar. ') + 'Tentando outro modo...';
+        setPill('warn', 'SEM RESPOSTA');
+        showOvActions(); exitNativeVideoFs();
+        setTimeout(function() { if (myPlay !== st.playId) return; if (!retry(eg === 'hls' ? 'ts' : 'native')) showSlow(); }, 800);
+      }
+      return;
+    }
     var t = v2.currentTime;
     if (t !== lastT) {
       stallN = 0; lastT = t;
@@ -3016,8 +3084,9 @@ function play(it, ls, fs, fe) {
       if (noVidN >= 3) {
         wdDone = true; clearInterval(myWd);
         ovB.classList.remove('hide'); ovT.textContent = it.name;
-        ovS.textContent = 'Tocando sem imagem: o navegador não reproduz o vídeo deste canal (ex.: canal 4K). Toque em Externo para abrir em outro player.';
+        ovS.textContent = 'Tocando sem imagem: o navegador não reproduz o vídeo deste canal (ex.: canal 4K). Toque em Externo abaixo para abrir em outro player.';
         setPill('warn', 'SEM IMAGEM');
+        showOvActions(); exitNativeVideoFs();
       }
       return;
     }
@@ -3027,6 +3096,7 @@ function play(it, ls, fs, fe) {
     ovB.classList.remove('hide'); ovT.textContent = it.name;
     ovS.textContent = (it.type === 'live' ? 'Canal travado sem avançar. ' : 'Vídeo travado sem avançar. ') + 'Tentando outro modo...';
     setPill('warn', 'TRAVADO');
+    showOvActions(); exitNativeVideoFs();
     setTimeout(function() { if (myPlay !== st.playId) return; if (!retry(eg === 'hls' ? 'ts' : 'native')) showSlow(); }, 1200);
   }, 2000);
 }
@@ -3275,16 +3345,6 @@ var FUT_LEAGUE_CHANNELS = {
   'fra.1': [/espn/i],
   'uefa.champions': [/tnt\s*sports/i, /espn/i]
 };
-/* nomes/atalhos da liga para aceitar no título do EPG (ex.: "Brasileirão", "Champions") */
-var FUT_LEAGUE_NAMES = {
-  'bra.1': ['brasileirao', 'brasileiro'],
-  'esp.1': ['la liga'],
-  'eng.1': ['premier league', 'premier'],
-  'ita.1': ['serie a', 'campeonato italiano'],
-  'ger.1': ['bundesliga'],
-  'fra.1': ['ligue 1'],
-  'uefa.champions': ['champions league', 'champions', 'liga dos campeoes', 'uefa champions']
-};
 function futSportsChannels() {
   var re = /esport|futebol|futbol|sport/i;
   var out = [];
@@ -3295,67 +3355,141 @@ function futSportsChannels() {
   }
   return out;
 }
-/* v16.1: aceita também o nome da liga no título do EPG e nomes parciais dos times.
-   Pontuação: nome completo do time = +2; palavra parcial do time (4 letras) = +1;
-   nome da liga = +1. Precisa de 2+ para casar (a liga sozinha não basta, para não
-   pegar o canal de outro jogo da mesma liga). */
-function futMatchEpg(info, leagueId) {
-  if (!info || !st.futEpg) return null;
-  var full = [], partial = [], leagueNames = [];
-  [info.homeName, info.awayName, info.homeShort, info.awayShort].forEach(function(n) {
-    var nn = futNormalize(n);
-    if (nn && nn.length >= 3 && full.indexOf(nn) === -1) full.push(nn);
-    nn.split(' ').forEach(function(w) {
-      if (w.length >= 4) { var p = w.slice(0, 4); if (partial.indexOf(p) === -1) partial.push(p); }
-    });
-  });
-  if (leagueId) {
-    var lg = null;
-    for (var li = 0; li < FUT_LEAGUES.length; li++) { if (FUT_LEAGUES[li].id === leagueId) { lg = FUT_LEAGUES[li]; break; } }
-    if (lg) {
-      var ln = futNormalize(lg.name);
-      if (ln) leagueNames.push(ln);
-      (FUT_LEAGUE_NAMES[leagueId] || []).forEach(function(a) {
-        var an = futNormalize(a);
-        if (an && leagueNames.indexOf(an) === -1) leagueNames.push(an);
-      });
-    }
+/* v17.1: o programa do EPG só é do jogo se mencionar os DOIS times (nome
+   completo ou apelido) E se o horário do programa bater com o horário do jogo.
+   Um time só (+ nome da liga) NÃO basta — era assim que um canal acabava
+   mostrando outro jogo da mesma liga. */
+function futEpgMs(s, utc) {
+  try {
+    var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) return 0;
+    var y = +m[1], mo = +m[2] - 1, d = +m[3], h = +m[4], mi = +m[5], sec = +(m[6] || 0);
+    return utc ? Date.UTC(y, mo, d, h, mi, sec) : new Date(y, mo, d, h, mi, sec).getTime();
+  } catch (e) { return 0; }
+}
+/* o programa do EPG tem a ver com o horário do jogo? O painel pode servir o
+   horário em UTC ou no horário local: testa as duas leituras. Sem horário para
+   conferir, não bloqueia o match por nome. */
+function futEpgTimeOk(prog, gameMs) {
+  if (!prog || !gameMs) return true;
+  var gEnd = gameMs + 2 * 3600 * 1000;
+  var cands = [
+    { s: futEpgMs(prog.start, false), e: futEpgMs(prog.end, false) },
+    { s: futEpgMs(prog.start, true), e: futEpgMs(prog.end, true) }
+  ];
+  for (var i = 0; i < cands.length; i++) {
+    var c = cands[i];
+    if (!c.s) continue;
+    var ce = c.e || (c.s + 2 * 3600 * 1000);
+    if (c.s <= gEnd + 3600000 && ce >= gameMs - 3600000) return true;
+    if (Math.abs(c.s - gameMs) <= 6 * 3600 * 1000) return true;
   }
-  if (!full.length && !leagueNames.length) return null;
-  var best = null, bestScore = 0;
+  return false;
+}
+function futMatchEpg(info, leagueId, gameMs) {
+  if (!info || !st.futEpg) return null;
+  /* cada time com as suas variantes de nome (nome + apelido) e os prefixos */
+  var teams = [];
+  [[info.homeName, info.homeShort], [info.awayName, info.awayShort]].forEach(function(pair) {
+    var vars = [], parts = [];
+    pair.forEach(function(n) {
+      var nn = futNormalize(n);
+      if (nn && nn.length >= 3 && vars.indexOf(nn) === -1) vars.push(nn);
+      nn.split(' ').forEach(function(w) {
+        if (w.length >= 4) { var p = w.slice(0, 4); if (parts.indexOf(p) === -1) parts.push(p); }
+      });
+    });
+    if (vars.length) teams.push({ vars: vars, parts: parts });
+  });
+  if (teams.length < 2) return null;
+  function teamsInTitle(t) {
+    var words = t.split(' '), hit = 0;
+    for (var i = 0; i < teams.length; i++) {
+      var tm = teams[i], okT = false;
+      for (var j = 0; j < tm.vars.length && !okT; j++) { if (t.indexOf(tm.vars[j]) >= 0) okT = true; }
+      if (!okT) {
+        for (var k = 0; k < tm.parts.length && !okT; k++) {
+          for (var w = 0; w < words.length; w++) { if (words[w].indexOf(tm.parts[k]) === 0) { okT = true; break; } }
+        }
+      }
+      if (!okT) {
+        /* apelido curto no título ("Fla", "Pal", "Cor"): a palavra do título é
+           o começo do nome do time */
+        for (var w2 = 0; w2 < words.length && !okT; w2++) {
+          var wd = words[w2];
+          if (wd.length < 3) continue;
+          for (var j2 = 0; j2 < tm.vars.length; j2++) { if (tm.vars[j2].indexOf(wd) === 0) { okT = true; break; } }
+        }
+      }
+      if (okT) hit++;
+    }
+    return hit;
+  }
+  var best = null, bestHit = 0;
   var sports = futSportsChannels();
   for (var i = 0; i < sports.length; i++) {
     var ch = sports[i];
     var e = st.futEpg[ch.sid];
-    if (!e || !e.title) continue;
-    var t = futNormalize(e.title);
-    var words = t.split(' ');
-    var score = 0;
-    for (var j = 0; j < full.length; j++) { if (t.indexOf(full[j]) >= 0) score += 2; }
-    for (var k = 0; k < partial.length; k++) {
-      for (var w2 = 0; w2 < words.length; w2++) { if (words[w2].indexOf(partial[k]) === 0) { score += 1; break; } }
+    if (!e) continue;
+    var progs = [{ title: e.title, start: e.start, end: e.end }];
+    if (e.nextTitle) progs.push({ title: e.nextTitle, start: e.nextStart, end: e.nextEnd });
+    for (var p = 0; p < progs.length; p++) {
+      if (!progs[p].title) continue;
+      var t = futNormalize(progs[p].title);
+      var hit = teamsInTitle(t);
+      if (hit < 2) continue; /* precisa dos DOIS times no título */
+      if (!futEpgTimeOk(progs[p], gameMs)) continue;
+      if (hit > bestHit) { bestHit = hit; best = ch; }
     }
-    for (var m = 0; m < leagueNames.length; m++) { if (t.indexOf(leagueNames[m]) >= 0) { score += 1; break; } }
-    if (score > bestScore) { bestScore = score; best = ch; }
   }
-  return bestScore >= 2 ? best : null;
+  return best;
+}
+/* quantos jogos dessa liga estão no mesmo horário que este (janela de 2h)?
+   -1 = não dá para conferir (sem horário ou sem lista de jogos). */
+function futSameLeagueOverlap(ev, leagueId) {
+  var gameMs = 0;
+  try { gameMs = new Date(ev.date).getTime(); } catch (e) {}
+  if (!gameMs || isNaN(gameMs)) return -1;
+  var evs = null;
+  if (st.futebol && st.futebol.leagues && st.futebol.leagues[leagueId]) evs = st.futebol.leagues[leagueId];
+  else {
+    var today = futTodayEvents();
+    evs = [];
+    for (var i = 0; i < today.length; i++) { if (today[i].leagueId === leagueId) evs.push(today[i].ev); }
+  }
+  if (!evs || !evs.length) return -1;
+  var gEnd = gameMs + 2 * 3600 * 1000, n = 0;
+  for (var j = 0; j < evs.length; j++) {
+    var m2 = 0;
+    try { m2 = new Date(evs[j].date).getTime(); } catch (e2) {}
+    if (!m2 || isNaN(m2)) continue;
+    if (m2 < gEnd && (m2 + 2 * 3600 * 1000) > gameMs) n++;
+  }
+  return n;
 }
 function futFindChannel(ev, leagueId) {
   var info = futGameInfo(ev);
   if (!info) return null;
-  var epgCh = futMatchEpg(info, leagueId);
+  var gameMs = 0;
+  try { gameMs = new Date(ev.date).getTime(); } catch (e) {}
+  var epgCh = futMatchEpg(info, leagueId, gameMs);
   if (epgCh) return { ch: epgCh, via: 'epg' };
-  /* v16.1 (defeito 2): fallback POR LIGA — cada jogo busca a emissora da sua liga
-     na lista ao vivo do usuário. Sem canal daquela liga, fica sem chip (nunca
-     força um canal errado nem o mesmo canal para todos os jogos). */
+  /* v17.1 fallback conservador: a sugestão por liga só vale se NÃO puder pegar
+     o jogo errado — (a) a lista do usuário tem UM único canal dessa liga, ou
+     (b) só há UM jogo dessa liga nesse horário. Senão, sem chip (nunca força
+     um canal errado). */
   var pats = (leagueId && FUT_LEAGUE_CHANNELS[leagueId]) || null;
   if (!pats) return null;
   var sports = futSportsChannels();
+  var leagueChs = [];
   for (var p = 0; p < pats.length; p++) {
     for (var i = 0; i < sports.length; i++) {
-      if (pats[p].test(sports[i].name || '')) return { ch: sports[i], via: 'suggest' };
+      if (pats[p].test(sports[i].name || '') && leagueChs.indexOf(sports[i]) === -1) leagueChs.push(sports[i]);
     }
   }
+  if (!leagueChs.length) return null;
+  var overlap = futSameLeagueOverlap(ev, leagueId);
+  if (leagueChs.length === 1 || overlap === 1) return { ch: leagueChs[0], via: 'suggest' };
   return null;
 }
 function futLoadEpg() {
@@ -3374,7 +3508,9 @@ function futLoadEpg() {
     if (!ch.sid) { oneDone(); return; }
     getJson(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_short_epg&stream_id=' + encodeURIComponent(ch.sid) + '&limit=2', function(e) {
       if (e && e.epg_listings && e.epg_listings[0]) {
-        st.futEpg[ch.sid] = { title: b64(e.epg_listings[0].title || ''), at: Date.now() };
+        var l0 = e.epg_listings[0], l1 = e.epg_listings[1];
+        st.futEpg[ch.sid] = { title: b64(l0.title || ''), start: l0.start || '', end: l0.end || '',
+          nextTitle: l1 ? b64(l1.title || '') : '', nextStart: l1 ? (l1.start || '') : '', nextEnd: l1 ? (l1.end || '') : '', at: Date.now() };
       }
       oneDone();
     });
@@ -3673,6 +3809,30 @@ function futebolCountTxt() {
 on('futTabHoje', 'click', function() { st.futebol = st.futebol || {}; st.futebol.day = 'hoje'; loadFutebol(true); });
 on('futTabAmanha', 'click', function() { st.futebol = st.futebol || {}; st.futebol.day = 'amanha'; loadFutebol(true); });
 
+/* ===== v17.1 Fotos do elenco via TMDB ===== */
+var _tmdbPhotoCache = {}; /* nome do ator -> url da foto (ou null = sem foto) */
+var _tmdbPhotoPend = {}; /* nome do ator -> [callbacks] esperando a mesma busca */
+function tmdbPhotoUrl(path) { return path ? ('https://image.tmdb.org/t/p/w185' + path) : ''; }
+function tmdbPersonUrl(name) {
+  if (!TMDB_API_KEY) return '';
+  return 'https://api.themoviedb.org/3/search/person?api_key=' + encodeURIComponent(TMDB_API_KEY) + '&query=' + encodeURIComponent(name) + '&language=pt-BR';
+}
+/* busca a foto do ator no TMDB (1x por ator; o resto usa o cache). Sem chave,
+   sem foto ou erro de rede, devolve '' e o elenco fica com a bola de inicial. */
+function tmdbCastPhoto(name, cb) {
+  if (!name) { if (cb) cb(''); return; }
+  if (name in _tmdbPhotoCache) { if (cb) cb(_tmdbPhotoCache[name] || ''); return; }
+  if (!TMDB_API_KEY) { if (cb) cb(''); return; }
+  if (_tmdbPhotoPend[name]) { if (cb) _tmdbPhotoPend[name].push(cb); return; }
+  _tmdbPhotoPend[name] = cb ? [cb] : [];
+  getJson(tmdbPersonUrl(name), function(d) {
+    var url = '';
+    try { var r = d && d.results && d.results[0]; if (r && r.profile_path) url = tmdbPhotoUrl(r.profile_path); } catch (e) {}
+    _tmdbPhotoCache[name] = url || null;
+    var cbs = _tmdbPhotoPend[name] || []; delete _tmdbPhotoPend[name];
+    for (var i = 0; i < cbs.length; i++) { try { cbs[i](url); } catch (e2) {} }
+  });
+}
 /* ===== v13 Elenco (MAX PRO: atores na sinopse + página do ator) ===== */
 function parseCast(c) {
   var out = [];
@@ -3699,6 +3859,17 @@ function renderCastRow(item) {
       ball.className = 'cast-ball';
       ball.style.background = accBallBg(idx % 5);
       ball.textContent = (name.charAt(0) || 'A').toUpperCase();
+      /* v17.1: foto do ator via TMDB (se tiver chave); sem foto, fica a inicial */
+      if (TMDB_API_KEY) {
+        tmdbCastPhoto(name, function(url) {
+          if (!url) return;
+          var im = document.createElement('img');
+          im.src = url; im.alt = name;
+          im.onerror = function() { try { im.remove(); } catch (e) {} };
+          ball.textContent = '';
+          ball.appendChild(im);
+        });
+      }
       var nm = document.createElement('div'); nm.className = 'cast-name'; nm.textContent = name;
       b.appendChild(ball); b.appendChild(nm);
       b.onclick = function() { openCast(name); };
@@ -3722,6 +3893,16 @@ function openCast(name) {
   var av = $('castAvatar');
   av.textContent = (name.charAt(0) || 'A').toUpperCase();
   av.style.background = accBallBg(0);
+  if (TMDB_API_KEY) {
+    tmdbCastPhoto(name, function(url) {
+      if (!url) return;
+      var im = document.createElement('img');
+      im.src = url; im.alt = name;
+      im.onerror = function() { try { im.remove(); } catch (e2) {} };
+      av.textContent = '';
+      av.appendChild(im);
+    });
+  }
   $('castName').textContent = name;
   $('castCount').textContent = titles.length + (titles.length === 1 ? ' título na sua lista' : ' títulos na sua lista');
   var grid = $('castGrid'); grid.innerHTML = '';
@@ -3744,6 +3925,72 @@ function openCast(name) {
   pushTask('cast');
 }
 on('bCastBack', 'click', function() { handleBackAction(false); });
+/* ===== v17.1 Filmes relacionados =====
+   Títulos da PRÓPRIA lista do usuário, parecidos com o escolhido (o cliente
+   escolhe outro parecido). Pontos: mesma categoria +4, mesmo gênero +3, mesmo
+   diretor +2, ator em comum +1 cada (máx. +3). Sem o título atual; até 12;
+   sem nada parecido, a fileira some. A fileira fica ABAIXO do player
+   (detPlayerWrap): com o player aberto, ela aparece logo abaixo dele; com o
+   player fechado, logo abaixo do painel de informações/elenco. */
+function _relTokens(s) {
+  var out = [];
+  String(s || '').split(',').forEach(function(t) { var x = t.trim().toLowerCase(); if (x) out.push(x); });
+  return out;
+}
+function relatedScore(a, b) {
+  if (!a || !b) return 0;
+  var s = 0;
+  if (a.category && b.category && String(a.category).trim().toLowerCase() === String(b.category).trim().toLowerCase()) s += 4;
+  var ga = _relTokens(a.genre), gb = _relTokens(b.genre);
+  for (var i = 0; i < ga.length; i++) { if (gb.indexOf(ga[i]) !== -1) { s += 3; break; } }
+  if (a.director && b.director && String(a.director).trim().toLowerCase() === String(b.director).trim().toLowerCase()) s += 2;
+  var ca = a.cast || [], cb = b.cast || [], shared = 0;
+  for (var j = 0; j < ca.length; j++) {
+    var low = String(ca[j]).toLowerCase();
+    for (var k = 0; k < cb.length; k++) { if (String(cb[k]).toLowerCase() === low) { shared++; break; } }
+  }
+  s += Math.min(shared, 3);
+  return s;
+}
+function relatedTitles(item) {
+  if (!item) return [];
+  var pool = item.type === 'series' ? Object.keys(st.series || {}).map(function(k) { return st.series[k]; }) : (st.movies || []);
+  var selfId = item.vid || item.id;
+  var scored = [];
+  for (var i = 0; i < pool.length; i++) {
+    var it = pool[i];
+    if (!it || it === item) continue;
+    var id2 = it.vid || it.id;
+    if (selfId && id2 && String(id2) === String(selfId)) continue;
+    var sc = relatedScore(item, it);
+    if (sc > 0) scored.push({ it: it, sc: sc });
+  }
+  scored.sort(function(x, y) { return y.sc - x.sc || String(x.it.name || '').localeCompare(String(y.it.name || '')); });
+  return scored.slice(0, 12).map(function(x) { return x.it; });
+}
+function renderRelated(item) {
+  var box = $('relBox'), grid = $('relGrid'), ttl = $('relTitle');
+  if (!box || !grid) return;
+  var list = relatedTitles(item);
+  if (!list.length) { box.classList.add('hide'); grid.innerHTML = ''; return; }
+  if (ttl) ttl.textContent = item.type === 'series' ? 'Séries relacionadas' : 'Filmes relacionados';
+  box.classList.remove('hide');
+  grid.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < list.length; i++) {
+    (function(it) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'poster-card';
+      b.appendChild(makeThumbImg('poster-img', it.logo, it.name));
+      var meta = document.createElement('div');
+      meta.innerHTML = '<div class="poster-ttl">' + escHtml(it.name) + '</div><div class="poster-sub">' + escHtml(it.category || '') + '</div>';
+      b.appendChild(meta);
+      b.onclick = function() { if (it.type === 'series') openSeries(it); else openMovie(it, st.movies); };
+      frag.appendChild(b);
+    })(list[i]);
+  }
+  grid.appendChild(frag);
+}
 function openLiveChannel(ch, ls) {
   /* v16.1 (defeito 3): sem URL válida, avisa em vez de não fazer nada (o play()
      retorna em silêncio quando não há URL — o usuário só via o canal "não ir"). */
@@ -3804,6 +4051,7 @@ function openMovie(mv, ls) {
   $('dBdg').innerHTML = '<span class="bdg red">FILME</span><span class="bdg">' + escHtml(mv.category) + '</span>';
   $('dSyn').textContent = mv.plot || 'Carregando sinopse...';
   renderCastRow(mv);
+  renderRelated(mv);
   upFav();
   if (st.creds && mv.vid && !mv._inf) {
     getJsonFast(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_vod_info&vod_id=' + encodeURIComponent(mv.vid), function(d) {
@@ -3814,11 +4062,14 @@ function openMovie(mv, ls) {
         mv.plot = d.info.plot || d.info.description || mv.plot;
         if (d.info.movie_image) mv.logo = d.info.movie_image;
         if (d.info.cast) mv.cast = parseCast(d.info.cast);
+        if (d.info.genre) mv.genre = d.info.genre;
+        if (d.info.director) mv.director = d.info.director;
       }
       $('dCover').src = safeImgSrc(mv.logo);
       attachImgFallback($('dCover'));
       $('dSyn').textContent = mv.plot || 'Sinopse não informada na lista.';
       renderCastRow(mv);
+      renderRelated(mv);
     });
   }
 }
@@ -3843,6 +4094,7 @@ function openSeries(s) {
   $('dBdg').innerHTML = '<span class="bdg red">SÉRIE</span><span class="bdg">' + escHtml(s.category) + '</span>';
   $('dSyn').textContent = s.plot || 'Carregando episódios...';
   renderCastRow(s);
+  renderRelated(s);
   upFav();
   st.serLoading = true;
   renEpisodes(); /* limpa as temporadas da série anterior na hora, sem esperar a rede */
@@ -3856,6 +4108,7 @@ function openSeries(s) {
       attachImgFallback($('dCover'));
       $('dSyn').textContent = s.plot || 'Escolha uma temporada e toque no episódio.';
       renderCastRow(s);
+      renderRelated(s);
       renEpisodes();
     });
   } else {
@@ -4332,6 +4585,8 @@ function ext() {
   else toast('Abrir em player externo só funciona no aplicativo Android.');
 }
 on('lEx', 'click', ext); on('dExt', 'click', ext); on('vExt2', 'click', ext); on('fEx', 'click', ext);
+on('ovRetry', 'click', ovRetryPlay); on('ovVodRetry', 'click', ovRetryPlay);
+on('ovExt', 'click', ext); on('ovVodExt', 'click', ext);
 
 function togFav(it) {
   if (!it) return;
