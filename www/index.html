@@ -2855,13 +2855,18 @@ function play(it, ls, fs, fe) {
 
   /* registra os eventos ANTES de dar play em qualquer motor: se o vídeo começar rápido,
      o 'playing' não pode passar antes do handler existir (senão a tela de "Iniciando..." nunca some) */
+  var started = false;
   v.onwaiting = function() { setPill('warn', 'BUFFER'); };
   v.onplaying = function() {
+    started = true;
     clearTimeout(st.tm);
     ovB.classList.add('hide');
     setPill('ok', it.type === 'live' ? 'AO VIVO' : 'REPRODUZINDO');
   };
 
+  /* Filmes/séries (.mp4) de servidor lento demoram mais para começar a carregar do que um canal ao vivo:
+     dar 15s para VOD em vez de 5s, senão o recarregamento descarta o que já foi baixado e o filme fica
+     reiniciando o carregamento (lento, "INSTÁVEL", "travado") em vez de só terminar de carregar. */
   st.tm = setTimeout(function() {
     if (myPlay !== st.playId) return;
     if (v.readyState < 2) {
@@ -2871,11 +2876,11 @@ function play(it, ls, fs, fe) {
         /* filme .mp4/.mkv não começou a carregar: recarrega a fonte uma vez antes de desistir */
         st._reloadTried = true;
         try { v.load(); var pr = v.play(); if (pr && pr.catch) pr.catch(function() {}); } catch (e) {}
-        st.tm = setTimeout(function() { if (myPlay !== st.playId) return; if (v.readyState < 2) showSlow(); }, 5000);
+        st.tm = setTimeout(function() { if (myPlay !== st.playId) return; if (v.readyState < 2) showSlow(); }, isV ? 15000 : 5000);
       }
       else showSlow();
     }
-  }, 5000);
+  }, isV ? 15000 : 5000);
 
   if (eg === 'hls' && window.Hls && Hls.isSupported()) {
     var isLive = it.type === 'live';
@@ -2943,6 +2948,10 @@ function play(it, ls, fs, fe) {
     if (wdDone || myPlay !== st.playId) { clearInterval(myWd); return; }
     var v2 = activeVid();
     if (!v2 || v2.paused || v2.ended) { stallN = 0; noVidN = 0; return; }
+    /* ainda carregando (o vídeo nem começou a tocar): não conta como travado. Antes, o vigia
+       contava o tempo parado durante o carregamento inicial e mostrava "travado sem avançar"
+       num filme que só estava demorando para carregar, e trocava de motor descartando o progresso. */
+    if (!started) { stallN = 0; noVidN = 0; return; }
     var t = v2.currentTime;
     if (t !== lastT) {
       stallN = 0; lastT = t;
