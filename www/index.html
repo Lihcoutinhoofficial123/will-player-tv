@@ -696,6 +696,14 @@ video {
 }
 
 .vbox.fs .hud { display: flex; }
+/* v21: tela cheia LIMPA (pedido do usuário) — em tela cheia os controles
+   NÃO ficam na tela o tempo todo: somem com o vídeo tocando e aparecem ao
+   tocar/clicar na tela ou mexer no controle, sumindo sozinhos em ~3,5s
+   (pokeHud). Na barra continuam os tradicionais (play/pause, -30s, +30s,
+   fechar) + Áudio/Legenda e as demais opções que já eram da barra. Fora da
+   tela cheia, a barra fica visível como sempre. */
+.vbox.fs .hud { display: none; }
+.vbox.fs.hud-on .hud { display: flex; }
 
 .ov {
   position: absolute;
@@ -802,6 +810,12 @@ video {
   padding: 4px 0 4px 8px;
   border-left: 2px solid var(--rd);
   margin-left: 4px;
+  /* v21: a sanfona tem altura LIMITADA e rola por dentro — a lista de
+     canais nunca toma a caixa de categorias inteira: as outras categorias
+     continuam visíveis e tocáveis para trocar de categoria. */
+  max-height: 46dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .poster-grid {
@@ -942,6 +956,15 @@ video {
 .picker-manage { align-self:center; }
 .picker-del { font-size:.62rem; color:#f87171; font-weight:800; }
 .fut-view { display:flex; flex-direction:column; gap:10px; }
+/* v21: as telas extras (Guia EPG, Rádio, Gravações, Downloads, Multi-tela e
+   Gerenciar) estão no nível do body, FORA do #appShell — e o #appShell tem
+   height:100dvh com rolagem própria. Sem posição, ao tirar o .hide elas
+   renderizavam ABAIXO da casca do app, fora da tela: o botão parecia MORTO
+   (o usuário testou: Guia EPG e Multi-tela "não abriam nada"). Como telas
+   fixas de tela cheia (o mesmo padrão do settingsView), elas abrem por
+   cima de tudo e rolam por dentro. O futebolView NÃO entra aqui: ele vive
+   dentro do #appView e já abre certo em fluxo. */
+#epgView, #radioView, #recView, #dlView, #mvView, #manageView { position: fixed; inset: 0; z-index: 8500; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; }
 .fut-tabs { display:flex; gap:8px; }
 .fut-tab.active { background:var(--rd); border-color:var(--rd); color:#fff; }
 .fut-chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; }
@@ -1048,6 +1071,15 @@ body.is-portrait .split.live-3col .left-col { width: 32% !important; max-height:
 body.is-portrait .split.live-3col .mid-col { display: none !important; }
 body.is-portrait .split.live-3col .right-col { width: 68% !important; flex: 1; min-height: 0; }
 body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; position: absolute; left: 0; top: 0; bottom: 0; width: 62%; z-index: 30; background: #0b0b10; border-right: 1px solid var(--bd); box-shadow: 8px 0 24px rgba(0,0,0,.6); max-height: none; }
+/* v21: em tela estreita (qualquer orientação) a coluna do meio some e os
+   canais abrem na sanfona da própria lista de categorias — nada duplica e
+   nada cobre as categorias. A categoria aberta fica fixa no topo da coluna
+   ao rolar, sempre alcançável para fechar ou trocar. */
+@media (max-width: 699px) {
+  .split.live-3col .mid-col { display: none !important; }
+  .left-col .cat-btn.active { position: sticky; top: 0; z-index: 4; }
+}
+body.is-portrait .left-col .cat-btn.active { position: sticky; top: 0; z-index: 4; }
 
 
 /* Controle de TV: foco bem visível em tudo que é selecionável */
@@ -1173,7 +1205,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
           <button type="button" class="btn set-opt" data-sec="setSecDevice">ℹ️ Sobre / ID do aparelho</button>
         </div>
       </div>
-      <div class="set-sec" id="setSecLang">
+      <div class="set-sec hide" id="setSecLang">
         <div class="set-sec-t" data-i18n="language">Idioma</div>
         <div class="set-opts" id="setLangOpts">
           <button type="button" class="btn set-opt" data-lang="pt">Português</button>
@@ -1181,7 +1213,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
           <button type="button" class="btn set-opt" data-lang="es">Español</button>
         </div>
       </div>
-      <div class="set-sec" id="setSecTheme">
+      <div class="set-sec hide" id="setSecTheme">
         <div class="set-sec-t" data-i18n="theme">Tema</div>
         <div class="set-opts" id="setThemeOpts">
           <button type="button" class="btn set-opt" data-theme="will"><span class="dot" style="background:#e50914"></span>Will</button>
@@ -1191,7 +1223,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
           <button type="button" class="btn set-opt" data-theme="verde"><span class="dot" style="background:#10b981"></span>Verde</button>
         </div>
       </div>
-      <div class="set-sec" id="setSecPin">
+      <div class="set-sec hide" id="setSecPin">
         <div class="set-sec-t" data-i18n="parental">Controle parental</div>
         <div class="set-note" id="setPinStatus"></div>
         <div class="set-opts">
@@ -1206,7 +1238,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         </div>
         <div class="set-note" data-i18n="pinNote">O PIN bloqueia canais e categorias adultos neste aparelho. É um bloqueio local simples, não é segurança de servidor.</div>
       </div>
-      <div class="set-sec" id="setSecClear">
+      <div class="set-sec hide" id="setSecClear">
         <div class="set-sec-t" data-i18n="clearData">Limpar dados</div>
         <!-- v20: UM botão só — clica, abre o menu e aí escolhe o que limpar -->
         <div class="set-opts set-col">
@@ -1219,13 +1251,13 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         </div>
         <div class="set-note" id="setClearStatus"></div>
       </div>
-      <div class="set-sec" id="setSecDevice">
+      <div class="set-sec hide" id="setSecDevice">
         <div class="set-sec-t" data-i18n="deviceId">Endereço MAC / ID do dispositivo</div>
         <div class="set-note"><b id="setDeviceId">—</b></div>
         <div class="set-note" data-i18n="deviceIdNote">O Android não permite que o aplicativo leia o MAC real do Wi-Fi. Este é um ID estável criado na instalação, usado para ativação e suporte.</div>
         <div class="set-note"><strong>Na TV é só digitar uma vez.</strong> O login fica salvo no aparelho e depois é só tocar em Entrar. Digite só o endereço do servidor, sem https:// e sem porta — por exemplo: <b>struos.online</b>. O usuário e a senha são os da sua conta.</div>
       </div>
-      <div class="set-sec" id="setSecCast">
+      <div class="set-sec hide" id="setSecCast">
         <div class="set-sec-t" data-i18n="castTitle2">Transmitir para a TV</div>
         <div class="set-note" id="setCastStatus"></div>
         <!-- v20: o botão "Espelhar tela (Miracast)" saiu — só abria a tela de
@@ -1233,14 +1265,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
              Chromecast continua (botões 📺 Transmitir nos players). -->
         <div class="set-note" data-i18n="castNote">Transmitir (Chromecast) manda só o vídeo para a TV; o celular vira o controle. Só funciona com TV que tenha Chromecast; TV muito antiga, sem nada disso, não recebe.</div>
       </div>
-    </div>
-  </div>
-
-
-    <div id="trackMenu" class="mdl-bg hide"><div class="mdl-box"><div class="ptitle">🎧 Áudio e legendas</div><div id="trackList"></div><div class="row" style="margin-top:10px"><button type="button" class="btn" id="bTrackClose">Fechar</button></div></div></div>
-    <div id="remindBar" class="remind-bar hide"><span id="remindTxt"></span><button type="button" class="btn red" id="remindOpen">▶ Abrir</button><button type="button" class="btn" id="remindClose">✕</button></div>
-
-      <div class="set-sec" id="setSecBackup">
+      <div class="set-sec hide" id="setSecBackup">
         <div class="set-sec-t">💾 Backup e restauração</div>
         <div class="set-note">Salva favoritos, contas, histórico, configurações e lembretes num arquivo. Restaure em outro aparelho e não perca nada.</div>
         <div class="set-opts">
@@ -1253,12 +1278,14 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         <textarea id="backupText" class="hide" rows="3" style="width:100%" placeholder="O backup aparece aqui..."></textarea>
         <div class="set-note" id="backupStatus"></div>
       </div>
-      <div class="set-sec" id="setSecSpeed">
+      <div class="set-sec hide" id="setSecSpeed">
         <div class="set-sec-t">🌐 Teste de velocidade</div>
         <div class="set-opts"><button type="button" class="btn set-opt" id="bSpeedTest">▶ Testar internet agora</button></div>
+        <div class="set-opts"><button type="button" class="btn set-opt" id="bNpTest">▶ Testar player nativo (ExoPlayer)</button></div>
+        <div class="set-note" id="npTestResult"></div>
         <div class="set-note" id="speedResult"></div>
       </div>
-      <div class="set-sec" id="setSecSync">
+      <div class="set-sec hide" id="setSecSync">
         <div class="set-sec-t">🔄 Sincronizar entre aparelhos</div>
         <div class="set-note">Favoritos e Continuar assistindo iguais no celular e na TV (pela conta logada). Precisa liberar a regra /sync no Firebase.</div>
         <div class="set-opts">
@@ -1267,7 +1294,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         </div>
         <div class="set-note" id="syncStatus"></div>
       </div>
-      <div class="set-sec" id="setSecPlay">
+      <div class="set-sec hide" id="setSecPlay">
         <div class="set-sec-t">▶ Reprodução</div>
         <div class="set-opts">
           <button type="button" class="btn set-opt" id="bAutoNext">Próximo episódio automático: ON</button>
@@ -1275,7 +1302,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         </div>
         <div class="set-note">Player nativo primeiro: o ExoPlayer tenta tocar antes do HTML5. Desligado (recomendado), o HTML5 tenta primeiro e o ExoPlayer só entra se ele falhar. Se o aplicativo fechar ao assistir, deixe desligado.</div>
       </div>
-      <div class="set-sec" id="setSecMulti">
+      <div class="set-sec hide" id="setSecMulti">
         <div class="set-sec-t">📺 Duas listas ao mesmo tempo</div>
         <div class="set-note">Mistura os canais, filmes e séries de uma 2ª conta salva com a lista atual.</div>
         <div class="set-opts">
@@ -1284,6 +1311,13 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
           <button type="button" class="btn set-opt" id="bMultiOff">Voltar a 1 lista</button>
         </div>
       </div>
+    </div>
+  </div>
+
+
+    <div id="trackMenu" class="mdl-bg hide"><div class="mdl-box"><div class="ptitle">🎧 Áudio e legendas</div><div id="trackList"></div><div class="row" style="margin-top:10px"><button type="button" class="btn" id="bTrackClose">Fechar</button></div></div></div>
+    <div id="remindBar" class="remind-bar hide"><span id="remindTxt"></span><button type="button" class="btn red" id="remindOpen">▶ Abrir</button><button type="button" class="btn" id="remindClose">✕</button></div>
+
   <div id="pinModal" class="mdl-bg hide">
     <div class="mdl-box">
       <div class="ptitle" data-i18n="pinTitle">Digite o PIN</div>
@@ -2249,15 +2283,29 @@ try {
    o resumeAt do play() está em SEGUNDOS — sempre multiplique por 1000. */
 function npAvailable() { try { return !!(window.ExoPlayer && window.ExoPlayer.show); } catch (e) { return false; } }
 function tryNp(it, resumeMs) { if (!it || it._npTried || !npAvailable()) return false; it._npTried = 1; return npPlay(it, resumeMs); }
+/* v21: a barra do player nativo (npBar) segue a mesma regra da tela cheia
+   limpa: aparece ao abrir/tocar e some sozinha em ~3,5s com o vídeo
+   tocando; qualquer toque na área da WebView a traz de volta (o ✕ Fechar
+   também é alcançável pelo Voltar, que fecha o nativo). */
+var _npBarTimer = null;
+function pokeNpBar() {
+  var b = $('npBar'); if (!b || !st._npActive) return;
+  b.classList.remove('hide');
+  if (_npBarTimer) clearTimeout(_npBarTimer);
+  _npBarTimer = setTimeout(function() { _npBarTimer = null; var b2 = $('npBar'); if (b2 && st._npActive) b2.classList.add('hide'); }, 3500);
+}
+try { document.addEventListener('pointerdown', function() { if (st._npActive) pokeNpBar(); }, true); } catch (e) {}
 function npShowUI(it) {
   try {
     document.documentElement.classList.add('np-on');
     var b = $('npBar'); if (b) b.classList.remove('hide');
     var tt = $('npTitle'); if (tt) tt.textContent = it.name || 'Will Player TV';
+    pokeNpBar();
   } catch (e) {}
 }
 function npHideUI() {
   try {
+    if (_npBarTimer) { clearTimeout(_npBarTimer); _npBarTimer = null; }
     document.documentElement.classList.remove('np-on');
     var b = $('npBar'); if (b) b.classList.add('hide');
   } catch (e) {}
@@ -2843,24 +2891,118 @@ function renderNetflixHome() {
    A primeira imagem da home é o filme Nº 1 da semana entre os amantes de
    filme (popularidade geral do TMDB, não do app). Se o TMDB falhar ou não
    tiver chave, usa os mais assistidos da lista local — nunca inventa dados.
-   Cache de 6h em wp_top10; carrega só quando a home renderiza (nada no boot). */
+   v21: SÓ entram filmes que o usuário TEM na lista dele (casamento por
+   título/ano com st.movies) — nada de filme de fora nem lançamento que
+   ainda nem saiu. Cache de 6h em wp_top10_v2 (a chave mudou porque a regra
+   mudou); carrega só quando a home renderiza (nada no boot). */
 var _top10Fetching = false;
 function normTitle(s) { try { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); } catch (e) { return String(s || '').toLowerCase(); } }
 function matchLocalMovie(title) {
   var nt = normTitle(title); if (!nt) return null;
   var list = st.movies || [];
   for (var i = 0; i < list.length; i++) { if (normTitle(list[i].name) === nt) return list[i]; }
+  for (var j = 0; j < list.length; j++) { if (baseTitleOf(list[j].name) === nt) return list[j]; }
   return null;
+}
+/* v21: casamento do Top 10 com a lista do usuário. O nome na lista costuma
+   vir com ano e qualidade no fim ("Filme (2024)", "Filme 2024 Dublado"), por
+   isso o casamento aceita o título-base (sem ano/qualidade) e confere o ANO
+   quando os dois lados têm ano: mesmo título com ano diferente é outro
+   filme (remake/continuação) e NÃO casa. */
+function baseTitleOf(name) {
+  var nt = normTitle(name);
+  nt = nt.replace(/\s(19\d\d|20\d\d)$/, '');
+  nt = nt.replace(/\s(4k|uhd|fhd|1080p|720p|480p|hd|dublado|legendado|dual|nacional)$/, '');
+  nt = nt.replace(/\s(19\d\d|20\d\d)$/, '');
+  return nt.trim();
+}
+function localYearOf(name) {
+  var m = /(19\d\d|20\d\d)/.exec(String(name || ''));
+  return m ? +m[1] : 0;
+}
+function tmdbYearOf(m) {
+  var d = (m && (m.release_date || m.first_air_date)) || '';
+  var y = /^(\d{4})/.exec(String(d));
+  return y ? +y[1] : 0;
+}
+function matchLocalMovieYear(title, year) {
+  var nt = normTitle(title); if (!nt) return null;
+  var list = st.movies || [];
+  for (var i = 0; i < list.length; i++) {
+    var mv = list[i];
+    if (normTitle(mv.name) !== nt && baseTitleOf(mv.name) !== nt) continue;
+    var ly = localYearOf(mv.name);
+    if (year && ly && ly !== year) continue;
+    return mv;
+  }
+  return null;
+}
+function top10EntryOf(loc, tm) {
+  return {
+    title: loc.name,
+    poster: (tm && tm.poster_path) ? 'https://image.tmdb.org/t/p/w342' + tm.poster_path : (loc.logo || ''),
+    backdrop: (tm && tm.backdrop_path) ? 'https://image.tmdb.org/t/p/w1280' + tm.backdrop_path : (loc.logo || ''),
+    overview: (tm && tm.overview) || loc.plot || loc.category || '',
+    rating: (tm && typeof tm.vote_average === 'number') ? tm.vote_average : null,
+    local: loc
+  };
+}
+/* Destaques da própria lista: recém-adicionados primeiro (campo added do
+   Xtream); desempate pela ordem de mais assistidos no app (histórico). */
+function localHighlights() {
+  var list = (st.movies || []).slice();
+  var hist = getHist();
+  var byHist = sortByHist(list.slice(), 'movie', hist);
+  var rank = {};
+  for (var i = 0; i < byHist.length; i++) rank[byHist[i].url || byHist[i].name] = i;
+  list.sort(function(a, b) {
+    var d = (b.added || 0) - (a.added || 0);
+    if (d) return d;
+    var ra = (rank[a.url || a.name] != null) ? rank[a.url || a.name] : 99999;
+    var rb = (rank[b.url || b.name] != null) ? rank[b.url || b.name] : 99999;
+    return ra - rb;
+  });
+  return list.map(function(m) { return top10EntryOf(m, null); });
+}
+/* v21: monta o Top 10 da semana SÓ com filmes que o usuário TEM na lista.
+   A ORDEM é a popularidade do TMDB (trending/week), mas filme fora da
+   lista NÃO entra — inclusive lançamento que ainda nem saiu (não está na
+   lista de ninguém, então nunca casa). Se casarem menos de 10, completa
+   com os destaques da própria lista. O Nº 1 (hero) é sempre o 1º desta
+   lista filtrada: um filme da lista dele. */
+function buildTop10FromTrending(results) {
+  var out = [], used = {}, matched = 0;
+  var rs = Array.isArray(results) ? results : [];
+  for (var i = 0; i < rs.length && out.length < 10; i++) {
+    var m = rs[i]; if (!m) continue;
+    var title = m.title || m.name || ''; if (!title) continue;
+    var loc = matchLocalMovieYear(title, tmdbYearOf(m));
+    if (!loc) continue;
+    var key = loc.url || loc.name;
+    if (used[key]) continue;
+    used[key] = 1; matched++;
+    out.push(top10EntryOf(loc, m));
+  }
+  if (out.length < 10) {
+    var fill = localHighlights();
+    for (var j = 0; j < fill.length && out.length < 10; j++) {
+      var k2 = fill[j].local.url || fill[j].local.name;
+      if (used[k2]) continue;
+      used[k2] = 1;
+      out.push(fill[j]);
+    }
+  }
+  return { list: out, source: matched > 0 ? 'tmdb' : 'local' };
 }
 function top10CacheGet() {
   try {
-    var c = JSON.parse(Mem.g('wp_top10', 'null'));
+    var c = JSON.parse(Mem.g('wp_top10_v2', 'null'));
     if (c && c.ts && Array.isArray(c.list) && c.list.length && (Date.now() - c.ts) < 6 * 3600 * 1000) return c;
   } catch (e) {}
   return null;
 }
 function top10CacheSet(list, source) {
-  try { Mem.s('wp_top10', JSON.stringify({ ts: Date.now(), list: list, source: source })); } catch (e) {}
+  try { Mem.s('wp_top10_v2', JSON.stringify({ ts: Date.now(), list: list, source: source })); } catch (e) {}
 }
 function localTop10() {
   var hist = getHist();
@@ -2933,16 +3075,13 @@ function renderTop10Row() {
   getJson('https://api.themoviedb.org/3/trending/movie/week?api_key=' + encodeURIComponent(TMDB_API_KEY) + '&language=pt-BR', function(d) {
     _top10Fetching = false;
     if (d && Array.isArray(d.results) && d.results.length) {
-      var list = d.results.slice(0, 10).map(function(m) {
-        return { title: m.title || m.name || '', poster: m.poster_path ? 'https://image.tmdb.org/t/p/w342' + m.poster_path : '', backdrop: m.backdrop_path ? 'https://image.tmdb.org/t/p/w1280' + m.backdrop_path : (m.poster_path ? 'https://image.tmdb.org/t/p/w780' + m.poster_path : ''), overview: m.overview || '', rating: (typeof m.vote_average === 'number' ? m.vote_average : null) };
-      });
-      top10CacheSet(list, 'tmdb');
-      applyTop10(list, 'tmdb');
-    } else {
-      /* TMDB falhou ou veio vazio: fallback local */
-      var loc2 = localTop10();
-      if (loc2.length) { top10CacheSet(loc2, 'local'); applyTop10(loc2, 'local'); }
+      /* v21: cruza o trending com a lista do usuário — só filme que ele TEM */
+      var built = buildTop10FromTrending(d.results);
+      if (built.list.length) { top10CacheSet(built.list, built.source); applyTop10(built.list, built.source); return; }
     }
+    /* TMDB falhou, veio vazio ou a lista local está vazia: fallback local */
+    var loc2 = localTop10();
+    if (loc2.length) { top10CacheSet(loc2, 'local'); applyTop10(loc2, 'local'); }
   });
 }
 
@@ -3071,8 +3210,15 @@ on('bCopy', 'click', function() {
   if (navigator.clipboard) navigator.clipboard.writeText('@willian0921').catch(function() {});
   toast('Copiado: @willian0921');
 });
-on('bFollow', 'click', function() { window.open('https://instagram.com/willian0921', '_blank'); });
-on('cInsta', 'click', function() { window.open('https://instagram.com/willian0921', '_blank'); });
+/* v21: abrir link externo sem quebrar — em WebView de TV/celular o
+   window.open pode não existir ou ser bloqueado; se ele lançar erro, cai
+   para a navegação direta em vez de o botão "morrer" sem fazer nada. */
+function openExtUrl(u) {
+  try { window.open(u, '_blank'); return; } catch (e) {}
+  try { location.href = u; } catch (e) {}
+}
+on('bFollow', 'click', function() { openExtUrl('https://instagram.com/willian0921'); });
+on('cInsta', 'click', function() { openExtUrl('https://instagram.com/willian0921'); });
 on('cPix', 'click', function() {
   if (navigator.clipboard) navigator.clipboard.writeText('66996209039').catch(function() {});
   toast('Pix copiado: 66996209039');
@@ -3693,12 +3839,43 @@ function ovRetryPlay() {
 function clearFsClasses() {
   st.fs = false;
   removeTask('fs');
+  hideHudNow(); /* v21: saiu da tela cheia, cancela o auto-ocultar */
   var ids = ['vbox', 'vboxVod'];
   for (var i = 0; i < ids.length; i++) {
     var b = $(ids[i]);
     if (b) b.classList.remove('fs');
   }
 }
+
+/* v21: controles da tela cheia sob demanda — pokeHud mostra a barra e
+   agenda o auto-ocultar em ~3,5s (só esconde com o vídeo TOCANDO; pausado,
+   a barra fica). Qualquer toque/clique na caixa do player ou tecla do
+   controle chama pokeHud de novo (ouvintes registrados uma vez, abaixo). */
+var _hudTimer = null;
+function pokeHud() {
+  if (!st.fs) return;
+  var bx = activeBox(); if (!bx) return;
+  bx.classList.add('hud-on');
+  if (_hudTimer) clearTimeout(_hudTimer);
+  _hudTimer = setTimeout(function() {
+    _hudTimer = null;
+    var v = activeVid();
+    if (v && v.paused) return; /* pausado: mantém os controles à vista */
+    var b2 = activeBox(); if (b2) b2.classList.remove('hud-on');
+  }, 3500);
+}
+function hideHudNow() {
+  if (_hudTimer) { clearTimeout(_hudTimer); _hudTimer = null; }
+  var ids = ['vbox', 'vboxVod'];
+  for (var i = 0; i < ids.length; i++) { var b = $(ids[i]); if (b) b.classList.remove('hud-on'); }
+}
+try {
+  ['vbox', 'vboxVod'].forEach(function(id) {
+    var el = $(id);
+    if (el && el.addEventListener) el.addEventListener('pointerdown', function() { pokeHud(); }, true);
+  });
+  document.addEventListener('keydown', function() { if (st.fs) pokeHud(); }, true);
+} catch (e) {}
 
 function goFs() {
   var bx = activeBox();
@@ -3707,6 +3884,7 @@ function goFs() {
   st.fs = true;
   bx.classList.add('fs');
   pushTask('fs');
+  pokeHud(); /* v21: entra em tela cheia mostrando os controles; somem em ~3,5s */
   try {
     var isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var av = activeVid();
@@ -4177,7 +4355,7 @@ var spdIdx = 2, fitContain = true;
 
 function play(it, ls, fs, fe, fromNp) {
   if (!it || !it.url) return;
-  if (!fe && !fromNp) { it._tries = 0; it._npSkipped = 0; it._npFs = 0; } /* toque novo no canal = orçamento novo de tentativas; a retentativa passa o motor e mantém; o retorno do nativo (fromNp) não zera o _npSkipped */
+  if (!fe && !fromNp) { it._tries = 0; it._npSkipped = 0; it._npFs = 0; it._npTried = 0; } /* toque novo no canal = orçamento novo de tentativas (v21: _npTried também zera — sem isso, depois da 1ª tentativa o tryNp nunca mais tentava o ExoPlayer naquele item); a retentativa passa o motor e mantém; o retorno do nativo (fromNp) não zera o _npSkipped */
   st._reloadTried = false;
   stop();
   st.playId = (st.playId || 0) + 1;
@@ -5690,10 +5868,14 @@ function makeThumbImg(cls, logoUrl, label) {
 
 /* v20: a guia ao vivo mostra SÓ as categorias dos canais na lista
    (#leftList). Os atalhos ficam num grupo SEPARADO acima ("Atalhos"), sem
-   se misturar às categorias: Guia de Jogos, Guia EPG, Multi-tela e
-   Gerenciar (o usuário pediu que continuem aqui e funcionem). Recentes,
-   Favoritos, Pesquisar, Todos e Rádio saíram daqui — continuam na tela
-   inicial (tiles), na barra de navegação e na busca. */
+   se misturar às categorias. Recentes, Favoritos, Pesquisar, Todos e
+   Rádio saíram daqui — continuam na tela inicial (tiles), na barra de
+   navegação e na busca.
+   v21 (pedido do usuário no teste da v20): no grupo Atalhos do Ao Vivo
+   fica SÓ o "Guia de Jogos". Guia EPG, Multi-tela e Gerenciar SAÍRAM deste
+   grupo — as funções continuam existindo e funcionando nos outros
+   lugares: Guia EPG e Multi-tela nos botões do topo da home (e Gravações/
+   Downloads também), Gerenciar dentro das Configurações (bSetManage). */
 function renLiveQuick() {
   var q = $('liveQuick'); if (!q) return;
   q.innerHTML = '';
@@ -5711,9 +5893,6 @@ function renLiveQuick() {
     q.appendChild(b);
   }
   mk('⚽ Guia de Jogos', function() { setSection('futebol'); });
-  mk('📅 Guia EPG', function() { openEpg(); });
-  mk('🖥 Multi-tela', function() { openMulti(); });
-  mk('⚙️ Gerenciar', function() { openManage(); });
 }
 function renLeft() {
   var bx = $('leftList');
@@ -6278,13 +6457,34 @@ function listTracks() {
   } catch (e) {}
   return out;
 }
+/* v21: em tela cheia de verdade (requestFullscreen no player), o navegador
+   só mostra o que está DENTRO do elemento em fullscreen. O menu de trilhas
+   mora no body — ele abria "atrás" do player e o usuário só via ao sair da
+   tela cheia (bug reportado). Ao abrir, o menu é movido para dentro do
+   elemento em fullscreen; ao fechar, volta para o lugar original. */
+function showTrackMenu() {
+  var menu = $('trackMenu'); if (!menu) return;
+  try {
+    var fe = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fe && fe !== menu && !fe.contains(menu)) {
+      if (!menu._homeParent) menu._homeParent = menu.parentNode;
+      fe.appendChild(menu);
+    }
+  } catch (e) {}
+  menu.classList.remove('hide');
+}
+function closeTrackMenu() {
+  var menu = $('trackMenu'); if (!menu) return;
+  menu.classList.add('hide');
+  try { if (menu._homeParent && menu.parentNode !== menu._homeParent) menu._homeParent.appendChild(menu); } catch (e) {}
+}
 function openTrackMenu() {
   var menu = $('trackMenu'); if (!menu) return;
   if (st._npActive) {
     $('trackList').innerHTML = '<div class="empty">O player nativo está tocando. Para trocar legenda ou áudio, use o player HTML5:</div><button type="button" class="btn red" id="bTrackToHtml5">▶ Usar HTML5 para este vídeo</button>';
     var b = $('bTrackToHtml5');
-    if (b) b.onclick = function() { var it = st._npItem; menu.classList.add('hide'); try { npClose(true); } catch (e) {} if (it) { it._npSkipped = 1; play(it, st.cl, st.fs, null, true); setTimeout(openTrackMenu, 1200); } };
-    menu.classList.remove('hide');
+    if (b) b.onclick = function() { var it = st._npItem; closeTrackMenu(); try { npClose(true); } catch (e) {} if (it) { it._npSkipped = 1; play(it, st.cl, st.fs, null, true); setTimeout(openTrackMenu, 1200); } };
+    showTrackMenu();
     return;
   }
   var tr = listTracks();
@@ -6310,7 +6510,7 @@ function openTrackMenu() {
   }
   var bl = $('bSubLoad'); if (bl) bl.onclick = function() { var u = $('subUrlInput').value; if (u) loadSubUrl(u); };
   var rg = $('audDelayRange'); if (rg) rg.oninput = function() { $('audDelayVal').textContent = rg.value + 'ms'; applyAudDelay(+rg.value); };
-  menu.classList.remove('hide');
+  showTrackMenu();
 }
 function applyAudioTrack(idx) {
   try {
@@ -6739,22 +6939,34 @@ function tsToLive() {
 
 /* ---------- 15. Picture-in-Picture ---------- */
 /* v20: PiP no player nativo também (plugin createPIPMode) — antes o botão
-   recusava quando o nativo estava ativo. */
-function npPip() {
+   recusava quando o nativo estava ativo.
+   v21: o plugin responde {success, message} no callback de SUCESSO do
+   cordova.exec — o npPip antigo chamava com callbacks vazios e engolia o
+   resultado: quando o aparelho recusava, o botão parecia MORTO. Agora o
+   usuário sempre vê o que aconteceu (quiet=true só no auto-PiP). */
+function npPip(quiet) {
   try {
-    if (!window.ExoPlayer || !window.ExoPlayer.createPIPMode) return false;
-    window.ExoPlayer.createPIPMode(function() {}, function() {});
+    if (!window.ExoPlayer || !window.ExoPlayer.createPIPMode) {
+      if (!quiet) toast('A janelinha (PiP) não está disponível no player nativo neste aparelho.');
+      return false;
+    }
+    window.ExoPlayer.createPIPMode(function(res) {
+      var okP = false, msg = '';
+      try { var r = (typeof res === 'string') ? JSON.parse(res) : res; okP = !!(r && (r.success === true || r.success === 'true')); msg = (r && r.message) || ''; } catch (e) {}
+      if (!okP && !quiet) toast('A janelinha não abriu' + (msg ? ': ' + msg : ' neste aparelho.'));
+    }, function(err) { if (!quiet) toast('A janelinha não abriu neste aparelho.'); });
     return true;
-  } catch (e) { return false; }
+  } catch (e) { if (!quiet) toast('A janelinha não abriu neste aparelho.'); return false; }
 }
 function togglePip() {
   try {
-    if (st._npActive) { return npPip(); }
+    if (st._npActive) { return npPip(false); }
     var v = activeVid(); if (!v) return false;
     if (document.pictureInPictureElement) { document.exitPictureInPicture(); return true; }
-    if (!document.pictureInPictureEnabled || !v.requestPictureInPicture) { toast('Este aparelho não permite a janelinha flutuante.'); return false; }
+    if (!v.requestPictureInPicture) { toast('Este aparelho não oferece a janelinha (PiP) no player HTML5.'); return false; }
+    if (!document.pictureInPictureEnabled) { toast('A janelinha (PiP) está desativada neste aparelho/navegador.'); return false; }
     var p = v.requestPictureInPicture();
-    if (p && p.catch) p.catch(function() { toast('Não foi possível abrir a janelinha.'); });
+    if (p && p.catch) p.catch(function(err) { toast('Não foi possível abrir a janelinha' + (err && err.name ? ' (' + err.name + ')' : '') + '.'); });
     return true;
   } catch (e) { toast('Não foi possível abrir a janelinha.'); return false; }
 }
@@ -6762,7 +6974,7 @@ function togglePip() {
    se já estiver nele, e sem abrir se o vídeo estiver pausado/parado). */
 function autoPip() {
   try {
-    if (st._npActive) { npPip(); return; }
+    if (st._npActive) { npPip(true); return; }
     var v = activeVid();
     if (!v || v.paused || v.ended) return;
     if (document.pictureInPictureElement) return;
@@ -7480,7 +7692,7 @@ on('fTsLive', 'click', tsToLive);
 on('fAud', 'click', openTrackMenu);
 on('vAud', 'click', openTrackMenu);
 on('npSpd', 'click', npCycleSpeed);
-on('bTrackClose', 'click', function() { var m = $('trackMenu'); if (m) m.classList.add('hide'); });
+on('bTrackClose', 'click', function() { closeTrackMenu(); });
 on('dDl', 'click', function() { if (st.cur) downloadItem(st.cur); });
 on('dTrailer', 'click', function() { /* definido em loadMovieExtras */ });
 on('bEpgBack', 'click', closeExtra);
@@ -7503,6 +7715,58 @@ on('bBackupCopy', 'click', backupCopy);
 on('bBackupFile', 'change', function(e) { var f = e.target.files && e.target.files[0]; if (f) backupImportFile(f); });
 on('bBackupImportTxt', 'click', function() { var ta = $('backupText'); if (!ta || !ta.value.trim()) { toast('Cole o texto do backup primeiro.'); return; } var r = backupImportText(ta.value); var s = $('backupStatus'); if (r.ok) { if (s) s.textContent = 'Backup restaurado (' + r.n + ' itens).'; toast('Backup restaurado.'); } else { if (s) s.textContent = r.err; toast(r.err); } });
 on('bSpeedTest', 'click', runSpeedTest);
+/* v21: diagnóstico do player nativo (ExoPlayer) em Configurações > Testes.
+   O usuário toca e vê NA TELA o resultado: plugin não encontrado (quando
+   window.ExoPlayer não existe), abriu e tocou, ou o erro exato do plugin.
+   Usa um HLS público de teste (Mux) e a mesma chamada do npPlay
+   (inlineView + controlIcons {}), com a barra do app (npBar) para fechar. */
+var _npTestTimer = null;
+function npTestMsg(msg) { var el = $('npTestResult'); if (el) el.textContent = msg; }
+function testNativePlayer() {
+  if (!npAvailable()) {
+    npTestMsg('❌ Plugin do player nativo NÃO encontrado neste aparelho (window.ExoPlayer não existe). O plugin do ExoPlayer não foi carregado neste build.');
+    try { logAppError('native_test', 'plugin', 'window.ExoPlayer nao encontrado no teste manual'); } catch (e) {}
+    return;
+  }
+  try { stop(); } catch (e) {}
+  npTestMsg('⏳ Abrindo o player nativo com um vídeo de teste...');
+  var fake = { type: 'live', name: 'Teste do player nativo', category: 'Diagnóstico', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' };
+  st._npActive = true; st._npItem = fake; st._npPosMs = 0; st._npDurMs = 0;
+  npShowUI(fake);
+  var done = false;
+  function finish(msg) { if (done) return; done = true; if (_npTestTimer) { clearTimeout(_npTestTimer); _npTestTimer = null; } npTestMsg(msg); }
+  if (_npTestTimer) clearTimeout(_npTestTimer);
+  _npTestTimer = setTimeout(function() { if (st._npActive) finish('⚠️ O player nativo abriu, mas não respondeu em 15s. Feche o teste no ✕ Fechar e tente de novo.'); }, 15000);
+  try {
+    window.ExoPlayer.show({
+      url: fake.url,
+      userAgent: 'WillPlayerTV',
+      aspectRatio: 'FILL_SCREEN',
+      autoPlay: true,
+      seekTo: 0,
+      inlineView: true,
+      controller: { streamTitle: 'Teste do player nativo', streamDescription: 'Will Player TV', controlIcons: {} }
+    }, function(ev) {
+      try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
+      if (!ev) return;
+      if (ev.eventType === 'TIMEUPDATE_EVENT') finish('✅ O player nativo está TOCANDO o vídeo de teste. O ExoPlayer funciona neste aparelho. Feche no ✕ Fechar.');
+      else if (ev.eventType === 'STATE_CHANGED_EVENT' && ev.playbackState === 'STATE_READY') finish('✅ O player nativo ABRIU e está pronto (STATE_READY). O ExoPlayer funciona neste aparelho. Feche no ✕ Fechar.');
+      else if (ev.eventType === 'PLAYER_ERROR_EVENT') {
+        try { logAppError('native_test', 'show', String((ev.errorType || '') + ' ' + (ev.errorMessage || '')).slice(0, 200)); } catch (e) {}
+        npClose(false);
+        finish('❌ O player nativo abriu, mas deu erro ao tocar o vídeo de teste: ' + (ev.errorType || '') + ' ' + (ev.errorMessage || '') + '. O HTML5 continua como player principal.');
+      }
+    }, function(err) {
+      try { logAppError('native_test', 'show-callback', String(err || '').slice(0, 200)); } catch (e) {}
+      npClose(false);
+      finish('❌ O player nativo retornou erro ao abrir: ' + String(err || 'erro desconhecido') + '. O plugin respondeu, mas o show() falhou.');
+    });
+  } catch (e) {
+    npClose(false);
+    finish('❌ Erro ao chamar o player nativo: ' + (e && e.message ? e.message : e));
+  }
+}
+on('bNpTest', 'click', testNativePlayer);
 on('bSyncNow', 'click', function() { syncPush(); var s = $('syncStatus'); if (s) s.textContent = 'Sincronização enviada. (Precisa da regra /sync liberada no Firebase.)'; toast('Sincronizando...'); });
 on('bSyncToggle', 'click', function() { var on2 = !syncOn(); try { Mem.s('wp_sync', on2 ? '1' : '0'); } catch (e) {} updSyncBtn(); toast(on2 ? 'Sincronização ativada.' : 'Sincronização desativada.'); });
 on('bAutoNext', 'click', function() { var on2 = !autoNextOn(); try { Mem.s('wp_autonext', on2 ? '1' : '0'); } catch (e) {} updAutoNextBtn(); toast(on2 ? 'Próximo episódio automático ativado.' : 'Próximo episódio automático desativado.'); });
