@@ -10,7 +10,7 @@
 
     <content src="index.html" />
     <icon src="icon.png" />
-    <plugin name="cordova-plugin-media3" spec="1.1.35" />
+    <plugin name="cordova-plugin-media3" spec="./plugins-local/cordova-plugin-media3" />
     <plugin name="cordova-plugin-chromecast" spec="https://github.com/Videodock/cordova-plugin-chromecast.git#a096638acdc77044b8214cf180c1f091dd48ddb9" />
     <plugin name="cordova-plugin-file" spec="^8.1.0" />
     <plugin name="mediarouter-pin" spec="./plugins-local/mediarouter-pin" />
@@ -34,6 +34,11 @@
     <platform name="android">
         <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
             <application android:usesCleartextTraffic="true" />
+        </edit-config>
+        <!-- v20: janelinha flutuante (PiP) ao sair do app — sem isto o Android
+             não deixa a atividade entrar em Picture-in-Picture -->
+        <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application/activity">
+            <activity android:supportsPictureInPicture="true" />
         </edit-config>
     </platform>
 </widget>
