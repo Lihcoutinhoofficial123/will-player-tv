@@ -1,0 +1,1 @@
+{"cordova":{"id":"mediarouter-pin","platforms":["android"]},"description":"Trava o androidx.mediarouter em 1.8.0 (compativel com compileSdk 36 / AGP 8.10.1). O Cast SDK 23.0.0 puxa o mediarouter 1.9.0-beta01, que exige compileSdk 37+ e AGP 9.1.0+.","license":"Apache-2.0","name":"mediarouter-pin","version":"1.0.0"}
