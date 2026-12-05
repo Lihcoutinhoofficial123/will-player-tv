@@ -1,0 +1,32 @@
+{
+  "name": "cordova-plugin-media3",
+  "version": "1.1.035",
+  "description": "Media player for Cordova using Google's media3 ExoPlayer framework",
+  "cordova": {
+    "id": "cordova-plugin-media3",
+    "platforms": [
+      "android"
+    ]
+  },
+  "keywords": [
+    "ecosystem:cordova",
+    "cordova-android",
+    "phonegap",
+    "cordova",
+    "ionic",
+    "android",
+    "exoplayer",
+    "media3",
+    "exo",
+    "video",
+    "player"
+  ],
+  "engines": [
+    {
+      "name": "cordova",
+      "version": ">=4.0.0"
+    }
+  ],
+  "author": "Mohamed Anouar Achoukhy (Naja7host)",
+  "license": "MIT"
+}
