@@ -12,6 +12,16 @@
   ],
   "author": "Apache Cordova Team",
   "license": "Apache-2.0",
+  "dependencies": {
+    "cordova-plugin-media3": "^2.0.1",
+    "cordova-plugin-chromecast": "git+https://github.com/Videodock/cordova-plugin-chromecast.git#a096638acdc77044b8214cf180c1f091dd48ddb9"
+  },
+  "cordova": {
+    "plugins": {
+      "cordova-plugin-media3": {},
+      "cordova-plugin-chromecast": {}
+    }
+  },
   "devDependencies": {
     "cordova-android": "^15.1.0"
   }

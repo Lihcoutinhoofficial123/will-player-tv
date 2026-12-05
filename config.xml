@@ -10,11 +10,14 @@
 
     <content src="index.html" />
     <icon src="icon.png" />
+    <plugin name="cordova-plugin-media3" spec="2.0.1" />
+    <plugin name="cordova-plugin-chromecast" spec="https://github.com/Videodock/cordova-plugin-chromecast.git#a096638acdc77044b8214cf180c1f091dd48ddb9" />
 
     <!-- Libera acesso a qualquer servidor de lista M3U / Xtream -->
     <access origin="*" />
     <allow-intent href="http://*/*" />
     <allow-intent href="https://*/*" />
+    <allow-intent href="intent:*" />
     <allow-navigation href="*" />
 
     <!-- Permite reprodução de vídeos HTTP (sem S) no Android moderno -->
