@@ -1711,7 +1711,7 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
       </div>
     </div>
     <div id="castView" class="det-wrap hide">
-      <div><button type="button" class="btn" id="bCastBack">← Voltar</button></div>
+      <div><button type="button" class="btn" id="bCastViewBack">← Voltar</button></div>
       <div class="panel">
         <div class="det-top">
           <div class="cast-ball" id="castAvatar" style="width:72px;height:72px;font-size:1.8rem">A</div>
@@ -5113,7 +5113,7 @@ function openCast(name) {
   $('castView').classList.remove('hide');
   pushTask('cast');
 }
-on('bCastBack', 'click', function() { handleBackAction(false); });
+on('bCastViewBack', 'click', function() { handleBackAction(false); });
 /* ===== v17.1 Filmes relacionados =====
    Títulos da PRÓPRIA lista do usuário, parecidos com o escolhido (o cliente
    escolhe outro parecido). Pontos: mesma categoria +4, mesmo gênero +3, mesmo
