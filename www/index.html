@@ -465,6 +465,11 @@ header {
 .login-switch { background: none; border: none; color: #a1a1aa; font-size: .85rem; text-decoration: underline; cursor: pointer; padding: 6px; }
 .login-field input { font-size: 1rem; padding: 12px 14px; }
 .login-field label { font-size: .75rem; }
+/* v20: formulário de login mais bonito — título + campos com mais respiro */
+.login-form-title { font-size: 1.05rem; font-weight: 900; text-align: center; padding: 2px 0 4px; }
+#f-xt { gap: 14px; padding: 18px 14px; }
+#f-xt .slot-3d { padding: 12px 12px; gap: 7px; }
+#f-xt .login-enter { margin-top: 2px; }
 .login-recent { display: flex; flex-wrap: wrap; gap: 6px; }
 .login-chip { background: #14141d; border: 1px solid #2e2e3e; color: #e4e4e7; border-radius: 999px; padding: 6px 12px; font-size: .78rem; cursor: pointer; }
 .login-links { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -786,6 +791,9 @@ video {
   border-color: var(--rd);
   color: #fff;
 }
+/* v20: atalhos da guia ao vivo num grupo separado, sem se misturar às categorias */
+.live-quick-lbl { font-size: 10px; font-weight: 900; letter-spacing: .8px; text-transform: uppercase; color: #a1a1aa; padding: 8px 2px 4px; }
+.live-quick-btn { background: #101018; border-style: dashed; }
 
 .sub-box {
   display: flex;
@@ -979,12 +987,19 @@ video {
 .nf-hero-btns { display: flex; gap: 8px; margin-top: 12px; }
 .nf-hero-btns .btn { padding: 9px 16px; }
 .nf-row-title { font-weight: 900; font-size: 15px; margin: 16px 0 8px; text-align: left; }
+/* v20: ações do Ao Vivo no TOPO da home (Guia EPG, Multi-tela, Gravações,
+   Downloads) — fileira compacta logo abaixo da navegação */
+.home-top-actions { display: flex; gap: 8px; margin: 10px 0 2px; overflow-x: auto; }
+.home-top-actions .top-act { flex: 1 0 auto; white-space: nowrap; font-size: .8rem; padding: 8px 10px; }
 .nf-row { display: flex; gap: 0; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
 .nf-card { min-width: 104px; width: 104px; border: none; background: transparent; padding: 0; margin-right: 10px; cursor: pointer; text-align: left; }
 .nf-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 6px; background: #111; display: block; }
 .nf-card .nf-ttl { font-size: 12px; font-weight: 800; margin-top: 5px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #fff; }
 .nf-card-live { min-width: 150px; width: 150px; }
 .nf-card-live img { aspect-ratio: 16/9; }
+/* v20 Top 10 da semana: número grande do ranking sobre a capa */
+.nf-card.top10 { position: relative; }
+.nf-card.top10 .top10-rank { position: absolute; left: 2px; bottom: 28px; font-size: 44px; font-weight: 900; line-height: 1; color: #fff; text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 2px 0 #000, 0 4px 10px rgba(0,0,0,.8); pointer-events: none; }
 /* v16 Futebol: cartao de jogo na fileira "Jogos de hoje" da home */
 .nf-card-fut { min-width: 176px; width: 176px; background: #181822; border: 1px solid #2e2e3d; border-radius: 10px; padding: 10px; }
 .nf-card-fut .nf-fut-league { font-size: 10px; font-weight: 900; color: #a1a1aa; text-transform: uppercase; letter-spacing: .4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1103,6 +1118,10 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
 .mv-grid{display:grid;gap:6px}
 .mv-grid.mv-2{grid-template-columns:1fr 1fr}
 .mv-grid.mv-3,.mv-grid.mv-4{grid-template-columns:1fr 1fr}
+/* v20: multi-tela é só 2 telas — lado a lado na paisagem/TV, uma embaixo da
+   outra no celular em pé (cada uma 16:9 em largura cheia) */
+@media (orientation:portrait){.mv-grid.mv-2{grid-template-columns:1fr}}
+body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
 .mv-cell{position:relative;aspect-ratio:16/9;background:#000;border:2px solid #2a2a3a;border-radius:8px;overflow:hidden}
 .mv-cell.mv-focus{border-color:#e50914}
 .mv-label{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.7);color:#fff;font-size:.7rem;padding:2px 6px;border-radius:6px}
@@ -1133,9 +1152,28 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
     <div class="set-box">
       <div class="set-head">
         <span class="set-title" data-i18n="settings">⚙️ Configurações</span>
+        <button type="button" class="btn hide" id="bSetBack">← Voltar</button>
         <button type="button" class="btn" id="bSetClose">✕ <span data-i18n="close">Fechar</span></button>
       </div>
-      <div class="set-sec">
+      <div id="setMenu">
+        <div class="set-sec-t" style="margin-bottom:8px">Escolha uma área para configurar</div>
+        <div class="set-opts set-col">
+          <button type="button" class="btn set-opt" data-sec="setSecLang">🌐 Idioma</button>
+          <button type="button" class="btn set-opt" data-sec="setSecTheme">🎨 Tema</button>
+          <button type="button" class="btn set-opt" data-sec="setSecPlay">📺 Player</button>
+          <button type="button" class="btn set-opt" data-sec="setSecPin">🔒 Controle parental</button>
+          <button type="button" class="btn set-opt" data-sec="setSecClear">🧹 Limpar dados</button>
+          <button type="button" class="btn set-opt" data-sec="setSecSpeed">🧪 Testes</button>
+          <button type="button" class="btn set-opt" data-sec="setSecBackup">💾 Backup e restauração</button>
+          <button type="button" class="btn set-opt" data-sec="setSecSync">🔄 Sincronizar entre aparelhos</button>
+          <button type="button" class="btn set-opt" data-sec="setSecMulti">📺 Duas listas ao mesmo tempo</button>
+          <button type="button" class="btn set-opt" data-sec="setSecCast">📡 Transmitir para a TV</button>
+          <button type="button" class="btn set-opt" id="bSetManage">⚙️ Gerenciar canais</button>
+          <button type="button" class="btn set-opt" id="bSetStalker">🛰 Portal Stalker (MAC)</button>
+          <button type="button" class="btn set-opt" data-sec="setSecDevice">ℹ️ Sobre / ID do aparelho</button>
+        </div>
+      </div>
+      <div class="set-sec" id="setSecLang">
         <div class="set-sec-t" data-i18n="language">Idioma</div>
         <div class="set-opts" id="setLangOpts">
           <button type="button" class="btn set-opt" data-lang="pt">Português</button>
@@ -1143,7 +1181,7 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
           <button type="button" class="btn set-opt" data-lang="es">Español</button>
         </div>
       </div>
-      <div class="set-sec">
+      <div class="set-sec" id="setSecTheme">
         <div class="set-sec-t" data-i18n="theme">Tema</div>
         <div class="set-opts" id="setThemeOpts">
           <button type="button" class="btn set-opt" data-theme="will"><span class="dot" style="background:#e50914"></span>Will</button>
@@ -1153,7 +1191,7 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
           <button type="button" class="btn set-opt" data-theme="verde"><span class="dot" style="background:#10b981"></span>Verde</button>
         </div>
       </div>
-      <div class="set-sec">
+      <div class="set-sec" id="setSecPin">
         <div class="set-sec-t" data-i18n="parental">Controle parental</div>
         <div class="set-note" id="setPinStatus"></div>
         <div class="set-opts">
@@ -1168,27 +1206,32 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
         </div>
         <div class="set-note" data-i18n="pinNote">O PIN bloqueia canais e categorias adultos neste aparelho. É um bloqueio local simples, não é segurança de servidor.</div>
       </div>
-      <div class="set-sec">
+      <div class="set-sec" id="setSecClear">
         <div class="set-sec-t" data-i18n="clearData">Limpar dados</div>
+        <!-- v20: UM botão só — clica, abre o menu e aí escolhe o que limpar -->
         <div class="set-opts set-col">
+          <button type="button" class="btn set-opt" id="bClearMenu">🧹 Limpar dados</button>
+        </div>
+        <div class="set-opts set-col hide" id="clearMenu">
           <button type="button" class="btn set-opt" id="bClearHist" data-i18n="clearHist">Limpar histórico de navegação</button>
           <button type="button" class="btn set-opt" id="bClearResume" data-i18n="clearResume">Limpar assistidos / Continuar assistindo</button>
           <button type="button" class="btn set-opt" id="bClearCache" data-i18n="clearCache">Limpar cache</button>
         </div>
         <div class="set-note" id="setClearStatus"></div>
       </div>
-      <div class="set-sec">
+      <div class="set-sec" id="setSecDevice">
         <div class="set-sec-t" data-i18n="deviceId">Endereço MAC / ID do dispositivo</div>
         <div class="set-note"><b id="setDeviceId">—</b></div>
         <div class="set-note" data-i18n="deviceIdNote">O Android não permite que o aplicativo leia o MAC real do Wi-Fi. Este é um ID estável criado na instalação, usado para ativação e suporte.</div>
+        <div class="set-note"><strong>Na TV é só digitar uma vez.</strong> O login fica salvo no aparelho e depois é só tocar em Entrar. Digite só o endereço do servidor, sem https:// e sem porta — por exemplo: <b>struos.online</b>. O usuário e a senha são os da sua conta.</div>
       </div>
-      <div class="set-sec">
+      <div class="set-sec" id="setSecCast">
         <div class="set-sec-t" data-i18n="castTitle2">Transmitir para a TV</div>
         <div class="set-note" id="setCastStatus"></div>
-        <div class="set-opts">
-          <button type="button" class="btn set-opt" id="bMirror">📺 Espelhar tela (Miracast)</button>
-        </div>
-        <div class="set-note" data-i18n="castNote">Transmitir (Chromecast) manda só o vídeo para a TV; o celular vira o controle. Espelhar tela abre as configurações do sistema para escolher a TV e espelha a tela inteira. Só funciona com TV que tenha Chromecast ou Miracast; TV muito antiga, sem nada disso, não recebe.</div>
+        <!-- v20: o botão "Espelhar tela (Miracast)" saiu — só abria a tela de
+             configurações do sistema e não funcionava de forma confiável. O
+             Chromecast continua (botões 📺 Transmitir nos players). -->
+        <div class="set-note" data-i18n="castNote">Transmitir (Chromecast) manda só o vídeo para a TV; o celular vira o controle. Só funciona com TV que tenha Chromecast; TV muito antiga, sem nada disso, não recebe.</div>
       </div>
     </div>
   </div>
@@ -1197,7 +1240,7 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
     <div id="trackMenu" class="mdl-bg hide"><div class="mdl-box"><div class="ptitle">🎧 Áudio e legendas</div><div id="trackList"></div><div class="row" style="margin-top:10px"><button type="button" class="btn" id="bTrackClose">Fechar</button></div></div></div>
     <div id="remindBar" class="remind-bar hide"><span id="remindTxt"></span><button type="button" class="btn red" id="remindOpen">▶ Abrir</button><button type="button" class="btn" id="remindClose">✕</button></div>
 
-      <div class="set-sec">
+      <div class="set-sec" id="setSecBackup">
         <div class="set-sec-t">💾 Backup e restauração</div>
         <div class="set-note">Salva favoritos, contas, histórico, configurações e lembretes num arquivo. Restaure em outro aparelho e não perca nada.</div>
         <div class="set-opts">
@@ -1210,12 +1253,12 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
         <textarea id="backupText" class="hide" rows="3" style="width:100%" placeholder="O backup aparece aqui..."></textarea>
         <div class="set-note" id="backupStatus"></div>
       </div>
-      <div class="set-sec">
+      <div class="set-sec" id="setSecSpeed">
         <div class="set-sec-t">🌐 Teste de velocidade</div>
         <div class="set-opts"><button type="button" class="btn set-opt" id="bSpeedTest">▶ Testar internet agora</button></div>
         <div class="set-note" id="speedResult"></div>
       </div>
-      <div class="set-sec">
+      <div class="set-sec" id="setSecSync">
         <div class="set-sec-t">🔄 Sincronizar entre aparelhos</div>
         <div class="set-note">Favoritos e Continuar assistindo iguais no celular e na TV (pela conta logada). Precisa liberar a regra /sync no Firebase.</div>
         <div class="set-opts">
@@ -1224,13 +1267,15 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
         </div>
         <div class="set-note" id="syncStatus"></div>
       </div>
-      <div class="set-sec">
+      <div class="set-sec" id="setSecPlay">
         <div class="set-sec-t">▶ Reprodução</div>
         <div class="set-opts">
           <button type="button" class="btn set-opt" id="bAutoNext">Próximo episódio automático: ON</button>
+          <button type="button" class="btn set-opt" id="bNpFirst">Player nativo primeiro (ExoPlayer): OFF</button>
         </div>
+        <div class="set-note">Player nativo primeiro: o ExoPlayer tenta tocar antes do HTML5. Desligado (recomendado), o HTML5 tenta primeiro e o ExoPlayer só entra se ele falhar. Se o aplicativo fechar ao assistir, deixe desligado.</div>
       </div>
-      <div class="set-sec">
+      <div class="set-sec" id="setSecMulti">
         <div class="set-sec-t">📺 Duas listas ao mesmo tempo</div>
         <div class="set-note">Mistura os canais, filmes e séries de uma 2ª conta salva com a lista atual.</div>
         <div class="set-opts">
@@ -1335,6 +1380,8 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
 
       <div id="loginForm">
         <div class="box-3d active" id="f-xt">
+          <!-- v20: formulário mais bonito — título + campos empilhados com respiro -->
+          <div class="login-form-title">Entrar com sua lista</div>
           <div class="slot-3d login-field">
             <label for="iU">Usuário</label>
             <input type="text" id="iU" placeholder="Digite o usuário" autocomplete="username">
@@ -1376,11 +1423,6 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
         <div class="login-links" id="loginLinks">
           <button type="button" class="login-link" id="bUseM3u">Usar lista M3U</button>
           <button type="button" class="login-link" id="bBackSaved" style="display:none">← Conta salva</button>
-          <button type="button" class="login-link" id="bTvHelp">Entrar na TV pelo celular</button>
-        </div>
-        <div id="tvHelp" class="login-help hide">
-          <strong>Na TV é só digitar uma vez.</strong>
-          <span>O login fica salvo no aparelho e depois é só tocar em Entrar. Digite só o endereço do servidor, sem https:// e sem porta — por exemplo: <b>struos.online</b>. O usuário e a senha são os da sua conta.</span>
         </div>
       </div>
 
@@ -1422,7 +1464,11 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
       </div>
 
 
-    <div class="login-links" style="margin-top:8px"><button type="button" class="login-opt" id="bStalker">🛰 Portal Stalker (MAC)</button></div>
+    <!-- v20: Portal Stalker OCULTO da tela de login (o usuário pediu para
+         tirar daqui) — continua funcionando, agora em Configurações
+         (engrenagem > Portal Stalker). O painel #stalkerPanel continua aqui
+         e é aberto pela engrenagem. -->
+    <div class="login-links hide" style="margin-top:8px"><button type="button" class="login-opt" id="bStalker">🛰 Portal Stalker (MAC)</button></div>
     <div id="stalkerPanel" class="panel hide" style="margin-top:8px">
       <div class="ptitle">Portal Stalker</div>
       <div class="psyn">Para provedores Stalker/Ministra. Use a URL do portal e o MAC do aparelho.</div>
@@ -1453,10 +1499,19 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
       <button type="button" class="btn" id="nfNavFutebol" data-i18n="navFutebol">⚽ Futebol</button>
       <button type="button" class="btn" id="nfNavFavs" data-i18n="navFavs">⭐ Favoritos</button>
     </div>
+    <!-- v20: os itens do Ao Vivo ficam AQUI EM CIMA (o usuário apontou o topo
+         da home no vídeo) — Guia EPG, Multi-tela, Gravações e Downloads
+         saíram da grade lá de baixo e vieram para o topo, funcionando. -->
+    <div class="home-top-actions" id="homeTopActions">
+      <button type="button" class="btn top-act" id="bTopEpg">📅 Guia EPG</button>
+      <button type="button" class="btn top-act" id="bTopMulti">🖥 Multi-tela</button>
+      <button type="button" class="btn top-act" id="bTopRec">⏺ Gravações</button>
+      <button type="button" class="btn top-act" id="bTopDl">⬇ Downloads</button>
+    </div>
     <div class="nf-hero" id="nfHero">
       <img class="nf-hero-img" id="nfHeroImg" alt="">
       <div class="nf-hero-body">
-        <span class="nf-hero-tag">Nº 1 EM ALTA HOJE</span>
+        <span class="nf-hero-tag" id="nfHeroTag">Nº 1 EM ALTA HOJE</span>
         <div class="nf-hero-title" id="nfHeroTitle">Will Player TV</div>
         <div class="nf-hero-plot" id="nfHeroPlot">Filmes, séries e canais ao vivo em um só lugar.</div>
         <div class="nf-hero-btns">
@@ -1465,6 +1520,9 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
         </div>
       </div>
     </div>
+    <!-- v20 Top 10 da semana (TMDB): a primeira imagem da home é o Nº 1 -->
+    <div class="nf-row-title" id="nfRowTop10Title" style="display:none">🏆 Top 10 da semana</div>
+    <div class="nf-row" id="nfRowTop10" style="display:none"></div>
     <div class="nf-row-title" id="nfRowResumeTitle" style="display:none" data-i18n="continueWatching">▶ Continuar assistindo</div>
     <div class="nf-row" id="nfRowResume" style="display:none"></div>
     <div class="nf-row-title" id="nfRowFutTitle" style="display:none" data-i18n="todayGames">⚽ Jogos de hoje</div>
@@ -1502,25 +1560,9 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
       <div class="tile-sub" id="hFutC">Jogos do dia</div>
     </button>
 
-    <button type="button" class="card-3d" id="tEpg">
-      <div class="tile-ttl">📅 Guia EPG</div>
-      <div class="tile-sub">Programação de 7 dias</div>
-    </button>
     <button type="button" class="card-3d" id="tRadio">
       <div class="tile-ttl">📻 Rádio</div>
       <div class="tile-sub" id="hRadioC">Rádios</div>
-    </button>
-    <button type="button" class="card-3d" id="tRec">
-      <div class="tile-ttl">⏺ Gravações</div>
-      <div class="tile-sub">DVR • gravar TV</div>
-    </button>
-    <button type="button" class="card-3d" id="tDl">
-      <div class="tile-ttl">⬇ Downloads</div>
-      <div class="tile-sub">Ver offline</div>
-    </button>
-    <button type="button" class="card-3d" id="tMv">
-      <div class="tile-ttl">🖥 Multi-tela</div>
-      <div class="tile-sub">2 a 4 canais juntos</div>
     </button>
   </div>
 
@@ -1574,6 +1616,8 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
                 <button type="button" class="btn" id="fTsLive">▶ Ao vivo</button>
                 <button type="button" class="btn" id="fPip">🗔 Janelinha</button>
                 <button type="button" class="btn" id="fRec">⏺ Gravar</button>
+                <!-- v20: multi-tela a partir do canal que já está tocando -->
+                <button type="button" class="btn" id="fMulti">🖥 2 telas</button>
                 <button type="button" class="btn" id="fTracks">🎧 Áudio/Legenda</button>
               </div>
             </div>
@@ -1701,7 +1745,9 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
 
       <div id="relBox" class="panel hide">
         <div class="ptitle" id="relTitle">Filmes relacionados</div>
-        <div class="poster-grid" id="relGrid"></div>
+        <!-- v20: fileira horizontal rolando pro lado, igual à tela inicial
+             (antes era poster-grid, 3 colunas de capas grandes). -->
+        <div class="nf-row" id="relGrid"></div>
       </div>
 
       <div id="serBox" class="panel hide">
@@ -2106,20 +2152,51 @@ function getDeviceId() {
 }
 /* ----- Abrir/fechar Configurações (painel por cima da tela atual; o Voltar
    fecha o painel e volta para onde estava) ----- */
+/* v20: Configurações em MENU — ao abrir a engrenagem aparece só a lista de
+   áreas (Idioma, Tema, Player, PIN, Limpar dados, Testes, Backup, Sincronizar,
+   Duas listas, Transmitir, Gerenciar canais, Sobre). Clicar num botão abre SÓ
+   aquela área; as outras ficam fechadas. Antes tudo ficava exposto de uma vez. */
 var _settingsOpen = false;
+var _setSecOpen = null; /* id da área aberta no momento (null = no menu) */
+var SET_SECS = ['setSecLang', 'setSecTheme', 'setSecPlay', 'setSecPin', 'setSecClear', 'setSecSpeed', 'setSecBackup', 'setSecSync', 'setSecMulti', 'setSecCast', 'setSecDevice'];
+function showSetMenu() {
+  _setSecOpen = null;
+  var m = $('setMenu'); if (m) m.classList.remove('hide');
+  for (var i = 0; i < SET_SECS.length; i++) { var s = $(SET_SECS[i]); if (s) s.classList.add('hide'); }
+  var b = $('bSetBack'); if (b) b.classList.add('hide');
+}
+function openSetSec(id) {
+  _setSecOpen = id;
+  var m = $('setMenu'); if (m) m.classList.add('hide');
+  for (var i = 0; i < SET_SECS.length; i++) { var s = $(SET_SECS[i]); if (s) s.classList.add('hide'); }
+  var s2 = $(id); if (s2) s2.classList.remove('hide');
+  var b = $('bSetBack'); if (b) b.classList.remove('hide');
+  if (id === 'setSecPlay') updNpFirstBtn();
+}
 function openSettings() {
   var v = $('settingsView'); if (!v) return;
   _settingsOpen = true;
-  applyLang(); applyTheme(getTheme()); updPinStatus();
+  applyLang(); applyTheme(getTheme()); updPinStatus(); updNpFirstBtn();
   var d = $('setDeviceId'); if (d) d.textContent = getDeviceId();
   var cs = $('setCastStatus'); if (cs) cs.textContent = castAvailable() ? t('castReady') : t('castNoPlugin');
   var cs = $('setClearStatus'); if (cs) cs.textContent = '';
   v.classList.remove('hide');
+  showSetMenu();
   var b = $('bSetClose'); try { if (b) b.focus(); } catch (e) {}
 }
-function closeSettings() { _settingsOpen = false; var v = $('settingsView'); if (v) v.classList.add('hide'); }
+function closeSettings() { _settingsOpen = false; _setSecOpen = null; var v = $('settingsView'); if (v) v.classList.add('hide'); }
 on('bSettings', 'click', function() { openSettings(); });
 on('bSetClose', 'click', function() { closeSettings(); });
+on('bSetBack', 'click', function() { showSetMenu(); });
+/* botões do menu de Configurações: cada um abre só a sua área */
+try {
+  var _menuBtns = document.querySelectorAll('#setMenu [data-sec]');
+  for (var _mi = 0; _mi < _menuBtns.length; _mi++) {
+    (function(btn) { btn.addEventListener('click', function() { openSetSec(btn.getAttribute('data-sec')); }); })(_menuBtns[_mi]);
+  }
+} catch (e) {}
+on('bSetManage', 'click', function() { closeSettings(); openManage(); });
+on('bSetStalker', 'click', function() { closeSettings(); setScreen('cfg'); showLoginView('form'); var p = $('stalkerPanel'); if (p) p.classList.remove('hide'); var m = $('sMac'); if (m && !m.value) m.value = stalkerMacDefault(); });
 on('bNpClose', 'click', function() { try { npClose(true); } catch (e) {} });
 on('pinOk', 'click', function() { var v = $('pinInput') ? $('pinInput').value : ''; if (verifyPin(v)) { closePinModal(true); } else { toast(t('pinWrong')); if ($('pinInput')) $('pinInput').value = ''; } });
 on('pinCancel', 'click', function() { closePinModal(false); });
@@ -2138,9 +2215,10 @@ on('bPinOk', 'click', function() {
   else { toast(t('pinShort')); }
 });
 on('bPinCancel', 'click', function() { var b = $('setPinBox'); if (b) b.classList.add('hide'); pinBoxMode = ''; });
-on('bClearHist', 'click', function() { if (!askConfirm(t('confirmClearHist'))) return; clearData('hist'); var s = $('setClearStatus'); if (s) s.textContent = t('clearedHist'); toast(t('clearedHist')); });
-on('bClearResume', 'click', function() { if (!askConfirm(t('confirmClearResume'))) return; clearData('resume'); var s = $('setClearStatus'); if (s) s.textContent = t('clearedResume'); toast(t('clearedResume')); });
-on('bClearCache', 'click', function() { if (!askConfirm(t('confirmClearCache'))) return; clearData('cache'); var s = $('setClearStatus'); if (s) s.textContent = t('clearedCache'); toast(t('clearedCache')); });
+on('bClearMenu', 'click', function() { var m = $('clearMenu'); if (m) m.classList.toggle('hide'); });
+on('bClearHist', 'click', function() { if (!askConfirm(t('confirmClearHist'))) return; clearData('hist'); var m = $('clearMenu'); if (m) m.classList.add('hide'); var s = $('setClearStatus'); if (s) s.textContent = t('clearedHist'); toast(t('clearedHist')); });
+on('bClearResume', 'click', function() { if (!askConfirm(t('confirmClearResume'))) return; clearData('resume'); var m = $('clearMenu'); if (m) m.classList.add('hide'); var s = $('setClearStatus'); if (s) s.textContent = t('clearedResume'); toast(t('clearedResume')); });
+on('bClearCache', 'click', function() { if (!askConfirm(t('confirmClearCache'))) return; clearData('cache'); var m = $('clearMenu'); if (m) m.classList.add('hide'); var s = $('setClearStatus'); if (s) s.textContent = t('clearedCache'); toast(t('clearedCache')); });
 try {
   var _lo = document.querySelectorAll('#setLangOpts [data-lang]');
   for (var _li = 0; _li < _lo.length; _li++) { (function(b) { b.addEventListener('click', function() { setLang(b.getAttribute('data-lang')); }); })(_lo[_li]); }
@@ -2231,7 +2309,13 @@ function npPlay(it, resumeMs, first) {
       autoPlay: true,
       seekTo: seekMs,
       inlineView: true,
-      controller: { streamTitle: it.name || 'Will Player TV', streamDescription: it.category || '' }
+      /* v20: controlIcons {} vazio — sem ele, o plugin cai no ramo do
+         setupButtons que esconde os botões sem checar se existem (NPE e o
+         app fecha). Com o objeto vazio, cai no ramo que checa cada botão.
+         inlineView true (padrão do plugin): o player fica atrás da WebView
+         e a barra própria do app (npBar: fechar/velocidade) continua
+         visível; o modo Dialog esconderia a barra do app e o Voltar. */
+      controller: { streamTitle: it.name || 'Will Player TV', streamDescription: it.category || '', controlIcons: {} }
     }, function(ev) {
       if (myNp !== st.playId || !st._npActive) return;
       try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
@@ -2437,16 +2521,9 @@ function castVol(d) {
   castVolLevel = Math.min(1, Math.max(0, castVolLevel + d));
   try { castSession.setReceiverVolumeLevel(castVolLevel, function() {}, function() {}); } catch (e) {}
 }
-/* Espelhar tela (Miracast): abre a página de Transmitir do sistema Android
-   (Configurações > Dispositivos conectados > Transmitir). NÃO é um seletor
-   dentro do app e não devolve nada ao app: lá o usuário escolhe a TV e a
-   tela inteira é espelhada. Em alguns aparelhos o intent não abre — nesse
-   caso o caminho manual é Configurações > Dispositivos conectados > Transmitir. */
-function mirrorScreen() {
-  if (!/Android/i.test(navigator.userAgent)) { toast(t('mirrorAndroidOnly')); return; }
-  try { location.href = 'intent:#Intent;action=android.settings.CAST_SETTINGS;end'; } catch (e) {}
-  toast(t('mirrorHint'));
-}
+/* v20: "Espelhar tela (Miracast)" removido — só abria a tela de Transmitir
+   do sistema e não funcionava de forma confiável. O Chromecast continua
+   nos botões 📺 Transmitir dos players. */
 on('lCast', 'click', castToggle); on('dCast', 'click', castToggle);
 on('vCast2', 'click', castToggle); on('fCast', 'click', castToggle);
 on('bCastPP', 'click', castTogglePP);
@@ -2455,7 +2532,6 @@ on('bCastFwd', 'click', function() { castSeek(10); });
 on('bCastVolDown', 'click', function() { castVol(-0.1); });
 on('bCastVolUp', 'click', function() { castVol(0.1); });
 on('bCastStop', 'click', function() { castStop(true); });
-on('bMirror', 'click', mirrorScreen);
 try { document.addEventListener('deviceready', function() { try { castInit(); } catch (e) {} }, false); } catch (e) {}
 
 function genActCode() {
@@ -2759,7 +2835,115 @@ function renderNetflixHome() {
   if (newMix.length) fillMixed('nfRowNew', newMix.slice(0, 10));
   renderHomeFutRow(); /* v16: fileira "Jogos de hoje" (escondida sem dados) */
   renderResumeRow(); /* v18.1: fileira "Continuar assistindo" (escondida sem nada salvo) */
+  renderTop10Row(); /* v20: "Top 10 da semana" (TMDB) no topo da home + hero Nº 1 */
   for (var _sj = 0; _sj < _nfr.length; _sj++) { var _rr = _nfr[_sj]; if (savedRowScroll[_rr.id] !== undefined) _rr.scrollLeft = savedRowScroll[_rr.id]; }
+}
+
+/* ===== v20 Top 10 da semana (TMDB trending/movie/week) =====
+   A primeira imagem da home é o filme Nº 1 da semana entre os amantes de
+   filme (popularidade geral do TMDB, não do app). Se o TMDB falhar ou não
+   tiver chave, usa os mais assistidos da lista local — nunca inventa dados.
+   Cache de 6h em wp_top10; carrega só quando a home renderiza (nada no boot). */
+var _top10Fetching = false;
+function normTitle(s) { try { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); } catch (e) { return String(s || '').toLowerCase(); } }
+function matchLocalMovie(title) {
+  var nt = normTitle(title); if (!nt) return null;
+  var list = st.movies || [];
+  for (var i = 0; i < list.length; i++) { if (normTitle(list[i].name) === nt) return list[i]; }
+  return null;
+}
+function top10CacheGet() {
+  try {
+    var c = JSON.parse(Mem.g('wp_top10', 'null'));
+    if (c && c.ts && Array.isArray(c.list) && c.list.length && (Date.now() - c.ts) < 6 * 3600 * 1000) return c;
+  } catch (e) {}
+  return null;
+}
+function top10CacheSet(list, source) {
+  try { Mem.s('wp_top10', JSON.stringify({ ts: Date.now(), list: list, source: source })); } catch (e) {}
+}
+function localTop10() {
+  var hist = getHist();
+  var sorted = sortByHist(st.movies, 'movie', hist).slice(0, 10);
+  return sorted.map(function(m) { return { title: m.name, poster: m.logo, backdrop: m.logo, overview: m.plot || m.category || '', rating: null, local: m }; });
+}
+function tmdbTop10Card(m, rank) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'nf-card top10';
+  b.appendChild(makeThumbImg('poster-img', m.poster, m.title));
+  var r = document.createElement('div');
+  r.className = 'top10-rank';
+  r.textContent = rank;
+  b.appendChild(r);
+  var t = document.createElement('div');
+  t.className = 'nf-ttl';
+  t.textContent = m.title || '';
+  b.appendChild(t);
+  b.onclick = function() {
+    var loc = m.local || matchLocalMovie(m.title);
+    if (loc) openMovie(loc, st.movies);
+    else toast('\'' + m.title + '\' ainda não está na sua lista.' + (m.rating ? ' ★ ' + m.rating.toFixed(1) + ' no TMDB.' : ''));
+  };
+  return b;
+}
+function applyTop10(list, source) {
+  var box = $('nfRowTop10'), ttl = $('nfRowTop10Title');
+  if (!box || !ttl) return;
+  if (!list || !list.length) { box.style.display = 'none'; ttl.style.display = 'none'; box.innerHTML = ''; return; }
+  ttl.textContent = source === 'tmdb' ? '🏆 Top 10 da semana' : '🏆 Top 10 da sua lista';
+  ttl.style.display = ''; box.style.display = '';
+  box.innerHTML = '';
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < Math.min(10, list.length); i++) frag.appendChild(tmdbTop10Card(list[i], i + 1));
+  box.appendChild(frag);
+  var tag = $('nfHeroTag');
+  if (source !== 'tmdb') { if (tag) tag.textContent = 'Nº 1 EM ALTA HOJE'; return; }
+  /* Hero: o Nº 1 da semana em destaque, imagem grande em alta qualidade */
+  var first = list[0];
+  if (!first) return;
+  var hi = $('nfHeroImg');
+  if (hi) { hi.src = first.backdrop || first.poster; attachImgFallback(hi); }
+  var ht = $('nfHeroTitle'); if (ht) ht.textContent = first.title || 'Will Player TV';
+  var hp = $('nfHeroPlot'); if (hp) hp.textContent = first.overview || 'Filme Nº 1 da semana.';
+  if (tag) tag.textContent = 'Nº 1 DA SEMANA';
+  var play = $('nfHeroPlay');
+  if (play) play.onclick = function() {
+    var loc = first.local || matchLocalMovie(first.title);
+    if (loc) openMovie(loc, st.movies);
+    else toast('\'' + first.title + '\' ainda não está na sua lista.' + (first.rating ? ' ★ ' + first.rating.toFixed(1) + ' no TMDB.' : ''));
+  };
+  var hl = $('nfHeroList');
+  if (hl) hl.onclick = function() {
+    var loc = first.local || matchLocalMovie(first.title);
+    if (loc) { togFav(loc); toast('Adicionado à Minha Lista'); }
+    else toast('\'' + first.title + '\' ainda não está na sua lista.');
+  };
+}
+function renderTop10Row() {
+  var c = top10CacheGet();
+  if (c) { applyTop10(c.list, c.source); return; }
+  if (!TMDB_API_KEY) { /* sem chave: fallback local, sem inventar nada */
+    var loc = localTop10();
+    if (loc.length) { top10CacheSet(loc, 'local'); applyTop10(loc, 'local'); }
+    return;
+  }
+  if (_top10Fetching) return;
+  _top10Fetching = true;
+  getJson('https://api.themoviedb.org/3/trending/movie/week?api_key=' + encodeURIComponent(TMDB_API_KEY) + '&language=pt-BR', function(d) {
+    _top10Fetching = false;
+    if (d && Array.isArray(d.results) && d.results.length) {
+      var list = d.results.slice(0, 10).map(function(m) {
+        return { title: m.title || m.name || '', poster: m.poster_path ? 'https://image.tmdb.org/t/p/w342' + m.poster_path : '', backdrop: m.backdrop_path ? 'https://image.tmdb.org/t/p/w1280' + m.backdrop_path : (m.poster_path ? 'https://image.tmdb.org/t/p/w780' + m.poster_path : ''), overview: m.overview || '', rating: (typeof m.vote_average === 'number' ? m.vote_average : null) };
+      });
+      top10CacheSet(list, 'tmdb');
+      applyTop10(list, 'tmdb');
+    } else {
+      /* TMDB falhou ou veio vazio: fallback local */
+      var loc2 = localTop10();
+      if (loc2.length) { top10CacheSet(loc2, 'local'); applyTop10(loc2, 'local'); }
+    }
+  });
 }
 
 function applyOrientationState(forceLand) {
@@ -2806,6 +2990,18 @@ window.addEventListener('pagehide', function() {
     }
   } catch (e) {}
 });
+
+/* v20: janelinha automática ao sair do app — quando o usuário aperta Home /
+   troca de app durante a reprodução, o vídeo entra na janelinha flutuante
+   e continua tocando. No player nativo, o fork liga o auto-enter (Android
+   12+), então o Home já abre a janelinha sozinho; este ouvinte é o reforço
+   para o HTML5 e aparelhos mais antigos. Limite honesto: no HTML5 o evento
+   pause pode chegar tarde (a atividade já está pausando) — o caminho
+   confiável é tocar em 🗔 Janelinha antes de sair. */
+try {
+  document.addEventListener('pause', function() { try { autoPip(); } catch (e) {} }, false);
+  document.addEventListener('visibilitychange', function() { try { if (document.hidden) autoPip(); } catch (e) {} }, false);
+} catch (e) {}
 
 function armBack() { try { history.pushState({ wp: Date.now() }, ''); } catch (e) {} }
 function pushTask(task) {
@@ -3084,7 +3280,15 @@ function renderPicker() {
         del.onclick = function(ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); removeAccount(idx); };
         card.appendChild(del);
       }
-      card.onclick = function() { selectAccount(idx); };
+      card.onclick = function() {
+        /* v20: clicar no perfil ENTRA DIRETO no app com as credenciais
+           salvas (antes só abria outra tela de perfil com botão Entrar —
+           o usuário clicava no perfil e "voltava para a tela de login").
+           No modo Gerenciar, o clique só seleciona (para ver/remover). */
+        if (pickerManage) { selectAccount(idx); return; }
+        st.accIdx = idx;
+        loadXt(acc.h, acc.u, acc.p);
+      };
       frag.appendChild(card);
     })(a[i], i);
   }
@@ -3185,9 +3389,8 @@ on('accNameInput', 'keydown', function(ev) { if (ev && ev.key === 'Enter') { try
     }, 120);
   }, { passive: true });
 })();
-on('bUseM3u', 'click', function() { setLoginMode('ur'); $('tvHelp').classList.add('hide'); });
+on('bUseM3u', 'click', function() { setLoginMode('ur'); });
 on('bBackXt', 'click', function() { setLoginMode('xt'); });
-on('bTvHelp', 'click', function() { $('tvHelp').classList.toggle('hide'); });
 on('bBackSaved', 'click', function() {
   try {
     var sv = JSON.parse(Mem.g('wp_sr', 'null'));
@@ -3573,7 +3776,7 @@ document.addEventListener('backbutton', function(e) {
 function stepBackOneTask(fromPopstate) {
   /* PIN / Configurações / player nativo: fecha a camada de cima e fica onde está */
   if (_pinOpen) { try { closePinModal(false); } catch (e) {} return true; }
-  if (_settingsOpen) { try { closeSettings(); } catch (e) {} return true; }
+  if (_settingsOpen) { try { if (_setSecOpen) { showSetMenu(); } else { closeSettings(); } } catch (e) {} return true; }
   if (st._npActive) { try { npClose(true); } catch (e) {} return true; }
   if (!$('exitModal').classList.contains('hide')) { $('exitModal').classList.add('hide'); return true; }
   if (closeExtraIfOpen()) return true; /* tela extra (EPG, rádio, gravações...): fecha e volta para a grade */
@@ -3591,6 +3794,11 @@ function stepBackOneTask(fromPopstate) {
   /* 4. categoria de filmes/séries escolhida: volta para a lista de categorias */
   if (st.screen === 'app' && (st.sec === 'movies' || st.sec === 'series') && st.vodPicked && st.cat) {
     st.vodPicked = false; st.cat = null; removeTask('vodCat'); syncVodPanels(); renLeft(); return true;
+  }
+  /* 4b. v20: categoria ao vivo aberta: Voltar só FECHA o painelzinho (não
+     vai para a Início) — um passo por vez, como o usuário pediu. */
+  if (st.screen === 'app' && st.sec === 'live' && st.cat) {
+    st.cat = null; st.liveFilter = null; renLeft(); return true;
   }
   /* 5. dentro de uma aba (ao vivo/filmes/séries/favoritos): volta para a Início */
   if (st.screen === 'app') { stop(); resetAppTasks(); setScreen('home'); return true; }
@@ -4001,13 +4209,16 @@ function play(it, ls, fs, fe, fromNp) {
   /* Continuar assistindo: posição salva em SEGUNDOS (it._resumeAt); o
      npPlay recebe em MILISSEGUNDOS — por isso o * 1000 abaixo. */
   var resumeAt = (it && typeof it._resumeAt === 'number' && it._resumeAt > 0) ? it._resumeAt : 0;
-  /* v18.2: ExoPlayer PRIMEIRO (ao vivo, filmes e séries): a verificação é
-     instantânea (npAvailable só checa se o plugin existe — não toca nada,
-     não espera buffer, não atrasa o início). Se o plugin existe, toca nele;
-     se o show() falhar na hora, segue o HTML5. Se o nativo falhar depois
-     (erro, sem começar, sem imagem), o npHtml5Fallback volta sozinho para
-     o HTML5. Sem plugin, segue o HTML5 normal, como antes. */
-  if (!fe && !fromNp && !it._npSkipped && npAvailable()) {
+  /* v20: HTML5 PRIMEIRO (padrão) — a v19 fechava o app ao tentar assistir:
+     um crash NATIVO no plugin não pode ser pego por try/catch em JS, ele
+     mata o aplicativo inteiro. A v17 (só HTML5) funcionava. O ExoPlayer só
+     entra primeiro quando o interruptor "Player nativo primeiro" está
+     LIGADO em Configurações (npFirstOn); desligado (padrão), o HTML5 tenta
+     hls → ts e o nativo só entra como último recurso (showSlow/tryNp), como
+     era na v18.1. Se o show() falhar na hora, segue o HTML5. Se o nativo
+     falhar depois (erro, sem começar, sem imagem), o npHtml5Fallback volta
+     sozinho para o HTML5. Sem plugin, segue o HTML5 normal, como antes. */
+  if (npFirstOn() && !fe && !fromNp && !it._npSkipped && npAvailable()) {
     it._npTried = 1; /* nativo já tentado neste toque: o showSlow não tenta de novo */
     it._npFs = !!fs;
     try { upFav(); } catch (e) {}
@@ -5166,17 +5377,11 @@ function renderRelated(item) {
   box.classList.remove('hide');
   grid.innerHTML = '';
   var frag = document.createDocumentFragment();
+  /* v20: capas menores numa fileira horizontal rolando pro lado, igual às
+     fileiras da tela inicial — usa o mesmo nfCard() da home (nf-card 104px).
+     A lógica de quais filmes aparecem (relatedTitles) não mudou. */
   for (var i = 0; i < list.length; i++) {
-    (function(it) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'poster-card';
-      b.appendChild(makeThumbImg('poster-img', it.logo, it.name));
-      var meta = document.createElement('div');
-      meta.innerHTML = '<div class="poster-ttl">' + escHtml(it.name) + '</div><div class="poster-sub">' + escHtml(it.category || '') + '</div>';
-      b.appendChild(meta);
-      b.onclick = function() { if (it.type === 'series') openSeries(it); else openMovie(it, st.movies); };
-      frag.appendChild(b);
-    })(list[i]);
+    frag.appendChild(nfCard(list[i], list[i].type === 'series' ? 'series' : 'movie', st.movies));
   }
   grid.appendChild(frag);
 }
@@ -5483,28 +5688,32 @@ function makeThumbImg(cls, logoUrl, label) {
 }
 
 
-/* v13 MAX PRO: atalhos no topo da barra lateral do Ao Vivo */
+/* v20: a guia ao vivo mostra SÓ as categorias dos canais na lista
+   (#leftList). Os atalhos ficam num grupo SEPARADO acima ("Atalhos"), sem
+   se misturar às categorias: Guia de Jogos, Guia EPG, Multi-tela e
+   Gerenciar (o usuário pediu que continuem aqui e funcionem). Recentes,
+   Favoritos, Pesquisar, Todos e Rádio saíram daqui — continuam na tela
+   inicial (tiles), na barra de navegação e na busca. */
 function renLiveQuick() {
   var q = $('liveQuick'); if (!q) return;
   q.innerHTML = '';
   if (st.sec !== 'live') return;
-  function mk(label, fn, active) {
+  var lbl = document.createElement('div');
+  lbl.className = 'live-quick-lbl';
+  lbl.textContent = 'Atalhos';
+  q.appendChild(lbl);
+  function mk(label, fn) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'cat-btn' + (active ? ' active' : '');
+    b.className = 'cat-btn live-quick-btn';
     b.innerHTML = '<span>' + escHtml(label) + '</span><span>›</span>';
     b.onclick = fn;
     q.appendChild(b);
   }
-  mk('🔥 Recentes', function() { st.liveFilter = 'recent'; st.cat = null; st.lim = 60; renLeft(); renMidLive(); }, st.liveFilter === 'recent');
-  mk('⭐ Favoritos', function() { st.liveFilter = 'fav'; st.cat = null; st.lim = 60; renLeft(); renMidLive(); }, st.liveFilter === 'fav');
-  mk('🔍 Pesquisar', function() { try { $('iSr').focus(); } catch (e) {} }, false);
-  mk('📺 Todos', function() { st.liveFilter = null; st.cat = null; st.lim = 60; renLeft(); renMidLive(); }, !st.liveFilter && !st.cat);
-  mk('⚽ Guia de Jogos', function() { setSection('futebol'); }, false);
-  mk('📅 Guia EPG', function() { openEpg(); }, false);
-  mk('📻 Rádio', function() { openRadio(); }, false);
-  mk('🖥 Multi-tela', function() { openMulti(); }, false);
-  mk('⚙️ Gerenciar', function() { openManage(); }, false);
+  mk('⚽ Guia de Jogos', function() { setSection('futebol'); });
+  mk('📅 Guia EPG', function() { openEpg(); });
+  mk('🖥 Multi-tela', function() { openMulti(); });
+  mk('⚙️ Gerenciar', function() { openManage(); });
 }
 function renLeft() {
   var bx = $('leftList');
@@ -5570,7 +5779,7 @@ function renLeft() {
       };
       frag.appendChild(b);
 
-      if (st.sec === 'live' && (isOpen || st.q) && window.innerWidth < 700) {
+      if (st.sec === 'live' && (isOpen || st.q) && (window.innerWidth < 700 || document.body.classList.contains('is-portrait'))) {
         var ls = [];
         for (var li = 0; li < st.live.length; li++) {
           var cand = st.live[li];
@@ -5644,8 +5853,13 @@ function renMidLive() {
   var isLive = (st.sec === 'live');
   $('midCol').classList.toggle('hide', !isLive);
   $('gridView').classList.toggle('live-3col', isLive);
-  /* em pé: a subcategoria só aparece como painel quando uma categoria está escolhida */
-  $('midCol').classList.toggle('expanded', isLive && document.body.classList.contains('is-portrait') && !!st.cat);
+  /* v20: no celular em pé NÃO abre mais o painel gigante (midCol.expanded,
+     overlay de 62% cobrindo tudo, até o botão da categoria — o 2º toque não
+     fechava porque o painel cobria o botão). Os canais expandem embaixo da
+     categoria, dentro da própria coluna (sub-box do renLeft) — um
+     painelzinho do lado, sem cobrir o player. Na TV/deitado, as 3 colunas
+     continuam normais. */
+  $('midCol').classList.remove('expanded');
   if (!isLive) return;
   box.innerHTML = '';
   var ls = [];
@@ -6176,7 +6390,7 @@ function applyAudDelay(ms) {
 }
 
 /* ---------- 4. Backup e restauração ---------- */
-var BACKUP_KEYS = ['wp_fv', 'wp_accounts', 'wp_sr', 'wp_hist', 'wp_resume', 'wp_lang', 'wp_theme', 'wp_pin', 'wp_hidden', 'wp_order', 'wp_remind', 'wp_rec_sched', 'wp_dl', 'wp_sync', 'wp_autonext', 'wp_multi2'];
+var BACKUP_KEYS = ['wp_fv', 'wp_accounts', 'wp_sr', 'wp_hist', 'wp_resume', 'wp_lang', 'wp_theme', 'wp_pin', 'wp_hidden', 'wp_order', 'wp_remind', 'wp_rec_sched', 'wp_dl', 'wp_sync', 'wp_autonext', 'wp_npfirst', 'wp_multi2'];
 function backupBuild() {
   var data = { v: 1, app: 'will-player-tv', ts: Date.now(), device: getDeviceId() };
   for (var i = 0; i < BACKUP_KEYS.length; i++) { var k = BACKUP_KEYS[i]; var val = Mem.g(k, null); if (val !== null && val !== undefined) data[k] = val; }
@@ -6229,6 +6443,11 @@ function backupImportFile(file) {
 
 /* ---------- 5. Próximo episódio automático ---------- */
 function autoNextOn() { try { return Mem.g('wp_autonext', '1') !== '0'; } catch (e) { return true; } }
+/* v20: player nativo primeiro (ExoPlayer) — DESLIGADO por padrão. A v19
+   fechava o app porque o nativo era o primeiro e um crash nativo mata o
+   aplicativo inteiro. Com o interruptor desligado, o HTML5 tenta primeiro
+   (hls → ts) e o nativo só entra como último recurso. */
+function npFirstOn() { try { return Mem.g('wp_npfirst', '0') === '1'; } catch (e) { return false; } }
 function nextEpisodeOf(it) {
   if (!it || it.type !== 'episode' || !st.cl || !st.cl.length) return null;
   var idx = -1;
@@ -6519,9 +6738,18 @@ function tsToLive() {
 }
 
 /* ---------- 15. Picture-in-Picture ---------- */
+/* v20: PiP no player nativo também (plugin createPIPMode) — antes o botão
+   recusava quando o nativo estava ativo. */
+function npPip() {
+  try {
+    if (!window.ExoPlayer || !window.ExoPlayer.createPIPMode) return false;
+    window.ExoPlayer.createPIPMode(function() {}, function() {});
+    return true;
+  } catch (e) { return false; }
+}
 function togglePip() {
   try {
-    if (st._npActive) { toast('PiP disponível no player HTML5. O player nativo está em tela cheia.'); return false; }
+    if (st._npActive) { return npPip(); }
     var v = activeVid(); if (!v) return false;
     if (document.pictureInPictureElement) { document.exitPictureInPicture(); return true; }
     if (!document.pictureInPictureEnabled || !v.requestPictureInPicture) { toast('Este aparelho não permite a janelinha flutuante.'); return false; }
@@ -6529,6 +6757,20 @@ function togglePip() {
     if (p && p.catch) p.catch(function() { toast('Não foi possível abrir a janelinha.'); });
     return true;
   } catch (e) { toast('Não foi possível abrir a janelinha.'); return false; }
+}
+/* v20: entra na janelinha sozinho ao sair do app (sem toast, sem sair do PiP
+   se já estiver nele, e sem abrir se o vídeo estiver pausado/parado). */
+function autoPip() {
+  try {
+    if (st._npActive) { npPip(); return; }
+    var v = activeVid();
+    if (!v || v.paused || v.ended) return;
+    if (document.pictureInPictureElement) return;
+    if (document.pictureInPictureEnabled && v.requestPictureInPicture) {
+      var p = v.requestPictureInPicture();
+      if (p && p.catch) p.catch(function() {});
+    }
+  } catch (e) {}
 }
 
 /* ---------- 16. Múltiplas playlists ativas ---------- */
@@ -6678,10 +6920,19 @@ function recFileDir(cb) {
   } catch (e) {}
   cb(null);
 }
+/* v20: URL HLS para gravar — no Xtream o mesmo canal existe como .m3u8
+   (basta trocar a extensão do .ts); é a playlist HLS que a gravação lê. */
+function recHlsUrl(u) {
+  var s = String(u || '').trim();
+  if (/\.m3u8(\?.*)?$/i.test(s)) return s;
+  if (/\.ts(\?.*)?$/i.test(s)) return s.replace(/\.ts(\?.*)?$/i, '.m3u8$1');
+  return '';
+}
 function startRec(ch) {
   if (!ch || REC.active) return false;
-  if (!/\.m3u8/i.test(ch.url || '')) { toast('Gravação só funciona em canais HLS (.m3u8). Este canal é .ts.'); return false; }
-  REC.active = true; REC.ch = ch; REC.seq = -1; REC.bytes = 0; REC.startMs = Date.now(); REC.chunks = []; REC.fileEntry = null; REC.writer = null;
+  var hlsUrl = recHlsUrl(ch.url || '');
+  if (!hlsUrl) { toast('Este canal não tem versão HLS para gravar.'); return false; }
+  REC.active = true; REC.ch = ch; REC.url = hlsUrl; REC.seq = -1; REC.bytes = 0; REC.startMs = Date.now(); REC.chunks = []; REC.fileEntry = null; REC.writer = null;
   var fname = recFileName(ch);
   REC.fname = fname;
   recFileDir(function(dir) {
@@ -6701,7 +6952,7 @@ function startRec(ch) {
 }
 function recTick() {
   if (!REC.active || !REC.ch) return;
-  getTxt(REC.ch.url, function(txt) {
+  getTxt(REC.url || REC.ch.url, function(txt) {
     if (!REC.active || !txt) return;
     var pl = recParsePlaylist(txt, REC.ch.url);
     if (pl.seq < 0) return;
@@ -6829,13 +7080,23 @@ function renderRecs() {
 }
 
 
-/* ---------- 19. Multi-tela (2–4 canais ao mesmo tempo, só HTML5) ---------- */
+/* ---------- 19. Multi-tela (v20: SÓ 2 canais ao mesmo tempo) ---------- */
 var MV = { sel: [], hls: [], focus: 0, active: false };
 function openMulti() { try { stop(); } catch (e) {} showExtra('mvView'); renderMultiPicker(); }
+/* v20: a partir do canal que já está tocando — ele vira a 1ª tela e o
+   usuário só escolhe o 2º canal; ao escolher, as duas abrem juntas. */
+function openMultiFromLive() {
+  if (st.cur && st.cur.type === 'live') {
+    MV.sel = [st.cur];
+    try { stop(); } catch (e) {}
+    showExtra('mvView'); renderMultiPicker();
+    toast('Escolha o 2º canal — as duas telas abrem juntas.');
+  } else { openMulti(); }
+}
 function renderMultiPicker() {
   var box = $('mvPick'); if (!box) return;
   box.innerHTML = '';
-  var hint = document.createElement('div'); hint.className = 'empty'; hint.textContent = 'Escolha 2 a 4 canais e toque em ▶ Assistir juntos. Só um tem som por vez: toque num vídeo para dar som a ele.'; box.appendChild(hint);
+  var hint = document.createElement('div'); hint.className = 'empty'; hint.textContent = 'Escolha 2 canais e toque em ▶ Assistir juntos (ou escolha o 2º e as duas abrem sozinhas). Só um tem som por vez: toque num vídeo para dar som a ele.'; box.appendChild(hint);
   var ls = visibleLive();
   var frag = document.createDocumentFragment();
   for (var i = 0; i < Math.min(ls.length, 200); i++) {
@@ -6848,16 +7109,18 @@ function renderMultiPicker() {
     })(ls[i]);
   }
   box.appendChild(frag);
-  var st2 = $('mvStatus'); if (st2) st2.textContent = MV.sel.length + ' selecionado(s) — mínimo 2, máximo 4.';
+  var st2 = $('mvStatus'); if (st2) st2.textContent = MV.sel.length + ' selecionado(s) — são 2 canais ao mesmo tempo.';
 }
 function mvToggle(ch) {
   var i = MV.sel.indexOf(ch);
   if (i >= 0) MV.sel.splice(i, 1);
-  else { if (MV.sel.length >= 4) { toast('Máximo de 4 canais ao mesmo tempo.'); return; } MV.sel.push(ch); }
+  else { if (MV.sel.length >= 2) { toast('Só 2 canais ao mesmo tempo.'); return; } MV.sel.push(ch); }
   renderMultiPicker();
+  /* v20: ao escolher o 2º canal, as duas telas abrem sozinhas. */
+  if (MV.sel.length === 2) mvStart();
 }
 function mvStart() {
-  if (MV.sel.length < 2) { toast('Escolha pelo menos 2 canais.'); return; }
+  if (MV.sel.length !== 2) { toast('Escolha 2 canais.'); return; }
   if (!window.Hls || !Hls.isSupported()) { toast('Multi-tela precisa do player HTML5 (HLS) neste aparelho.'); return; }
   var grid = $('mvGrid'); if (!grid) return;
   mvStop(true);
@@ -7210,6 +7473,7 @@ on('vTracks', 'click', openTrackMenu);
 on('fPip', 'click', togglePip);
 on('vPip', 'click', togglePip);
 on('fRec', 'click', function() { if (REC.active) stopRec(true); else if (st.cur && st.cur.type === 'live') startRec(st.cur); else toast('Abra um canal ao vivo para gravar.'); });
+on('fMulti', 'click', openMultiFromLive);
 on('fTsBack', 'click', function() { tsSeek(-30); });
 on('fTsFwd', 'click', function() { tsSeek(30); });
 on('fTsLive', 'click', tsToLive);
@@ -7242,6 +7506,7 @@ on('bSpeedTest', 'click', runSpeedTest);
 on('bSyncNow', 'click', function() { syncPush(); var s = $('syncStatus'); if (s) s.textContent = 'Sincronização enviada. (Precisa da regra /sync liberada no Firebase.)'; toast('Sincronizando...'); });
 on('bSyncToggle', 'click', function() { var on2 = !syncOn(); try { Mem.s('wp_sync', on2 ? '1' : '0'); } catch (e) {} updSyncBtn(); toast(on2 ? 'Sincronização ativada.' : 'Sincronização desativada.'); });
 on('bAutoNext', 'click', function() { var on2 = !autoNextOn(); try { Mem.s('wp_autonext', on2 ? '1' : '0'); } catch (e) {} updAutoNextBtn(); toast(on2 ? 'Próximo episódio automático ativado.' : 'Próximo episódio automático desativado.'); });
+on('bNpFirst', 'click', function() { var on2 = !npFirstOn(); try { Mem.s('wp_npfirst', on2 ? '1' : '0'); } catch (e) {} updNpFirstBtn(); toast(on2 ? 'Player nativo primeiro ativado. Se o app fechar ao assistir, desligue.' : 'Player nativo primeiro desativado (HTML5 primeiro).'); });
 on('bMultiPick', 'click', function() {
   var accs = getAccounts();
   if (accs.length < 2) { toast('Você precisa de 2 contas salvas para misturar listas.'); return; }
@@ -7261,16 +7526,17 @@ on('bStalkerClose', 'click', function() { var p = $('stalkerPanel'); if (p) p.cl
 on('bStalkerEnter', 'click', function() { var portal = $('sPortal') ? $('sPortal').value : ''; var mac = $('sMac') ? $('sMac').value : ''; loadStalker(portal, mac); });
 function updSyncBtn() { var b = $('bSyncToggle'); if (b) b.textContent = syncOn() ? 'Sincronização: ON' : 'Sincronização: OFF'; }
 function updAutoNextBtn() { var b = $('bAutoNext'); if (b) b.textContent = autoNextOn() ? 'Próximo episódio automático: ON' : 'Próximo episódio automático: OFF'; }
+function updNpFirstBtn() { var b = $('bNpFirst'); if (b) b.textContent = npFirstOn() ? 'Player nativo primeiro (ExoPlayer): ON' : 'Player nativo primeiro (ExoPlayer): OFF'; }
 function updMultiBtn() { var b = $('bMultiPick'); var acc = multiSecondAcc(); if (b) b.textContent = '2ª lista: ' + (acc ? acc.u : '(nenhuma — toque para escolher)'); }
-try { updSyncBtn(); updAutoNextBtn(); updMultiBtn(); } catch (e) {}
+try { updSyncBtn(); updAutoNextBtn(); updNpFirstBtn(); updMultiBtn(); } catch (e) {}
 armReminderTimer();
 armRecSchedTimer();
 
-on('tEpg', 'click', openEpg);
+on('bTopEpg', 'click', openEpg);
 on('tRadio', 'click', openRadio);
-on('tRec', 'click', openRecs);
-on('tDl', 'click', openDownloads);
-on('tMv', 'click', openMulti);
+on('bTopRec', 'click', openRecs);
+on('bTopDl', 'click', openDownloads);
+on('bTopMulti', 'click', openMulti);
 
 (function() {
   try { applyTheme(getTheme()); } catch (e) {}
@@ -7283,9 +7549,12 @@ on('tMv', 'click', openMulti);
     if (sv && sv.t === 'xt') { $('iH').value = sv.h; $('iU').value = sv.u; $('iP').value = sv.p; }
     else if (sv && sv.t === 'ur') { $('iUrl').value = sv.u; setLoginMode('ur'); }
     renderRecentServers();
-    /* v13 MAX PRO: boas-vindas primeiro; o perfil aparece ao tocar em ENTRAR AGORA.
-       A conta salva continua sem conectar sozinha: só entra no botão Entrar. */
-    showLoginView('welcome');
+    /* v20: com login salvo, abre DIRETO na seleção de perfis ("Quem está
+       assistindo?") — sem a tela de boas-vindas no meio. Sem login salvo,
+       mostra as boas-vindas (ENTRAR AGORA leva ao formulário). A conta
+       salva continua sem conectar sozinha: só entra ao clicar no perfil. */
+    if (getAccounts().length) showPicker();
+    else showLoginView('welcome');
   } catch (e) {}
   on('bEnterSaved', 'click', function() {
     try {
