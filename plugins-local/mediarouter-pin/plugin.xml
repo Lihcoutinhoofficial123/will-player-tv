@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        id="mediarouter-pin" version="1.0.0">
+    <name>mediarouter-pin</name>
+    <description>Trava o androidx.mediarouter em 1.8.0 (compativel com compileSdk 36 / AGP 8.10.1). O Cast SDK 23.0.0 (plugin de Chromecast) puxa o mediarouter 1.9.0-beta01, que exige compileSdk 37+ e AGP 9.1.0+ e quebra o build. Plugin local — nao esta no npm.</description>
+    <license>Apache 2.0</license>
+    <platform name="android">
+        <framework src="mediarouter-pin.gradle" custom="true" type="gradleReference" />
+    </platform>
+</plugin>
