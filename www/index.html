@@ -152,16 +152,12 @@ body.force-landscape .poster-grid {
   body:not(.force-landscape) .poster-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* no celular, com uma categoria escolhida, as categorias saem e as capas sobem e ficam maiores */
-  body:not(.force-landscape).vod-cats-hidden .poster-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
-/* com uma categoria escolhida, a barra de categorias some e só ficam as capas.
-   A classe vod-cats-hidden só é aplicada no celular (isMobileDev), então na TV as categorias ficam. */
-body.vod-cats-hidden .split .left-col { display: none; }
-body.vod-cats-hidden .split .right-col { width: 100%; }
+/* v27: o desenho antigo (vod-cats-hidden: no celular, ao escolher uma
+   categoria de filme/serie, as categorias somiam e so ficavam as capas)
+   foi REMOVIDO — agora as categorias ficam SEMPRE numa coluna lateral
+   (ver o bloco .vod-side mais abaixo, junto das regras do Ao Vivo). */
 
 @media (min-width: 1100px) {
   #cfg { max-width: 1120px; padding: 24px 28px 80px; }
@@ -1083,6 +1079,33 @@ body.is-portrait .split.live-3col .mid-col.expanded { display: flex !important; 
   .left-col .cat-btn.active { position: sticky; top: 0; z-index: 4; }
 }
 body.is-portrait .left-col .cat-btn.active { position: sticky; top: 0; z-index: 4; }
+
+/* v27: Filmes/Series — categorias em COLUNA LATERAL, sempre visiveis
+   (pedido do usuario em 2026-12-05: "a categoria de filme esta aparecendo
+   em cima das capas, tem que aparecer dos lados"). A classe vod-side
+   entra no #gridView quando a secao e Filmes ou Series (applyVodCats):
+   a lista de categorias vira a coluna da esquerda (estreita no telefone,
+   com rolagem vertical propria; um pouco mais larga na TV) e as capas
+   ocupam a area ao lado — a categoria escolhida filtra as capas ao lado
+   e a lista NUNCA cobre nem empurra as capas para baixo. Mesmo padrao
+   que o Ao Vivo (live-3col) ja usava no retrato. */
+.split.vod-side .left-col { width: 30%; }
+.split.vod-side .right-col { flex: 1; min-width: 0; }
+.split.vod-side #bVodCats { display: none; }
+@media (orientation: portrait) {
+  body .split.vod-side { flex-direction: row !important; position: relative; }
+  body .split.vod-side .left-col { width: 31% !important; max-height: none !important; height: 100%; flex-shrink: 0; border-right: 1px solid var(--bd); border-bottom: none; }
+  body .split.vod-side .right-col { width: auto !important; flex: 1; min-width: 0; height: 100%; }
+  body .split.vod-side .poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+body.is-portrait .split.vod-side { flex-direction: row !important; position: relative; }
+body.is-portrait .split.vod-side .left-col { width: 31% !important; max-height: none !important; height: 100%; flex-shrink: 0; border-right: 1px solid var(--bd); border-bottom: none; }
+body.is-portrait .split.vod-side .right-col { width: auto !important; flex: 1; min-width: 0; height: 100%; }
+body.is-portrait .split.vod-side .poster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1100px) {
+  .split.vod-side .left-col { width: 24%; }
+  .split.vod-side .poster-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 
 /* Controle de TV: foco bem visível em tudo que é selecionável */
@@ -2293,18 +2316,23 @@ try {
   for (var _ti = 0; _ti < _to.length; _ti++) { (function(b) { b.addEventListener('click', function() { setTheme(b.getAttribute('data-theme')); }); })(_to[_ti]); }
 } catch (e) {}
 
-/* ===== Player nativo (v18.1): ExoPlayer via cordova-plugin-media3 =====
-   O plugin é o único mantido (Media3 1.9.0, nov/2026); os antigos de
-   ExoPlayer 2.x estão mortos. Ele NÃO é um <video> embutido.
-   v26 (mudança de arquitetura): inlineView:false — o plugin abre a
-   própria tela cheia NATIVA (Dialog) por cima de tudo. O desenho antigo
-   (inlineView:true, PlayerView ATRÁS da WebView com o fundo do app
-   transparente via classe html.np-on) foi abandonado: no aparelho do
-   usuário a cadeia de transparência nunca se completava e o vídeo ficava
-   INVISÍVEL em todos os fluxos (só áudio + TIMEUPDATE, v22-v25). A npBar
-   do app não aparece sobre a tela nativa (controles = os do plugin); o
-   Voltar chega como KEY_EVENT e o fechamento como STOP_EVENT — os dois
-   tratados no callback do npPlay, rodando a faxina do npClose.
+/* ===== Player nativo (v18.1): ExoPlayer via plugin =====
+   Ele NÃO é um <video> embutido.
+   v27 (troca de plugin, autorizada pelo usuário): o fork
+   cordova-plugin-media3 (baseado em Dialog) saiu — falhou no aparelho
+   de 4 jeitos (crash v19/v21, só áudio v22-v24, abre-e-fecha v26).
+   Quem toca agora é um plugin NOSSO e mínimo, o willplayer-native:
+   uma ACTIVITY de tela cheia de verdade (PlayerActivity + Media3
+   ExoPlayer/PlayerView) por cima do app, que fecha só com Voltar ou
+   pelo close() e avisa o fechamento pelo STOP_EVENT (tratado no
+   callback do npPlay, rodando a faxina do npClose). O contrato é o
+   MESMO de antes: window.ExoPlayer com show/close/getState/
+   createPIPMode/isPipMode/openExternal e os eventos TIMEUPDATE /
+   STATE_CHANGED / PLAYER_ERROR / STOP — este JS não mudou de fluxo.
+   (Histórico: até a v25 o desenho era PlayerView ATRÁS da WebView com
+   transparência — o vídeo ficava INVISÍVEL, só áudio; na v26 virou o
+   Dialog do fork, que abria e fechava sozinho.) A npBar do app não
+   aparece sobre a tela nativa (controles = os do PlayerView).
    Desde a v18.2 ele é o PRIMEIRO player: ao
    iniciar um canal/filme/série, o app verifica na hora se o plugin existe
    (npAvailable é instantâneo — só checa window.ExoPlayer, não toca nada nem
@@ -2391,12 +2419,12 @@ function npShowUI(it) {
   /* v23: com as Configurações abertas por cima, o teste do nativo saía
      com ÁUDIO e sem IMAGEM (o #settingsView cobria a tela). Nunca deixe
      o nativo abrir com as Configurações por cima, em nenhum fluxo.
-     v26: o vídeo agora abre na tela cheia NATIVA do plugin (Dialog, por
-     cima de tudo) — fechar as Configurações continua valendo para o
-     usuário cair de volta no app (e não nas Configurações) quando a
-     tela nativa fechar, e para o veredito do teste aparecer no lugar
-     certo. A classe np-on/npBar seguem existindo, mas a exibição do
-     vídeo NÃO depende mais delas. */
+     v27: o vídeo abre na PlayerActivity do willplayer-native (tela
+     cheia nativa por cima de tudo) — fechar as Configurações continua
+     valendo para o usuário cair de volta no app (e não nas
+     Configurações) quando a tela nativa fechar, e para o veredito do
+     teste aparecer no lugar certo. A classe np-on/npBar seguem
+     existindo, mas a exibição do vídeo NÃO depende delas. */
   try { if (_settingsOpen) closeSettings(); } catch (e) {}
   try {
     document.documentElement.classList.add('np-on');
@@ -2476,22 +2504,14 @@ function npPlay(it, resumeMs, first, force) {
       aspectRatio: 'FILL_SCREEN',
       autoPlay: true,
       seekTo: seekMs,
-      inlineView: false,
-      /* v20: controlIcons {} vazio — sem ele, o plugin cai no ramo do
-         setupButtons que esconde os botões sem checar se existem (NPE e o
-         app fecha). Com o objeto vazio, cai no ramo que checa cada botão.
-         v26: inlineView FALSE — o plugin abre a própria tela cheia NATIVA
-         (Dialog) POR CIMA de tudo, o modo padrão e mais usado dele. O
-         modo inline (true) punha o PlayerView ATRÁS da WebView e dependia
-         de uma cadeia de transparência (np-on → body/#appShell/WebView
-         transparentes) que no aparelho do usuário nunca se completava:
-         o motor tocava (áudio + TIMEUPDATE) mas a superfície ficava
-         invisível em TODOS os fluxos (v22-v25). Sem transparência, sem
-         invisível. Preço: a npBar do app não aparece sobre a tela nativa
-         (os controles são os do próprio plugin) e o Voltar chega como
-         KEY_EVENT (tratado no callback abaixo); o fechamento da tela
-         nativa chega como STOP_EVENT (o Dialog avisa ao ser dispensado)
-         e roda a mesma faxina do npClose. */
+      /* v27: plugin novo (willplayer-native) — não existe mais a opção
+         inlineView: o show() abre a PlayerActivity (tela cheia nativa
+         por cima de tudo, Activity de verdade, não Dialog). A npBar do
+         app não aparece sobre a tela nativa (controles = os do
+         PlayerView); o fechamento (Voltar do usuário ou close()) chega
+         como STOP_EVENT e roda a mesma faxina do npClose.
+         controlIcons {} segue no controller por compatibilidade do
+         formato da chamada (o plugin novo ignora os ícones). */
       controller: { streamTitle: it.name || 'Will Player TV', streamDescription: it.category || '', controlIcons: {} }
     }, function(ev) {
       if (myNp !== st.playId || !st._npActive) return;
@@ -2519,13 +2539,14 @@ function npPlay(it, resumeMs, first, force) {
         npClose(false); if (first) npHtml5Fallback(it); else npFallback(it);
       }
       if (ev.eventType === 'STOP_EVENT') { npClose(true); }
-      /* v26: na tela cheia nativa (Dialog), o Voltar do controle/teclado
-         NÃO chega à WebView — o Dialog do plugin segura a tecla e a
-         repassa ao JS como KEY_EVENT. Sem tratar isto, o usuário ficava
-         preso no player nativo. Voltar (só o ACTION_DOWN) = fechar com a
-         faxina do npClose: salva o resume, limpa _npActive/guarda e chama
-         o close() do plugin (o STOP_EVENT do fechamento encontra tudo
-         já limpo — o npClose é idempotente). */
+      /* v27: no plugin novo quem fecha no Voltar é a própria
+         PlayerActivity (finish) e o fechamento chega como STOP_EVENT
+         acima. Este ramo KEY_EVENT fica por compatibilidade (era o
+         caminho do Dialog da v26): se algum KEY_EVENT de Voltar
+         (ACTION_DOWN) chegar, fecha com a mesma faxina do npClose —
+         salva o resume, limpa _npActive/guarda e chama o close() do
+         plugin (o STOP_EVENT do fechamento encontra tudo já limpo —
+         o npClose é idempotente). */
       if (ev.eventType === 'KEY_EVENT' && ev.eventKeycode === 'KEYCODE_BACK' && ev.eventAction === 'ACTION_DOWN') { npClose(true); }
     }, function() { if (myNp !== st.playId) return; npClose(false); if (first) npHtml5Fallback(it); else npFallback(it); });
   } catch (e) { npClose(false); return false; }
@@ -6156,11 +6177,15 @@ on('dPlay', 'click', function() {
 });
 
 function applyVodCats() {
-  /* só no celular, em pé ou deitado (na TV a tela é grande e as categorias ficam).
-     Usa isMobileDev (menor lado da tela < 900) em vez da largura da janela: no telefone
-     deitado a janela pode passar de 1100px e as categorias paravam de sumir. */
-  var hide = Boolean(st.vodPicked) && (st.sec === 'movies' || st.sec === 'series') && isMobileDev;
-  document.body.classList.toggle('vod-cats-hidden', hide);
+  /* v27: categorias de Filmes/Séries SEMPRE numa coluna lateral (classe
+     vod-side no #gridView — ver o CSS): a lista fica à esquerda, visível
+     o tempo todo, e as capas ocupam a área ao lado; a categoria escolhida
+     filtra as capas ao lado. O desenho antigo (no celular as categorias
+     empilhavam EM CIMA das capas e sumiam ao escolher uma, classe
+     vod-cats-hidden) foi removido a pedido do usuário. */
+  var side = (st.sec === 'movies' || st.sec === 'series');
+  $('gridView').classList.toggle('vod-side', side);
+  document.body.classList.remove('vod-cats-hidden');
 }
 function syncVodPanels() {
   var isLive = (st.sec === 'live'), isFav = (st.sec === 'favs');
@@ -6402,9 +6427,12 @@ function renLeft() {
   for (var ci = 0; ci < cats.length; ci++) {
     (function(c) {
       var isOpen = (st.sec === 'live' && st.cat === c);
+      /* v27: na coluna lateral de Filmes/Séries a categoria ESCOLHIDA
+         fica destacada (active) — antes só o Ao Vivo marcava a aberta. */
+      var isSel = (st.cat === c);
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cat-btn' + (isOpen ? ' active' : '');
+      b.className = 'cat-btn' + ((isOpen || isSel) ? ' active' : '');
       b.innerHTML = '<span>' + (st.sec === 'live' ? (isOpen ? '▼ ' : '▸ ') : '') + escHtml(c) + '</span><span>' + counts[c] + '</span>';
       b.onclick = function() {
         if (st.sec === 'live') { st.cat = isOpen ? null : c; st.liveFilter = null; st.lim = 60; renLeft(); }
@@ -6413,6 +6441,7 @@ function renLeft() {
           $('liveRight').classList.add('hide'); $('vodRight').classList.remove('hide');
           renVodCovers();
           applyVodCats();
+          renLeft(); /* v27: redesenha a coluna para a escolhida ficar destacada */
         }
       };
       frag.appendChild(b);
@@ -8378,9 +8407,9 @@ on('bSpeedTest', 'click', runSpeedTest);
    O usuário toca e vê NA TELA o resultado: plugin não encontrado (quando
    window.ExoPlayer não existe), abriu e tocou, ou o erro exato do plugin.
    Usa um HLS público de teste (Mux) e EXATAMENTE a mesma chamada do
-   npPlay (inlineView:false + controlIcons {}): a tela cheia NATIVA do
-   plugin, por cima de tudo — é esse o modo que o uso real roda desde a
-   v26, então o teste prova o caminho de verdade. */
+   npPlay: a PlayerActivity do plugin willplayer-native (v27), tela
+   cheia nativa por cima de tudo — é esse o caminho que o uso real
+   roda, então o teste prova o caminho de verdade. */
 var _npTestTimer = null;
 function npTestMsg(msg) { var el = $('npTestResult'); if (el) el.textContent = msg; }
 function testNativePlayer() {
@@ -8400,9 +8429,9 @@ function testNativePlayer() {
      Configurações ANTES do show() para, ao fechar o player, o usuário
      cair de volta nelas (modo teste do npClose reabre em Testes com o
      veredito final).
-     v26: o vídeo de teste abre na tela cheia NATIVA do plugin
-     (inlineView:false, igual ao npPlay) — por cima de tudo, sem depender
-     de transparência nenhuma. O veredito inicial cobre o caso de o
+     v27: o vídeo de teste abre na PlayerActivity do plugin novo
+     (igual ao npPlay) — por cima de tudo, sem depender de
+     transparência nenhuma. O veredito inicial cobre o caso de o
      usuário apertar Voltar antes de o vídeo confirmar. */
   _npTestMode = true; _npTestVerdict = '⚠️ O teste foi encerrado antes de o vídeo confirmar.';
   try { closeSettings(); } catch (e) {}
@@ -8420,7 +8449,6 @@ function testNativePlayer() {
       aspectRatio: 'FILL_SCREEN',
       autoPlay: true,
       seekTo: 0,
-      inlineView: false,
       controller: { streamTitle: 'Teste do player nativo', streamDescription: 'Will Player TV', controlIcons: {} }
     }, function(ev) {
       try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
@@ -8441,9 +8469,10 @@ function testNativePlayer() {
         finish('❌ O player nativo abriu, mas deu erro ao tocar o vídeo de teste: ' + (ev.errorType || '') + ' ' + (ev.errorMessage || '') + '. O HTML5 continua como player principal.');
       }
       else if (ev.eventType === 'STOP_EVENT' || (ev.eventType === 'KEY_EVENT' && ev.eventKeycode === 'KEYCODE_BACK' && ev.eventAction === 'ACTION_DOWN')) {
-        /* v26: o usuário fechou a tela nativa do teste (Voltar ou o X do
-           plugin): o npClose em modo teste volta às Configurações >
-           Testes e mostra o veredito guardado (sucesso, se já tocou). */
+        /* v27: o usuário fechou a tela nativa do teste (Voltar na
+           PlayerActivity gera o STOP_EVENT): o npClose em modo teste
+           volta às Configurações > Testes e mostra o veredito guardado
+           (sucesso, se já tocou). */
         npClose(true);
       }
     }, function(err) {
