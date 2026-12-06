@@ -43,6 +43,14 @@
     <preference name="AndroidInsecureFileModeEnabled" value="true" />
     <preference name="MediaPlaybackRequiresUserAction" value="false" />
 
+    <!-- v31: a WebView passa a se apresentar com o MESMO User-Agent de
+         navegador que o player nativo usa nas requisicoes de stream.
+         Paineis Xtream costumam barrar o UA padrao da WebView (o token
+         "; wv)") com 403 — era o suspeito n. 1 do player pequeno
+         (HTML5) nao tocar nesses servidores. O app registra o UA em
+         uso no log de diagnostico na abertura. -->
+    <preference name="OverrideUserAgent" value="Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36" />
+
     <!-- As duas opções: abre na horizontal, igual ao XC IPTV, mas o usuário pode escolher continuar em pé -->
     <preference name="Orientation" value="default" />
     <preference name="Fullscreen" value="true" />
