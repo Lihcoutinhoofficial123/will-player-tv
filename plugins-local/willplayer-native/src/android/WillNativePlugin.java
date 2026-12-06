@@ -4,6 +4,14 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.media3.ui.PlayerView;
 
 import org.apache.cordova.CallbackContext;
 import org.apache.cordova.CordovaPlugin;
@@ -29,17 +37,30 @@ import org.json.JSONObject;
  */
 public class WillNativePlugin extends CordovaPlugin {
 
+    /* v31: a view EMBUTIDA (player pequeno) — um FrameLayout com a
+       PlayerView do player compartilhado (NativePlayerCore), filho da
+       view-raiz da MainActivity, posicionado no retângulo (dp) que o
+       JS manda. Estático porque a instância do plugin pode ser
+       recriada pelo Cordova; a view pertence à Activity. */
+    private static FrameLayout inlineContainer;
+    private static PlayerView inlineView;
+    private static boolean inlineAttached = false;
+
     @Override
     public boolean execute(String action, JSONArray data, CallbackContext callbackContext) {
         try {
             if (action.equals("show")) {
                 return handleShow(data, callbackContext);
+            } else if (action.equals("showInline")) {
+                return handleShowInline(data, callbackContext);
+            } else if (action.equals("setInlineRect")) {
+                return handleSetInlineRect(data, callbackContext);
+            } else if (action.equals("hideInline")) {
+                return handleHideInline(callbackContext);
+            } else if (action.equals("toFullscreen")) {
+                return handleToFullscreen(callbackContext);
             } else if (action.equals("close")) {
-                runOnPlayerActivity(new ActivityAction() {
-                    @Override public void run(PlayerActivity a) { a.closeFromJs(); }
-                });
-                callbackContext.success();
-                return true;
+                return handleClose(callbackContext);
             } else if (action.equals("getState")) {
                 callbackContext.success(PlayerSession.statePayload());
                 return true;
@@ -54,47 +75,61 @@ public class WillNativePlugin extends CordovaPlugin {
                 callbackContext.success(o);
                 return true;
             } else if (action.equals("play")) {
-                runOnPlayerActivity(new ActivityAction() {
+                runTransport(new ActivityAction() {
                     @Override public void run(PlayerActivity a) { a.play(); }
+                }, new Runnable() {
+                    @Override public void run() { NativePlayerCore.play(); }
                 });
                 callbackContext.success();
                 return true;
             } else if (action.equals("pause")) {
-                runOnPlayerActivity(new ActivityAction() {
+                runTransport(new ActivityAction() {
                     @Override public void run(PlayerActivity a) { a.pause(); }
+                }, new Runnable() {
+                    @Override public void run() { NativePlayerCore.pause(); }
                 });
                 callbackContext.success();
                 return true;
             } else if (action.equals("playPause")) {
-                runOnPlayerActivity(new ActivityAction() {
+                runTransport(new ActivityAction() {
                     @Override public void run(PlayerActivity a) { a.playPause(); }
+                }, new Runnable() {
+                    @Override public void run() { NativePlayerCore.playPause(); }
                 });
                 callbackContext.success();
                 return true;
             } else if (action.equals("stop")) {
-                runOnPlayerActivity(new ActivityAction() {
+                runTransport(new ActivityAction() {
                     @Override public void run(PlayerActivity a) { a.stopPlayback(); }
+                }, new Runnable() {
+                    @Override public void run() { NativePlayerCore.stopPlayback(); }
                 });
                 callbackContext.success();
                 return true;
             } else if (action.equals("seekTo")) {
                 final long ms = data.optLong(0, 0);
-                runOnPlayerActivity(new ActivityAction() {
+                runTransport(new ActivityAction() {
                     @Override public void run(PlayerActivity a) { a.seekTo(ms); }
+                }, new Runnable() {
+                    @Override public void run() { NativePlayerCore.seekTo(ms); }
                 });
                 callbackContext.success();
                 return true;
             } else if (action.equals("seekBy")) {
                 final long ms = data.optLong(0, 0);
-                runOnPlayerActivity(new ActivityAction() {
+                runTransport(new ActivityAction() {
                     @Override public void run(PlayerActivity a) { a.seekBy(ms); }
+                }, new Runnable() {
+                    @Override public void run() { NativePlayerCore.seekBy(ms); }
                 });
                 callbackContext.success();
                 return true;
             } else if (action.equals("setPlaybackSpeed")) {
                 final float speed = (float) data.optDouble(0, 1.0);
-                runOnPlayerActivity(new ActivityAction() {
+                runTransport(new ActivityAction() {
                     @Override public void run(PlayerActivity a) { a.setPlaybackSpeed(speed); }
+                }, new Runnable() {
+                    @Override public void run() { NativePlayerCore.setPlaybackSpeed(speed); }
                 });
                 callbackContext.success();
                 return true;
@@ -204,6 +239,27 @@ public class WillNativePlugin extends CordovaPlugin {
         });
     }
 
+    /* v31: os controles de TRANSPORTE (play/pause/seek...) valem para a
+       SESSAO, esteja ela na tela cheia ou no player pequeno: sem a
+       PlayerActivity aberta, eles vao direto ao player compartilhado
+       (na UI thread da MainActivity). */
+    private void runTransport(final ActivityAction action, final Runnable coreAction) {
+        final PlayerActivity a = PlayerSession.activity;
+        if (a != null) {
+            a.runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try { action.run(a); } catch (Throwable ignored) {}
+                }
+            });
+        } else if (coreAction != null) {
+            cordova.getActivity().runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try { coreAction.run(); } catch (Throwable ignored) {}
+                }
+            });
+        }
+    }
+
     private boolean handleShow(JSONArray data, final CallbackContext callbackContext) throws JSONException {
         JSONObject params = data.optJSONObject(0);
         if (params == null) {
@@ -227,10 +283,18 @@ public class WillNativePlugin extends CordovaPlugin {
         }
         // O callback DESTE show e o canal de eventos do video (persistente).
         PlayerSession.eventCallback = callbackContext;
+        /* v31: um show() de tela cheia e uma sessao NOVA — nao esta
+           ancorada no player pequeno (a ancora so existe via
+           showInline/toFullscreen). */
+        PlayerSession.returnToInline = false;
+        PlayerSession.detachToInline = false;
         PlayerSession.resetSnapshot();
         cordova.getActivity().runOnUiThread(new Runnable() {
             @Override public void run() {
                 try {
+                    /* A view embutida sai de cena: a sessao segue na
+                       tela cheia (a PlayerActivity anexa a sua view). */
+                    detachInlineView();
                     cordova.getActivity().startActivity(intent);
                 } catch (Throwable t) {
                     try { callbackContext.error(String.valueOf(t.getMessage())); } catch (Throwable ignored) {}
@@ -242,6 +306,256 @@ public class WillNativePlugin extends CordovaPlugin {
         PluginResult keepOpen = new PluginResult(PluginResult.Status.NO_RESULT);
         keepOpen.setKeepCallback(true);
         callbackContext.sendPluginResult(keepOpen);
+        return true;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* v31: PLAYER EMBUTIDO (player pequeno)                               */
+    /* ------------------------------------------------------------------ */
+
+    /* Fecha a sessao de verdade, esteja ela na tela cheia ou so no
+       player pequeno. Sem Activity, o TIMEUPDATE final + STOP_EVENT
+       saem daqui (na tela cheia quem emite e a PlayerActivity) e o
+       player compartilhado e liberado. */
+    private boolean handleClose(final CallbackContext callbackContext) {
+        PlayerSession.returnToInline = false;
+        PlayerSession.detachToInline = false;
+        final PlayerActivity a = PlayerSession.activity;
+        cordova.getActivity().runOnUiThread(new Runnable() {
+            @Override public void run() {
+                detachInlineView();
+                if (a != null) {
+                    try { a.closeFromJs(); } catch (Throwable ignored) {}
+                } else if (NativePlayerCore.hasPlayer()) {
+                    try {
+                        NativePlayerCore.updateSnapshot();
+                        JSONObject t = new JSONObject();
+                        t.put("eventType", "TIMEUPDATE_EVENT");
+                        t.put("position", PlayerSession.positionMs);
+                        PlayerSession.emit(t);
+                        JSONObject o = new JSONObject();
+                        o.put("eventType", "STOP_EVENT");
+                        o.put("position", PlayerSession.positionMs);
+                        o.put("duration", PlayerSession.durationMs);
+                        PlayerSession.emit(o);
+                    } catch (Throwable ignored) {}
+                    NativePlayerCore.release();
+                }
+            }
+        });
+        callbackContext.success();
+        return true;
+    }
+
+    /* Abre o stream na view embutida (ou reanexa a MESMA sessao que ja
+       esta no player compartilhado — sem conexao nova). O canal de
+       eventos e o mesmo do show(). */
+    private boolean handleShowInline(JSONArray data, final CallbackContext callbackContext) throws JSONException {
+        JSONObject params = data.optJSONObject(0);
+        if (params == null) {
+            callbackContext.error("showInline: parametros ausentes");
+            return true;
+        }
+        final String url = params.optString("url", null);
+        if (url == null || url.length() == 0) {
+            callbackContext.error("showInline: url ausente");
+            return true;
+        }
+        final long seekTo = params.optLong("seekTo", 0);
+        final boolean autoPlay = params.optBoolean("autoPlay", true);
+        final boolean forceReload = params.optBoolean("forceReload", false);
+        final JSONObject rect = params.optJSONObject("rect");
+        PlayerSession.returnToInline = params.optBoolean("returnToInline", false);
+        PlayerSession.eventCallback = callbackContext;
+        registerInlineAttacher();
+        final Activity act = cordova.getActivity();
+        act.runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    /* "Mesma sessao" so vale com o player VIVO naquele
+                       stream: depois de um stop() (o repreparo de
+                       SOURCE para o player antes de repreparar), o
+                       estado volta a IDLE e a carga TEM que acontecer
+                       de novo — senao o repreparo nao recarregaria
+                       nada e o player pequeno ficaria mudo. */
+                    boolean sameSession = false;
+                    if (NativePlayerCore.hasPlayer() && url.equals(NativePlayerCore.currentUrl)) {
+                        try {
+                            sameSession = NativePlayerCore.player.getPlaybackState()
+                                    != androidx.media3.common.Player.STATE_IDLE;
+                        } catch (Throwable ignored) { sameSession = false; }
+                    }
+                    boolean needLoad = !sameSession || forceReload;
+                    if (needLoad) PlayerSession.resetSnapshot();
+                    attachInlineView(act);
+                    if (rect != null) applyInlineRect(rect);
+                    if (needLoad) {
+                        NativePlayerCore.load(act, url, seekTo, autoPlay);
+                    } else if (seekTo > 0) {
+                        NativePlayerCore.seekTo(seekTo);
+                    }
+                    NativePlayerCore.startTimeUpdates();
+                } catch (Throwable t) {
+                    NativePlayerCore.emitErrorEvent("UNEXPECTED",
+                            "o player pequeno nao conseguiu abrir: " + NativePlayerCore.rootMessage(t));
+                }
+            }
+        });
+        PluginResult keepOpen = new PluginResult(PluginResult.Status.NO_RESULT);
+        keepOpen.setKeepCallback(true);
+        callbackContext.sendPluginResult(keepOpen);
+        return true;
+    }
+
+    /* O gancho que a PlayerActivity chama ao fechar em modo detach:
+       reanexa a view embutida para a sessao continuar no pequeno. */
+    private void registerInlineAttacher() {
+        PlayerSession.inlineAttacher = new Runnable() {
+            @Override public void run() {
+                try { attachInlineView(cordova.getActivity()); } catch (Throwable ignored) {}
+            }
+        };
+    }
+
+    /* Anexa (criando se preciso) a view embutida na raiz da
+       MainActivity e liga a PlayerView ao player compartilhado. */
+    private void attachInlineView(Activity act) {
+        ViewGroup root = (ViewGroup) act.findViewById(android.R.id.content);
+        if (root == null) return;
+        if (inlineContainer == null || inlineContainer.getParent() != root) {
+            if (inlineContainer != null && inlineContainer.getParent() != null) {
+                ((ViewGroup) inlineContainer.getParent()).removeView(inlineContainer);
+            }
+            inlineContainer = new FrameLayout(act);
+            inlineView = new PlayerView(act);
+            inlineView.setUseController(true);
+            inlineView.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
+            inlineView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+            inlineContainer.addView(inlineView, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            /* Botao de expandir no canto da view pequena: o toque
+               avisa o JS (INLINE_TAP_EVENT), que promove a MESMA
+               sessao para a tela cheia via toFullscreen(). */
+            TextView expand = new TextView(act);
+            expand.setText("⛶");
+            expand.setTextColor(0xFFFFFFFF);
+            expand.setTextSize(20);
+            expand.setGravity(Gravity.CENTER);
+            expand.setBackgroundColor(0x66000000);
+            expand.setPadding(10, 4, 10, 6);
+            FrameLayout.LayoutParams ep = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+            ep.gravity = Gravity.TOP | Gravity.END;
+            ep.setMargins(0, 8, 8, 0);
+            expand.setLayoutParams(ep);
+            expand.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    try {
+                        JSONObject o = new JSONObject();
+                        o.put("eventType", "INLINE_TAP_EVENT");
+                        PlayerSession.emit(o);
+                    } catch (Throwable ignored) {}
+                }
+            });
+            inlineContainer.addView(expand);
+            root.addView(inlineContainer);
+        }
+        inlineView.setPlayer(NativePlayerCore.ensurePlayer(act));
+        PlayerSession.attachedView = inlineView;
+        inlineContainer.setVisibility(View.VISIBLE);
+        inlineContainer.bringToFront();
+        inlineAttached = true;
+    }
+
+    /* Desanexa a view embutida (a sessao continua no player
+       compartilhado — quem decide encerrar e o close()/release). */
+    private void detachInlineView() {
+        try {
+            if (inlineView != null) inlineView.setPlayer(null);
+            if (PlayerSession.attachedView == inlineView) PlayerSession.attachedView = null;
+            if (inlineContainer != null) {
+                inlineContainer.setVisibility(View.GONE);
+                if (inlineContainer.getParent() != null) {
+                    ((ViewGroup) inlineContainer.getParent()).removeView(inlineContainer);
+                }
+            }
+        } catch (Throwable ignored) {}
+        inlineAttached = false;
+    }
+
+    private int dpToPx(Activity act, double dp) {
+        return (int) Math.round(dp * act.getResources().getDisplayMetrics().density);
+    }
+
+    /* Posiciona a view embutida no retangulo (dp) que o JS calculou
+       sobre o <video> da tela de canais. Largura/altura 0 = esconder
+       sem encerrar a sessao. */
+    private void applyInlineRect(JSONObject rect) {
+        if (inlineContainer == null) return;
+        Activity act = cordova.getActivity();
+        int w = dpToPx(act, rect.optDouble("width", 0));
+        int h = dpToPx(act, rect.optDouble("height", 0));
+        if (w <= 0 || h <= 0) {
+            inlineContainer.setVisibility(View.GONE);
+            return;
+        }
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h);
+        lp.leftMargin = dpToPx(act, rect.optDouble("x", 0));
+        lp.topMargin = dpToPx(act, rect.optDouble("y", 0));
+        lp.gravity = Gravity.TOP | Gravity.START;
+        inlineContainer.setLayoutParams(lp);
+        inlineContainer.setVisibility(View.VISIBLE);
+        inlineContainer.bringToFront();
+    }
+
+    private boolean handleSetInlineRect(JSONArray data, final CallbackContext callbackContext) {
+        final JSONObject rect = data.optJSONObject(0);
+        cordova.getActivity().runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try { if (rect != null) applyInlineRect(rect); } catch (Throwable ignored) {}
+            }
+        });
+        callbackContext.success();
+        return true;
+    }
+
+    private boolean handleHideInline(final CallbackContext callbackContext) {
+        cordova.getActivity().runOnUiThread(new Runnable() {
+            @Override public void run() { detachInlineView(); }
+        });
+        callbackContext.success();
+        return true;
+    }
+
+    /* Promove a MESMA sessao do player pequeno para a tela cheia: a
+       PlayerActivity abre em modo attach (sem recarregar o stream). */
+    private boolean handleToFullscreen(final CallbackContext callbackContext) {
+        final PlayerActivity existing = PlayerSession.activity;
+        if (existing != null && !existing.isFinishing()) {
+            callbackContext.success();
+            return true;
+        }
+        if (!NativePlayerCore.hasPlayer()) {
+            callbackContext.error("sem sessao no player pequeno");
+            return true;
+        }
+        /* Re-registra o gancho: se o usuario voltar desta tela cheia,
+           a sessao retorna a view embutida de novo. */
+        registerInlineAttacher();
+        final Activity act = cordova.getActivity();
+        act.runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    detachInlineView();
+                    Intent intent = new Intent(act, PlayerActivity.class);
+                    intent.putExtra(PlayerActivity.EXTRA_ATTACH_ONLY, true);
+                    act.startActivity(intent);
+                    callbackContext.success();
+                } catch (Throwable t) {
+                    try { callbackContext.error(String.valueOf(t.getMessage())); } catch (Throwable ignored) {}
+                }
+            }
+        });
         return true;
     }
 
@@ -342,6 +656,7 @@ public class WillNativePlugin extends CordovaPlugin {
         if (a != null) {
             try { a.finish(); } catch (Exception ignored) {}
         }
+        try { detachInlineView(); } catch (Throwable ignored) {}
         PlayerSession.eventCallback = null;
         super.onDestroy();
     }
