@@ -8867,7 +8867,7 @@ function npPip(quiet, fromPending) {
            CADA abertura (log da v30). Antes do primeiro STATE, a
            recusa transitória (ainda não abriu / não começou / sem
            primeiro plano / fechando) só reagenda (se veio do pendente)
-           ou é ignorada em silêncio (se veio do autoPip). Recusa
+           ou é ignorada em silêncio. Recusa
            DEFINITIVA (sem suporte, permissão desligada) cai no fluxo
            normal mesmo na abertura: é negação de verdade e o usuário
            que tocou no botão merece a resposta. */
@@ -9007,11 +9007,25 @@ function togglePip() {
    se já estiver nele, e sem abrir se o vídeo estiver pausado/parado). */
 function autoPip() {
   try {
-    /* v31: com a tela nativa ainda ABRINDO (sem o primeiro STATE), o
-       'pause' é a própria subida da PlayerActivity — não é o usuário
-       saindo do app: não pede janelinha (era a origem do ruído
-       "recusada" a cada abertura). */
-    if (st._npActive) { if (!st._npSawState) return; npPip(true); return; }
+    /* v38: com o player NATIVO ativo, o auto-PiP do JS não pede a
+       janelinha — NUNCA. O 'pause'/visibilitychange da MainActivity
+       disparam também quando a PRÓPRIA PlayerActivity sobe (abertura
+       do show() e promoção do pequeno para a tela cheia): no log da
+       v37 era este ramo que chamava o createPIPMode nessas horas —
+       na PROMOÇÃO, a Activity recém-aberta estava retomada e tocando,
+       ACEITAVA a janelinha e a tela cheia nascia no PiP por ~2s, até
+       o usuário tocar nela para expandir; na ABERTURA do show(), o
+       primeiro STATE chegava antes do 'pause' e a guarda da v31 (sem
+       STATE) não segurava: gravava "janelinha recusada: o video ainda
+       nao comecou a tocar" a cada filme; e no player pequeno (sem
+       Activity nenhuma) gravava "o player nativo nao esta aberto".
+       Quem cuida do gesto de sair do app com o NATIVO em tela cheia
+       é a própria PlayerActivity (onUserLeaveHint → PiP), sem passar
+       pelo JS; e no player pequeno o createPIPMode nem tem Activity
+       para agir — o ramo nativo do autoPip nunca entregou uma
+       janelinha válida, só os três defeitos acima. O PiP por BOTÃO
+       (togglePip/pipViaNative → pipMaybeEnter → npPip) segue intacto. */
+    if (st._npActive) return;
     var v = activeVid();
     if (!v || v.paused || v.ended) return;
     if (document.pictureInPictureElement) return;
