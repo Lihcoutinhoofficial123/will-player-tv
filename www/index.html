@@ -2634,7 +2634,15 @@ var AUTO_RETRY_DELAYS = [2500, 6000, 12000];
    imediata tomou outro 403: painel Xtream costuma aceitar 1 conexão
    por usuário e a anterior ainda não tinha liberado a vaga.) */
 function hostKeyOf(url) {
-  try { var m = String(url || '').match(/^https?:\/\/([^\/:?#]+(?::[0-9]+)?)/i); return m ? m[1].toLowerCase() : ''; } catch (e) { return ''; }
+  /* v37: a chave é o HOSTNAME puro, SEM porta. O mesmo painel aparece
+     sob URLs diferentes — o catálogo monta a URL do filme como
+     direct_source || stream_url || canônica, e a base da conta
+     (st.creds.h) é outra string, digitada/normalizada à parte — e a
+     marca de nativo-direto é DO PAINEL, não da variante de URL. Com a
+     chave host:porta exata da v35, a reabertura do log da v36
+     (15:15:32) ciclou HLS→TS→elemento com o host marcado às 15:14:45:
+     as chaves da marca e da checagem não batiam entre as variantes. */
+  try { var m = String(url || '').match(/^https?:\/\/([^\/:?#]+)/i); return m ? m[1].toLowerCase() : ''; } catch (e) { return ''; }
 }
 function nativeHostsMap() { try { var o = JSON.parse(Mem.g('wp_nhosts', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
 function isNativeHost(url) { var hk = hostKeyOf(url); if (!hk) return false; return !!nativeHostsMap()[hk]; }
@@ -2853,6 +2861,24 @@ function npHideUI() {
     var b = $('npBar'); if (b) b.classList.add('hide');
   } catch (e) {}
 }
+/* v37: consome a agenda de pouso de emergência gravada quando o
+   attachInline é recusado: reabre o item DIRETO no player pequeno
+   nativo pela porta do play() (host marcado → npPlaySmart →
+   npInlineWanted no contexto → showInline), retomando da posição
+   salva (o npClose acabou de gravar o resume). Nunca passa pelo
+   ciclo de motores da WebView. Sem agenda, com a sessão de tela
+   cheia ainda viva (quem consome é o npClose do STOP) ou com o
+   usuário já em outro item, não faz nada. */
+function npReopenInlineAfterRefusal() {
+  var ag = st._npReopenInline;
+  if (!ag || !ag.it) return;
+  if (st._npActive) return; /* a tela cheia ainda vive: o consumo é no npClose do STOP */
+  st._npReopenInline = null;
+  var it = ag.it;
+  if (st.cur !== it && st.pl !== it) return; /* o usuário já foi para outro item */
+  try { diagLog('NATIVO', 'attach recusado: reabrindo DIRETO no PLAYER PEQUENO nativo (host marcado, sem ciclo da WebView) — ' + diagItemLabel(it)); } catch (e) {}
+  try { play(it, st.cl, false); } catch (e) {}
+}
 function npClose(saveIt) {
   npGuardClear();
   /* v30: o npClose NÃO cancela mais a janelinha pendente. No log da v29
@@ -2887,6 +2913,10 @@ function npClose(saveIt) {
     try { openSettings(); openSetSec('setSecSpeed'); } catch (e) {}
     try { if (_npTestVerdict) npTestMsg(_npTestVerdict); } catch (e) {}
   }
+  /* v37: pouso de emergência do Voltar — se o attachInline foi
+     recusado para a sessão que acabou de fechar, reabre o item
+     DIRETO no player pequeno nativo (host marcado, sem WebView) */
+  try { npReopenInlineAfterRefusal(); } catch (e) {}
 }
 /* v18.2: o nativo era o PRIMEIRO e falhou — volta sozinho para o HTML5
    (que tenta hls → ts → native). Só uma vez por toque (_npSkipped).
@@ -3119,6 +3149,7 @@ function npPlay(it, resumeMs, first, force) {
   st._npStarted = 0; st._npWait = 0; /* v22: vigia de partida (ver npStartWatch) */
   st._npSawState = false; st._npRepreparing = false; /* v31: fase de abertura (PiP) + repreparo com cooldown */
   st._npInline = false; /* v31: esta abertura é na tela cheia (a embutida tem o npPlayInline) */
+  st._npReopenInline = null; /* v37: abertura nova aposenta a agenda de pouso de emergência */
   st._npAnchor = npAnchorWanted(it); /* v34: a decisão de âncora pelo contexto continua calculada aqui, mas virou flag SO DO JS — ela NÃO é enviada ao plugin na abertura (o show() vai sem returnToInline e nenhum anexador é registrado, como na v31). Ela só é consultada no momento do Voltar, quando a PlayerActivity avisa o app (MODE_EVENT 'back'): com caixa de mini no contexto, o app pede o attach preguicoso (attachInline) e a MESMA sessão continua no player pequeno; sem caixa, fecha de verdade. */
   st._npInPip = false; /* v32 (item 6): sessão nova — ainda não entrou na janelinha */
   npShowUI(it);
@@ -3261,6 +3292,7 @@ function npPlayInline(it, resumeMs) {
   var myNp = st.playId;
   st._npActive = true; st._npItem = it;
   st._npInline = true; st._npAnchor = true;
+  st._npReopenInline = null; /* v37: idem npPlay — abertura nova aposenta a agenda */
   st._npInPip = false; /* v32 (item 6): sessão nova — ainda não entrou na janelinha */
   st._npPosMs = resumeMs || 0; st._npDurMs = 0; st._npLastSave = 0; st._npNoVid = 0;
   st._npStarted = 0; st._npWait = 0;
@@ -3369,7 +3401,19 @@ function npOnModeEvent(ev, it, myNp) {
         try { diagLog('NATIVO', 'Voltar na tela cheia — continuando no PLAYER PEQUENO (attach preguicoso, sem nova carga) — ' + diagItemLabel(it)); } catch (e) {}
         window.ExoPlayer.attachInline({ url: it.url || '' }, function() {}, function(msg) {
           try { diagLog('ERRO', 'attachInline recusado pelo plugin (' + String(msg || 'sem detalhe') + ') — fechando a tela cheia — ' + diagItemLabel(it)); } catch (e) {}
+          /* v37: recusa de verdade = a sessão viva não é esta (trocada
+             ou já encerrada — a causa vem na mensagem do plugin). Se o
+             host é de nativo-direto, o pouso NÃO cai no ciclo da
+             WebView: agenda a reabertura DIRETO no player pequeno
+             nativo — o npClose consome a agenda ao processar o STOP
+             deste fechamento (ver npReopenInlineAfterRefusal). Sem
+             host marcado, segue o fechamento de sempre. */
+          if (isNativeHostForItem(it)) st._npReopenInline = { it: it, pos: st._npPosMs || 0 };
           try { window.ExoPlayer.close(function() {}, function() {}); } catch (e) {}
+          /* se o STOP já tinha sido processado (a Activity fechou na
+             janela de graça antes desta resposta), o npClose já
+             passou: a agenda é consumida por aqui */
+          setTimeout(function() { try { npReopenInlineAfterRefusal(); } catch (e) {} }, 900);
         });
       } else {
         try { diagLog('NATIVO', 'Voltar na tela cheia — SEM pouso no pequeno (âncora=' + (st._npAnchor ? 'sim' : 'não') + ', sessão ativa=' + (st._npActive ? 'sim' : 'não') + ', já no pequeno=' + (st._npInline ? 'sim' : 'não') + ', attachInline=' + ((window.ExoPlayer && window.ExoPlayer.attachInline) ? 'sim' : 'não') + ') — fechando — ' + diagItemLabel(it)); } catch (e) {}
@@ -5533,7 +5577,7 @@ var spdIdx = 2, fitContain = true;
 
 function play(it, ls, fs, fe, fromNp) {
   if (!it || !it.url) return;
-  if (!fe && !fromNp) { it._tries = 0; it._npSkipped = 0; it._npFs = 0; it._npTried = 0; if (!it._autoRound) { st._autoRounds = 0; st._pipPending = false; st._openIdNow = (st._openIdNow || 0) + 1; st._playingSince = 0; st._budgetRenewedFor = 0; it._html5NoStart = false; it._hostMarkedForOpen = false; } it._openId = st._openIdNow || 0; it._autoRound = false; } /* toque novo no canal = orçamento novo de tentativas (v30: o toque novo também cancela a janelinha que estivesse armada de um failover anterior; a rodada automática, não); (v21: _npTried também zera — sem isso, depois da 1ª tentativa o tryNp nunca mais tentava o ExoPlayer naquele item); a retentativa passa o motor e mantém; o retorno do nativo (fromNp) não zera o _npSkipped. v30: a rodada da reconexão automática (_autoRound) NÃO zera o contador de rodadas — é ele que impede o loop infinito. v31: o toque novo também carimba a abertura (it._openId) — é a ela que o contador de rodadas do scheduleAutoRetry pertence */
+  if (!fe && !fromNp) { it._tries = 0; it._npSkipped = 0; it._npFs = 0; it._npTried = 0; st._npReopenInline = null; if (!it._autoRound) { st._autoRounds = 0; st._pipPending = false; st._openIdNow = (st._openIdNow || 0) + 1; st._playingSince = 0; st._budgetRenewedFor = 0; it._html5NoStart = false; it._hostMarkedForOpen = false; } it._openId = st._openIdNow || 0; it._autoRound = false; } /* toque novo no canal = orçamento novo de tentativas (v30: o toque novo também cancela a janelinha que estivesse armada de um failover anterior; a rodada automática, não); (v21: _npTried também zera — sem isso, depois da 1ª tentativa o tryNp nunca mais tentava o ExoPlayer naquele item); a retentativa passa o motor e mantém; o retorno do nativo (fromNp) não zera o _npSkipped. v30: a rodada da reconexão automática (_autoRound) NÃO zera o contador de rodadas — é ele que impede o loop infinito. v31: o toque novo também carimba a abertura (it._openId) — é a ela que o contador de rodadas do scheduleAutoRetry pertence */
   st._reloadTried = false;
   stop();
   st.playId = (st.playId || 0) + 1;
@@ -5780,13 +5824,20 @@ function showSlow(failType) {
     if (isV) { it._resumeAt = 0; clearResumeFor(it); onVodEnded(it, 'html5'); } /* v25: terminou → nada de retomar posição velha numa reabertura */
   };
 
-  /* v31 (item 4): o primeiro prazo é de ~8s SEM NENHUM dado
+  /* v31 (item 4): o primeiro prazo é SEM NENHUM dado
      (readyState < 2) — no log da v30 uma tentativa HLS ficou 15s muda
      antes de qualquer reação. O prazo antigo de 15s para VOD existia
      para não descartar o progresso de servidores lentos, mas ele só
      dispara quando NÃO chegou nada (readyState < 2): carregamento com
      progresso (readyState >= 2, ainda sem 'playing') quem vigia é o
-     st.wd abaixo, sem descartar o que já baixou. */
+     st.wd abaixo, sem descartar o que já baixou.
+     v37: o prazo de VOD caiu de ~8s para 4s (pedido do usuário: filme
+     "demorando demais pra abrir" — no log da v36 a 1ª abertura pagou
+     os 8s inteiros do elemento antes do pulo pro nativo). O corte é
+     seguro pelo mesmo motivo de sempre: ele só dispara com ZERO dado
+     (readyState < 2) e a primeira reação é o jumpNativeNoStart (o
+     nativo); se o nativo falhar, o retorno ao HTML5 segue o ciclo. O
+     prazo do AO VIVO (5s) não muda. */
   st.tm = setTimeout(function() {
     if (myPlay !== st.playId) return;
     if (v.readyState < 2) {
@@ -5803,7 +5854,7 @@ function showSlow(failType) {
       }
       else showSlow(noStartT);
     }
-  }, isV ? 8000 : 5000);
+  }, isV ? 4000 : 5000);
 
   if (eg === 'hls' && window.Hls && Hls.isSupported()) {
     var isLive = it.type === 'live';
@@ -6186,14 +6237,25 @@ var FUT_BROADCASTERS = /espn|sportv|premiere|fox\s*sports|tnt\s*sports|band\s*sp
 /* v16.1 (defeito 2): cada liga tem a sua emissora esperada no Brasil — o fallback
    antigo devolvia o PRIMEIRO canal esportivo da lista (o mesmo para todos os jogos).
    A busca é sempre NA LISTA AO VIVO do usuário (nada hardcoded de canal/servidor);
-   se a liga não tiver canal correspondente na lista, o jogo fica SEM chip. */
+   se a liga não tiver canal correspondente na lista, o jogo fica SEM chip.
+   v37: mapa conferido com os direitos REAIS no Brasil — Bundesliga e
+   Ligue 1 NÃO são de SporTV/ESPN aqui (são da CazéTV/streaming): o
+   mapa antigo FABRICAVA pousos errados (jogo alemão carimbado na
+   ESPN). La Liga, Premier League e Serie A seguem na ESPN (ESPN/
+   Disney+); Brasileirão é Premiere/SporTV; Champions é TNT Sports
+   com jogos na ESPN. A Globo também transmite jogos do Brasileirão,
+   mas NÃO entra no palpite: ela só tem PARTE dos jogos, e carimbar
+   todo jogo nela seria fabricar pouso — jogo da Globo casa pela
+   EVIDÊNCIA do EPG (a v37 busca o EPG do canal dela justamente para
+   isso). Liga sem emissora conhecida NÃO entra no mapa — sem chute,
+   o jogo só casa via EPG. */
 var FUT_LEAGUE_CHANNELS = {
   'bra.1': [/premiere/i, /sportv/i],
   'esp.1': [/espn/i],
   'eng.1': [/espn/i],
   'ita.1': [/espn/i],
-  'ger.1': [/sportv/i, /espn/i],
-  'fra.1': [/espn/i],
+  'ger.1': [/cazetv/i],
+  'fra.1': [/cazetv/i],
   'uefa.champions': [/tnt\s*sports/i, /espn/i]
 };
 function futSportsChannels() {
@@ -6278,12 +6340,24 @@ function futMatchEpg(info, leagueId, gameMs) {
   }
   var best = null, bestHit = 0, tie = false;
   var sports = futSportsChannels();
+  /* v37: canal com EPG buscado entra na varredura mesmo fora do
+     filtro de "esportivos" (a Globo, por exemplo, costuma ficar na
+     categoria geral) — quem manda é ter EPG, não o nome da categoria */
+  var seenCh = {};
+  for (var si = 0; si < sports.length; si++) seenCh[sports[si].sid] = 1;
+  var allLive = st.live || [];
+  for (var ai = 0; ai < allLive.length; ai++) { var ach = allLive[ai]; if (ach && ach.sid && st.futEpg[ach.sid] && !seenCh[ach.sid]) { sports.push(ach); seenCh[ach.sid] = 1; } }
   for (var i = 0; i < sports.length; i++) {
     var ch = sports[i];
     var e = st.futEpg[ch.sid];
     if (!e) continue;
-    var progs = [{ title: e.title, start: e.start, end: e.end }];
-    if (e.nextTitle) progs.push({ title: e.nextTitle, start: e.nextStart, end: e.nextEnd });
+    /* v37: o EPG guardado agora traz a GRADE (lista de programas) —
+       o jogo pode ser o 3º ou 4º programa do dia, não só o atual ou
+       o seguinte (com limit=2 o tier de EPG nunca confirmava jogo
+       que começava mais tarde). Sem lista (cache antigo), vale o
+       par atual/seguinte de sempre. */
+    var progs = (e.list && e.list.length) ? e.list : [{ title: e.title, start: e.start, end: e.end }];
+    if ((!e.list || !e.list.length) && e.nextTitle) progs.push({ title: e.nextTitle, start: e.nextStart, end: e.nextEnd });
     for (var p = 0; p < progs.length; p++) {
       if (!progs[p].title) continue;
       var t = futNormalize(progs[p].title);
@@ -6513,21 +6587,53 @@ function futLoadEpg() {
   if (!st.creds) return;
   if (st.futEpgLoading) return;
   if (st.futEpgAt && (Date.now() - st.futEpgAt) < 15 * 60 * 1000) return; /* EPG recente: nao busca de novo */
-  var sports = futSportsChannels().slice(0, 12);
-  if (!sports.length) return;
+  /* v37: a busca mira os canais que o match REALMENTE usaria — o
+     flagship (e o 2º) de cada família de emissora presente na lista —
+     em vez dos 12 primeiros "esportivos" na ordem do painel. Na lista
+     grande do usuário (log da v36: 14 jogos, ZERO confirmações de
+     EPG), os canais que transmitem os jogos ficavam FORA da amostra:
+     a ordem do painel põe dezenas de variantes na frente e o recorte
+     de 12 nunca chegava neles. Sem nenhuma família na lista, vale a
+     amostra antiga de canais esportivos. A grade pedida também
+     cresceu (limit=6): com atual+seguinte, jogo que começa mais
+     tarde nunca era confirmado. Teto de ~24 canais e de ~15s por
+     rodada: a evidência de EPG é buscada em tempo limitado, e a
+     tela redesenha quando ela chega (as decisões podem SUBIR de
+     tier — o log registra a troca). */
+  var targets = [], seenSid = {};
+  function pushCh(ch) { if (ch && ch.sid && !seenSid[ch.sid]) { seenSid[ch.sid] = 1; targets.push(ch); } }
+  var famOrder = ['espn', 'sportv', 'premiere', 'tnt', 'globo', 'band', 'bandsports', 'sbt', 'record', 'cazetv', 'fox', 'dazn', 'paramount', 'disney', 'combate', 'nossofutebol', 'prime', 'max'];
+  for (var f = 0; f < famOrder.length && targets.length < 24; f++) {
+    var fam = null;
+    for (var q = 0; q < FUT_FAMILIES.length; q++) { if (FUT_FAMILIES[q].key === famOrder[f]) { fam = FUT_FAMILIES[q]; break; } }
+    if (!fam) continue;
+    var fchs = futFamilyChannels(fam);
+    for (var c = 0; c < fchs.length && c < 2 && targets.length < 24; c++) pushCh(fchs[c].ch);
+  }
+  if (!targets.length) { var sp = futSportsChannels().slice(0, 12); for (var s2 = 0; s2 < sp.length; s2++) pushCh(sp[s2]); }
+  if (!targets.length) return;
   st.futEpgLoading = true;
   st.futEpg = st.futEpg || {};
-  var pending = sports.length;
-  function oneDone() {
-    if (--pending <= 0) { st.futEpgLoading = false; st.futEpgAt = Date.now(); renderFutGames(); renderHomeFutRow(); }
+  var pending = targets.length;
+  var finished = false;
+  function finish() {
+    if (finished) return;
+    finished = true;
+    st.futEpgLoading = false; st.futEpgAt = Date.now();
+    renderFutGames(); renderHomeFutRow();
   }
-  sports.forEach(function(ch) {
-    if (!ch.sid) { oneDone(); return; }
-    getJson(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_short_epg&stream_id=' + encodeURIComponent(ch.sid) + '&limit=2', function(e) {
-      if (e && e.epg_listings && e.epg_listings[0]) {
-        var l0 = e.epg_listings[0], l1 = e.epg_listings[1];
-        st.futEpg[ch.sid] = { title: b64(l0.title || ''), start: l0.start || '', end: l0.end || '',
-          nextTitle: l1 ? b64(l1.title || '') : '', nextStart: l1 ? (l1.start || '') : '', nextEnd: l1 ? (l1.end || '') : '', at: Date.now() };
+  function oneDone() { if (--pending <= 0) finish(); }
+  /* teto de tempo da rodada: se algum pedido pendurar, fecha com o
+     que tiver em ~15s em vez de travar as próximas buscas */
+  setTimeout(finish, 15000);
+  targets.forEach(function(ch) {
+    getJson(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_short_epg&stream_id=' + encodeURIComponent(ch.sid) + '&limit=6', function(e) {
+      if (e && e.epg_listings && e.epg_listings.length) {
+        var list = [];
+        for (var i = 0; i < e.epg_listings.length; i++) { var li = e.epg_listings[i]; if (li) list.push({ title: b64(li.title || ''), start: li.start || '', end: li.end || '' }); }
+        var l0 = list[0], l1 = list[1];
+        st.futEpg[ch.sid] = { title: l0 ? l0.title : '', start: l0 ? l0.start : '', end: l0 ? l0.end : '',
+          nextTitle: l1 ? l1.title : '', nextStart: l1 ? l1.start : '', nextEnd: l1 ? l1.end : '', list: list, at: Date.now() };
       }
       oneDone();
     });
