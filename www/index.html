@@ -840,10 +840,13 @@ video {
   width: 100%;
   aspect-ratio: 2/3;
   border-radius: 6px;
-  background: #111;
+  background: #181822;
   object-fit: cover;
   display: block;
 }
+/* v22: a capa real entra suave por cima do placeholder (sem piscar p/ branco) */
+.poster-img.img-on { animation: coverIn .3s ease-out; }
+@keyframes coverIn { from { opacity: .35; } to { opacity: 1; } }
 
 .poster-ttl {
   font-size: .69rem;
@@ -1116,6 +1119,17 @@ html[data-theme="verde"] { --bg:#04120c; --pn:#0b1f16; --cd:#10291e; --rd:#10b98
 .set-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .set-title { font-size: 18px; font-weight: 900; }
 .set-sec-t { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: var(--rd); margin-bottom: 6px; }
+/* v22: cartão de pagamento da aba Renovar mensalidade (Pix) */
+.pix-card { background: linear-gradient(135deg, #1d1d2e 0%, #262640 55%, #33204e 100%); border: 1px solid #45456a; border-radius: 16px; padding: 18px 16px; margin-top: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.45); text-align: center; }
+.pix-card-sub { color: #d5d5e8; font-size: 1rem; font-weight: 700; margin-bottom: 12px; }
+.pix-key-label { color: #9a9ab8; font-size: .75rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+.pix-key-big { font-size: 2rem; font-weight: 900; letter-spacing: 1px; color: #fff; word-break: break-all; margin: 4px 0 12px; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.pix-rows { margin-top: 14px; border-top: 1px solid rgba(255,255,255,.14); padding-top: 12px; text-align: left; }
+.pix-row { color: #d8d8e6; font-size: 1rem; margin: 6px 0; }
+.pix-row b { color: #fff; }
+.pix-exp { margin-top: 10px; font-size: 1.05rem; font-weight: 800; color: #8be89b; }
+.pix-exp.warn { color: #ffb02e; }
+.pix-exp.bad { color: #ff5a5a; }
 .set-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .set-opts.set-col { flex-direction: column; align-items: stretch; }
 .set-opt.sel { border-color: var(--rd); box-shadow: 0 0 0 2px var(--rd); }
@@ -1140,11 +1154,17 @@ html.np-on header, html.np-on #homeHub, html.np-on #appView, html.np-on #cfg, ht
 .epg-ch{width:110px;min-width:110px;background:#14141d;border:1px solid #2a2a3a;border-radius:8px;padding:6px;cursor:pointer}
 .epg-ch-name{font-weight:700;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .epg-ch-cat{font-size:.62rem;color:#a1a1aa}
-.epg-cells{display:flex;flex:1;gap:4px;min-width:0;overflow-x:auto}
-.epg-cell{flex:1 1 0;min-width:90px;background:#1c1c28;border:1px solid #2a2a3a;border-radius:8px;color:#e4e4e7;padding:6px;text-align:left;font-size:.72rem;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.epg-cells{display:flex;flex-direction:column;flex:1;gap:4px;min-width:0}
+.epg-cell{flex:none;width:100%;background:#1c1c28;border:1px solid #2a2a3a;border-radius:8px;color:#e4e4e7;padding:6px;text-align:left;font-size:.72rem;cursor:pointer;white-space:normal;overflow:hidden}
 .epg-cell.epg-now{border-color:#e50914;background:#2a1215}
 .epg-cell.epg-empty{background:transparent;border-style:dashed;color:#71717a;cursor:default}
 .epg-t{color:#fbbf24;font-weight:700}
+/* v22: guia de programação dentro da tela do canal ao vivo */
+.epg-guide-row{display:flex;gap:8px;align-items:baseline;background:#1c1c28;border:1px solid #2a2a3a;border-radius:8px;padding:6px 8px;font-size:.74rem;color:#e4e4e7}
+.epg-guide-row.now{border-color:#e50914;background:#2a1215}
+.epg-guide-t{color:#fbbf24;font-weight:700;white-space:nowrap}
+.epg-guide-bar{height:4px;background:#2a2a3a;border-radius:2px;overflow:hidden;margin-top:4px}
+.epg-guide-bar>i{display:block;height:100%;background:#e50914}
 .radio-panel{position:absolute;inset:0;background:rgba(10,10,16,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:5;text-align:center;padding:12px}
 .stats-line{font-size:.68rem;color:#a1e6a1;background:#0f1f0f;border:1px solid #1f3a1f;border-radius:6px;padding:4px 8px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
 .mv-grid{display:grid;gap:6px}
@@ -1203,6 +1223,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
           <button type="button" class="btn set-opt" id="bSetManage">⚙️ Gerenciar canais</button>
           <button type="button" class="btn set-opt" id="bSetStalker">🛰 Portal Stalker (MAC)</button>
           <button type="button" class="btn set-opt" data-sec="setSecDevice">ℹ️ Sobre / ID do aparelho</button>
+          <button type="button" class="btn set-opt" data-sec="setSecPix">💳 Renovar mensalidade</button>
         </div>
       </div>
       <div class="set-sec hide" id="setSecLang">
@@ -1257,6 +1278,21 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         <div class="set-note" data-i18n="deviceIdNote">O Android não permite que o aplicativo leia o MAC real do Wi-Fi. Este é um ID estável criado na instalação, usado para ativação e suporte.</div>
         <div class="set-note"><strong>Na TV é só digitar uma vez.</strong> O login fica salvo no aparelho e depois é só tocar em Entrar. Digite só o endereço do servidor, sem https:// e sem porta — por exemplo: <b>struos.online</b>. O usuário e a senha são os da sua conta.</div>
       </div>
+      <div class="set-sec hide" id="setSecPix">
+        <div class="set-sec-t">💳 Renovar mensalidade</div>
+        <div class="pix-card">
+          <div class="pix-card-sub">Pague via Pix para renovar sua lista</div>
+          <div class="pix-key-label">Chave Pix</div>
+          <div class="pix-key-big" id="pixKeyTxt">—</div>
+          <div class="set-opts" style="justify-content:center;margin:0"><button type="button" class="btn set-opt" id="bPixCopy">📋 Copiar chave Pix</button></div>
+          <div class="pix-rows">
+            <div class="pix-row">Banco: <b>Mercado Pago</b></div>
+            <div class="pix-row">Nome: <b>William Oliveira Coutinho</b></div>
+            <div class="pix-exp" id="pixExpTxt"></div>
+          </div>
+        </div>
+        <div class="set-note">No celular, toque em "Copiar chave Pix" e cole no app do seu banco. Na TV, é só ler a chave na tela e digitar no app do banco no seu telefone.</div>
+      </div>
       <div class="set-sec hide" id="setSecCast">
         <div class="set-sec-t" data-i18n="castTitle2">Transmitir para a TV</div>
         <div class="set-note" id="setCastStatus"></div>
@@ -1282,6 +1318,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         <div class="set-sec-t">🌐 Teste de velocidade</div>
         <div class="set-opts"><button type="button" class="btn set-opt" id="bSpeedTest">▶ Testar internet agora</button></div>
         <div class="set-opts"><button type="button" class="btn set-opt" id="bNpTest">▶ Testar player nativo (ExoPlayer)</button></div>
+        <div class="set-note hide" id="npDisabledNote">⚠️ Player nativo desligado automaticamente (ele fechou o app neste aparelho). Toque em "Testar player nativo" acima para tentar de novo: se o teste tocar, ele reativa sozinho.</div>
         <div class="set-note" id="npTestResult"></div>
         <div class="set-note" id="speedResult"></div>
       </div>
@@ -1534,11 +1571,12 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
       <button type="button" class="btn" id="nfNavFavs" data-i18n="navFavs">⭐ Favoritos</button>
     </div>
     <!-- v20: os itens do Ao Vivo ficam AQUI EM CIMA (o usuário apontou o topo
-         da home no vídeo) — Guia EPG, Multi-tela, Gravações e Downloads
-         saíram da grade lá de baixo e vieram para o topo, funcionando. -->
+         da home no vídeo) — Gravações e Downloads no topo, funcionando.
+         v22: o usuário mandou TIRAR desta fileira o "Guia EPG" ("aquele
+         botão não precisa existir" — o guia que importa é o de dentro do
+         canal ao vivo) e o "Multi-tela" ("não tem serventia, pode tirar").
+         Ficam só Gravações e Downloads. -->
     <div class="home-top-actions" id="homeTopActions">
-      <button type="button" class="btn top-act" id="bTopEpg">📅 Guia EPG</button>
-      <button type="button" class="btn top-act" id="bTopMulti">🖥 Multi-tela</button>
       <button type="button" class="btn top-act" id="bTopRec">⏺ Gravações</button>
       <button type="button" class="btn top-act" id="bTopDl">⬇ Downloads</button>
     </div>
@@ -1573,31 +1611,10 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
     <div class="nf-row" id="nfRowLive"></div>
     <div class="nf-row-title" id="nfRowNewTitle" style="display:none">🆕 Recém-adicionados</div>
     <div class="nf-row" id="nfRowNew" style="display:none"></div>
-    <button type="button" class="card-3d" id="tLive">
-      <div class="tile-ttl" data-i18n="liveChannels">📡 Canais ao Vivo</div>
-      <div class="tile-sub" id="hLiveC">0 canais</div>
-    </button>
-    <button type="button" class="card-3d" id="tMovies">
-      <div class="tile-ttl" data-i18n="movies">🎬 Filmes</div>
-      <div class="tile-sub" id="hMovC">0 filmes</div>
-    </button>
-    <button type="button" class="card-3d" id="tSeries">
-      <div class="tile-ttl" data-i18n="series">📺 Séries</div>
-      <div class="tile-sub" id="hSerC">0 séries</div>
-    </button>
-    <button type="button" class="card-3d" id="tFavs">
-      <div class="tile-ttl" data-i18n="navFavs">⭐ Favoritos</div>
-      <div class="tile-sub" id="hFavC">0 salvos</div>
-    </button>
-    <button type="button" class="card-3d" id="tFutebol">
-      <div class="tile-ttl" data-i18n="navFutebol">⚽ Futebol</div>
-      <div class="tile-sub" id="hFutC">Jogos do dia</div>
-    </button>
-
-    <button type="button" class="card-3d" id="tRadio">
-      <div class="tile-ttl">📻 Rádio</div>
-      <div class="tile-sub" id="hRadioC">Rádios</div>
-    </button>
+    <!-- v22: a fileira de quadradinhos do FIM da home (Ao Vivo, Filmes,
+         Séries, Favoritos, Futebol, Rádio) foi REMOVIDA a pedido do
+         usuário: ela duplicava a navegação que já existe no topo da home
+         (nf-topnav) e na barra do app. A navegação principal fica. -->
   </div>
 
   <div id="appView" class="hide">
@@ -1650,8 +1667,9 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
                 <button type="button" class="btn" id="fTsLive">▶ Ao vivo</button>
                 <button type="button" class="btn" id="fPip">🗔 Janelinha</button>
                 <button type="button" class="btn" id="fRec">⏺ Gravar</button>
-                <!-- v20: multi-tela a partir do canal que já está tocando -->
-                <button type="button" class="btn" id="fMulti">🖥 2 telas</button>
+                <!-- v22: o botão "2 telas" (multi-tela) SAIU do player a pedido
+                     do usuário ("não tem serventia, pode tirar"). A tela
+                     mvView ficou sem nenhum ponto de entrada visível. -->
                 <button type="button" class="btn" id="fTracks">🎧 Áudio/Legenda</button>
               </div>
             </div>
@@ -1677,9 +1695,14 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
             </div>
             <div class="ptitle" id="epgTitle">Guia de Programação</div>
             <div class="psyn" id="epgDesc">Abra uma categoria à esquerda e selecione um canal para assistir sem travar.</div>
+            <!-- v22: a programação TODA do canal aberto (no ar + próximos) é
+                 listada aqui, limpa, só deste canal — é ESTE o guia que o
+                 usuário usa (o da grade avulsa perdeu o botão da home). -->
+            <div id="epgGuide" style="margin-top:6px;display:flex;flex-direction:column;gap:4px"></div>
             <div class="pacts">
               <button type="button" class="btn" id="lPp">⏯ Play/Pause</button>
               <button type="button" class="btn red" id="lFs" data-i18n="fullscreen">⛶ Tela Cheia</button>
+              <button type="button" class="btn" id="lRec">⏺ Gravar</button>
               <button type="button" class="btn" id="lFv">☆ Favoritar</button>
               <button type="button" class="btn" id="lEn">⚙ AUTO</button>
               <button type="button" class="btn" id="lEx" data-i18n="external">📲 Externo</button>
@@ -1774,6 +1797,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         <div class="pacts">
           <button type="button" class="btn" id="vSpd">⚡ 1x</button>
           <button type="button" class="btn" id="vFit">🖥 Ajustar</button>
+          <button type="button" class="btn" id="vDl">⬇ Baixar</button>
         </div>
       </div>
 
@@ -1903,6 +1927,12 @@ var $ = function(id) { return document.getElementById(id); };
    { "rules": { "activations": { "$code": { ".read": true, ".write": true } } } }
    Sem o dbUrl, o botão de QR avisa que ainda não foi configurado. */
 var FIREBASE_CONFIG = { dbUrl: 'https://will-player-tv-default-rtdb.firebaseio.com' };
+/* v22: chave Pix da aba "💳 Renovar mensalidade" (Configurações) — é para
+   esta chave que os clientes pagam a mensalidade (Pix, Mercado Pago, em
+   nome de William Oliveira Coutinho). A chave é o TELEFONE, guardada em
+   dígitos puros (é o que o botão copiar entrega); na tela ela aparece
+   formatada (66 99620-9039) para ler fácil, inclusive na TV. */
+var PIX_KEY = '66996209039';
 /* v17.1 Fotos do elenco via TMDB (grátis): cole a sua chave em TMDB_API_KEY.
    Pegue a chave em https://www.themoviedb.org/settings/api (conta grátis).
    Sem chave, o elenco continua com as bolas de inicial (nunca fica em branco). */
@@ -2192,7 +2222,7 @@ function getDeviceId() {
    aquela área; as outras ficam fechadas. Antes tudo ficava exposto de uma vez. */
 var _settingsOpen = false;
 var _setSecOpen = null; /* id da área aberta no momento (null = no menu) */
-var SET_SECS = ['setSecLang', 'setSecTheme', 'setSecPlay', 'setSecPin', 'setSecClear', 'setSecSpeed', 'setSecBackup', 'setSecSync', 'setSecMulti', 'setSecCast', 'setSecDevice'];
+var SET_SECS = ['setSecLang', 'setSecTheme', 'setSecPlay', 'setSecPin', 'setSecClear', 'setSecSpeed', 'setSecBackup', 'setSecSync', 'setSecMulti', 'setSecCast', 'setSecDevice', 'setSecPix'];
 function showSetMenu() {
   _setSecOpen = null;
   var m = $('setMenu'); if (m) m.classList.remove('hide');
@@ -2211,6 +2241,9 @@ function openSettings() {
   var v = $('settingsView'); if (!v) return;
   _settingsOpen = true;
   applyLang(); applyTheme(getTheme()); updPinStatus(); updNpFirstBtn();
+  try { updNpDisabledNote(); } catch (e) {}
+  try { updPixKey(); } catch (e) {}
+  try { updPixExp(); } catch (e) {}
   var d = $('setDeviceId'); if (d) d.textContent = getDeviceId();
   var cs = $('setCastStatus'); if (cs) cs.textContent = castAvailable() ? t('castReady') : t('castNoPlugin');
   var cs = $('setClearStatus'); if (cs) cs.textContent = '';
@@ -2281,7 +2314,43 @@ try {
    fechamento; sem posição do plugin, o resume do HTML5 não é perdido.
    ATENÇÃO: npPlay recebe a posição em MILISSEGUNDOS (seekTo do plugin);
    o resumeAt do play() está em SEGUNDOS — sempre multiplique por 1000. */
-function npAvailable() { try { return !!(window.ExoPlayer && window.ExoPlayer.show); } catch (e) { return false; } }
+/* ===== v22: guarda anti-crash do player nativo =====
+   Se o plugin nativo fechar o app (crash nativo) enquanto o vídeo está
+   subindo, o JS morre junto e nenhum fallback roda — foi o que aconteceu
+   na v21: com o _npTried corrigido, o tryNp passou a disparar o
+   ExoPlayer.show como último recurso em todo item, e o plugin fechava o
+   app na hora de mostrar o vídeo. A guarda: npPlay() e o teste manual
+   gravam wp_np_guard ANTES do show() e apagam quando o nativo confirma
+   que está tocando (TIMEUPDATE_EVENT / getState STATE_READY) ou no
+   npClose() normal. Se na abertura do app o guard ainda existir, é
+   porque o app morreu com o nativo subindo: o nativo é desligado
+   sozinho (wp_np_disabled=1) e a reprodução fica só no HTML5
+   (hls/mpegts/video), como na v20 que tocava. O botão de teste manual
+   continua funcionando mesmo desligado — e se tocar, reativa. */
+var _npGuardOn = false;
+function npPluginPresent() { try { return !!(window.ExoPlayer && window.ExoPlayer.show); } catch (e) { return false; } }
+function npDisabled() { try { return Mem.g('wp_np_disabled', '0') === '1'; } catch (e) { return false; } }
+function npGuardSet(name) { _npGuardOn = true; try { Mem.s('wp_np_guard', JSON.stringify({ t: Date.now(), name: String(name || '') })); } catch (e) {} }
+function npGuardClear() { if (!_npGuardOn) return; _npGuardOn = false; try { Mem.rm('wp_np_guard'); } catch (e) {} }
+function npAvailable() { try { return npPluginPresent() && !npDisabled(); } catch (e) { return false; } }
+function updNpDisabledNote() { var el = $('npDisabledNote'); if (el) { if (npDisabled()) el.classList.remove('hide'); else el.classList.add('hide'); } }
+function npBootGuardCheck() {
+  var crashed = false, gname = '';
+  try {
+    var g = Mem.g('wp_np_guard', '');
+    if (g) {
+      crashed = true;
+      try { var gj = JSON.parse(g); if (gj && gj.name) gname = String(gj.name); } catch (e) {}
+      Mem.rm('wp_np_guard');
+      Mem.s('wp_np_disabled', '1');
+    }
+  } catch (e) {}
+  try { updNpDisabledNote(); } catch (e) {}
+  if (crashed) {
+    try { logAppError('native_crash_guard', gname, 'o app fechou com o player nativo subindo; nativo desligado automaticamente'); } catch (e) {}
+    setTimeout(function() { try { toast('O player nativo fechou o app no seu aparelho e foi desligado sozinho. Seus canais e filmes seguem no player normal.'); } catch (e) {} }, 1500);
+  }
+}
 function tryNp(it, resumeMs) { if (!it || it._npTried || !npAvailable()) return false; it._npTried = 1; return npPlay(it, resumeMs); }
 /* v21: a barra do player nativo (npBar) segue a mesma regra da tela cheia
    limpa: aparece ao abrir/tocar e some sozinha em ~3,5s com o vídeo
@@ -2311,6 +2380,7 @@ function npHideUI() {
   } catch (e) {}
 }
 function npClose(saveIt) {
+  npGuardClear();
   try { if (st._npWatch) { clearInterval(st._npWatch); st._npWatch = null; } } catch (e) {}
   var wasActive = !!st._npActive;
   st._npActive = false;
@@ -2347,7 +2417,12 @@ function npPlay(it, resumeMs, first) {
   var isV = it.type !== 'live';
   st._npActive = true; st._npItem = it;
   st._npPosMs = resumeMs || 0; st._npDurMs = 0; st._npLastSave = 0; st._npNoVid = 0;
+  st._npStarted = 0; st._npWait = 0; /* v22: vigia de partida (ver o setInterval abaixo) */
   npShowUI(it);
+  /* v22: guarda anti-crash — gravada ANTES do show(); se o app morrer
+     com o nativo subindo, ela continua gravada e a próxima abertura
+     desliga o nativo sozinho (npBootGuardCheck). */
+  npGuardSet(it.name);
   var seekMs = isV ? (resumeMs || 0) : 0;
   try {
     window.ExoPlayer.show({
@@ -2369,6 +2444,8 @@ function npPlay(it, resumeMs, first) {
       try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
       if (!ev) return;
       if (ev.eventType === 'TIMEUPDATE_EVENT' && ev.position != null) {
+        npGuardClear(); /* v22: o nativo confirmou que está tocando */
+        st._npStarted = 1;
         st._npPosMs = +ev.position;
         if (isV && st._npPosMs - (st._npLastSave || 0) >= 10000) {
           st._npLastSave = st._npPosMs;
@@ -2377,6 +2454,7 @@ function npPlay(it, resumeMs, first) {
       }
       if (ev.eventType === 'STATE_CHANGED_EVENT') {
         if (ev.duration) st._npDurMs = +ev.duration;
+        if (ev.playbackState === 'STATE_READY') st._npStarted = 1;
         if (ev.playbackState === 'STATE_ENDED') { if (isV) clearResumeFor(it); npClose(false); onVodEnded(it, 'native'); }
       }
       if (ev.eventType === 'TIMELINE_EVENT' && ev.periodDuration0) st._npDurMs = +ev.periodDuration0;
@@ -2397,7 +2475,17 @@ function npPlay(it, resumeMs, first) {
           try { s = (typeof s === 'string') ? JSON.parse(s) : s; } catch (e) { return; }
           if (!s) return;
           if (s.duration) st._npDurMs = +s.duration;
-          if (s.playbackState === 'STATE_READY' && s.videoWidth === 0) {
+          if (s.playbackState === 'STATE_READY') { npGuardClear(); st._npStarted = 1; } /* v22: nativo pronto/tocando */
+          /* v22: vigia de partida — o plugin aceitou o show() mas nunca
+             começou (sem READY/TIMEUPDATE e sem erro): sem isto o usuário
+             ficava na tela preta para sempre. ~20s sem começar = desiste
+             do nativo e cai para o HTML5 (ou para o aviso de sem imagem). */
+          if (!st._npStarted) {
+            st._npWait = (st._npWait || 0) + 1;
+            if (st._npWait >= 10) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_start' : 'vod_no_start', it.name, 'player nativo nao comecou em 20s'); if (first) npHtml5Fallback(it); else npFallback(it); }
+            return;
+          }
+          if (s.playbackState === 'STATE_READY' && s.videoWidth === 0 && !it._radio) {
             st._npNoVid = (st._npNoVid || 0) + 1;
             if (st._npNoVid >= 3) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_image' : 'vod_no_image', it.name, 'sem imagem no player nativo'); if (first) npHtml5Fallback(it); else npFallback(it); }
           } else st._npNoVid = 0;
@@ -2677,10 +2765,12 @@ function setPill(mode, text) {
 }
 
 function updCounts() {
-  $('hLiveC').textContent = st.live.length + ' canais';
-  $('hMovC').textContent = st.movies.length + ' filmes';
-  $('hSerC').textContent = Object.keys(st.series).length + ' séries';
-  $('hFavC').textContent = st.favs.length + ' salvos';
+  /* v22: os quadradinhos do fim da home saíram (duplicavam a navegação);
+     os contadores deles só são escritos se o elemento existir. */
+  var hl = $('hLiveC'); if (hl) hl.textContent = st.live.length + ' canais';
+  var hm = $('hMovC'); if (hm) hm.textContent = st.movies.length + ' filmes';
+  var hs = $('hSerC'); if (hs) hs.textContent = Object.keys(st.series).length + ' séries';
+  var hv = $('hFavC'); if (hv) hv.textContent = st.favs.length + ' salvos';
   var hr = $('hRadioC'); if (hr) hr.textContent = radioList().length + ' rádios';
   var hf = $('hFutC'); if (hf) hf.textContent = futebolCountTxt();
   if (st.screen === 'home') renderNetflixHome();
@@ -2941,7 +3031,7 @@ function top10EntryOf(loc, tm) {
   return {
     title: loc.name,
     poster: (tm && tm.poster_path) ? 'https://image.tmdb.org/t/p/w342' + tm.poster_path : (loc.logo || ''),
-    backdrop: (tm && tm.backdrop_path) ? 'https://image.tmdb.org/t/p/w1280' + tm.backdrop_path : (loc.logo || ''),
+    backdrop: (tm && tm.backdrop_path) ? 'https://image.tmdb.org/t/p/w780' + tm.backdrop_path : (loc.logo || ''), /* v22: w780 (moderado) em vez de w1280 — o hero abre mais rápido */
     overview: (tm && tm.overview) || loc.plot || loc.category || '',
     rating: (tm && typeof tm.vote_average === 'number') ? tm.vote_average : null,
     local: loc
@@ -4114,6 +4204,7 @@ function loadXt(rh, ru, rp) {
 
   setConnStatus('xt', 'loading', 'Conectando ao servidor, aguarde...');
   st.creds = { h: h, u: u, p: p };
+  st.loginType = 'xt';
   saveRecentServer(h);
   Mem.s('wp_sr', JSON.stringify({ t: 'xt', h: h, u: u, p: p })); /* fica logado: servidor, usuário e senha salvos no aparelho, cada cliente com a sua */
   upsertAccount(h, u, p);
@@ -4141,6 +4232,14 @@ function loadXt(rh, ru, rp) {
       setConnStatus('xt', 'err', 'Usuário ou senha inválidos, ou conta desativada/expirada. Confira os dados.');
       return;
     }
+
+    /* v22: guarda o vencimento da lista (user_info.exp_date, Unix em
+       segundos) para a aba Renovar mensalidade mostrar "sua lista vence
+       em...". Fica no estado, no wp_sr e na conta salva — cada cliente vê
+       o vencimento DA CONTA DELE; trocar de conta atualiza no novo login. */
+    st.expDate = (authData.user_info && authData.user_info.exp_date) ? (Number(authData.user_info.exp_date) || 0) : 0;
+    try { var _svE = JSON.parse(Mem.g('wp_sr', 'null')); if (_svE && _svE.t === 'xt') { _svE.exp = st.expDate; Mem.s('wp_sr', JSON.stringify(_svE)); } } catch (e) {}
+    try { var _acE = getAccounts(); for (var _iE = 0; _iE < _acE.length; _iE++) { if (_acE[_iE].h === h && _acE[_iE].u === u) { _acE[_iE].exp = st.expDate; saveAccounts(_acE); break; } } } catch (e) {}
 
     var subUrls = [
       api + '&action=get_live_categories',
@@ -4298,7 +4397,7 @@ on('lUr', 'click', function() {
     if (!t) { setConnStatus('m3u', 'err', 'Não foi possível carregar ou ler a lista.'); return; }
     setConnStatus('m3u', 'loading', 'Lista baixada. Processando...');
     parseAsync(t, function(dn, total) { setConnStatus('m3u', 'loading', 'Processando lista... ' + Math.round(dn / total * 100) + '%'); }, function(n) {
-      if (n > 0) done('m3u');
+      if (n > 0) { st.loginType = 'ur'; st.expDate = 0; done('m3u'); }
       else setConnStatus('m3u', 'err', 'Não foi possível carregar ou ler a lista.');
     });
   }, undefined, undefined, 60000);
@@ -5589,21 +5688,24 @@ function openLiveChannel(ch, ls) {
   $('epgBdg').innerHTML = '<span class="bdg red">AO VIVO</span><span class="bdg">' + escHtml(ch.category) + '</span>';
   $('epgTitle').textContent = ch.name;
   $('epgDesc').textContent = 'Carregando guia de programação (EPG)...';
+  var gb0 = $('epgGuide'); if (gb0) gb0.innerHTML = '<div class="epg-cell epg-empty">Carregando programação...</div>';
   play(ch, ls, false);
   if (st.creds && ch.sid) {
-    getJson(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_short_epg&stream_id=' + encodeURIComponent(ch.sid) + '&limit=3', function(e) {
+    /* v22: o guia DESTE canal é a programação que importa — busca a lista
+       INTEIRA do get_short_epg (não só 2 itens) e interpreta com o mesmo
+       parsing robusto da grade (timestamps/local/UTC, fora de ordem,
+       duplicados): programa no ar em destaque + os próximos em lista,
+       logo abaixo do player. Sem guia, mostra "Sem guia" — nunca fica no
+       "Carregando..." nem vazio/bagunçado. */
+    getJson(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_short_epg&stream_id=' + encodeURIComponent(ch.sid) + '&limit=60', function(e) {
       if (!st.cur || st.cur.url !== ch.url) return; /* já trocou de canal: ignora o EPG atrasado */
-      if (e && e.epg_listings && e.epg_listings[0]) {
-        var p0 = e.epg_listings[0], p1 = e.epg_listings[1];
-        var h1 = String(p0.start || '').slice(11, 16), h2 = String(p0.end || '').slice(11, 16);
-        $('epgBdg').innerHTML = '<span class="bdg red">AO VIVO</span>' + (h1 ? '<span class="bdg grn">' + escHtml(h1 + '-' + h2) + '</span>' : '');
-        $('epgDesc').innerHTML = '<b>AGORA: ' + escHtml(b64(p0.title)) + '</b>' + epgProgress(p0) + ' — ' + escHtml(b64(p0.description)) + (p1 ? '<br><span style="color:#a1a1aa">A SEGUIR: ' + escHtml(b64(p1.title)) + '</span>' : '');
-        return;
-      }
-      $('epgDesc').textContent = 'Canal ao vivo (' + ch.category + '). Toque novamente no canal para tela cheia.';
+      var items = [];
+      try { items = epgChannelItems(e); } catch (err) { items = []; }
+      renderChannelGuide(ch, items);
     });
   } else {
     $('epgDesc').textContent = 'Canal ao vivo (' + ch.category + '). Toque novamente no canal para tela cheia.';
+    var gb1 = $('epgGuide'); if (gb1) gb1.innerHTML = '';
   }
 }
 
@@ -5721,12 +5823,32 @@ function renEpisodes() {
   var frag = document.createDocumentFragment();
   for (var j = 0; j < eps.length; j++) {
     (function(ep) {
+      /* v22: cada episódio ganha o botão ⬇ Baixar ao lado do Assistir
+         (antes só o detalhe do FILME tinha download; episódio não tinha
+         como baixar). A linha vira uma caixa flex: assistir (flex:1) +
+         baixar — sem botão dentro de botão. */
+      var wrap = document.createElement('div');
+      wrap.style.display = 'flex';
+      wrap.style.gap = '6px';
+      function playEp() { st.cur = ep; ep._serId = s.id; ep._sea = st.selSea; upFav(); play(ep, s.seasons[st.selSea], true); }
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'item-btn' + (st.pl && st.pl.url === ep.url ? ' ply' : '');
+      b.style.flex = '1';
       b.innerHTML = '<div class="cleft"><div><div class="cname">' + escHtml(ep.name) + '</div><div class="csub">Toque para assistir</div></div></div><span>▶</span>';
-      b.onclick = function() { st.cur = ep; ep._serId = s.id; ep._sea = st.selSea; upFav(); play(ep, s.seasons[st.selSea], true); };
-      frag.appendChild(b);
+      b.onclick = function() { playEp(); };
+      wrap.appendChild(b);
+      var bd = document.createElement('button');
+      bd.type = 'button';
+      bd.className = 'btn ep-dl';
+      bd.textContent = '⬇';
+      bd.title = 'Baixar episódio';
+      bd.onclick = function(ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); downloadItem(ep, bd); };
+      wrap.appendChild(bd);
+      /* a linha inteira também toca o episódio (clique fora dos botões);
+         os botões tratam o clique deles e não propagam para cá */
+      wrap.onclick = function(ev) { if (ev && ev.target && ev.target !== wrap) return; playEp(); };
+      frag.appendChild(wrap);
     })(eps[j]);
   }
   el.appendChild(frag);
@@ -5823,13 +5945,59 @@ for (var ni = 0; ni < navs.length; ni++) {
    título) aparece na hora; a imagem real carrega quando a capa se aproxima da
    tela (IntersectionObserver com margem generosa de 800px), nunca só quando já
    está visível. Sem IntersectionObserver, carrega na hora. Se a imagem real
-   quebrar, o fallback existente (FB) entra. */
+   quebrar, o fallback existente (FB) entra.
+   v22 Desempenho: a v16 disparava TODAS as capas próximas de uma vez (a home
+   monta 8+ fileiras juntas e a TV mostra dezenas na tela) — a abertura da
+   home travava e as capas demoravam. Agora há uma FILA com no máximo
+   COVER_MAX carregamentos simultâneos (o observador só ENFILEIRA; quem
+   dispara é a fila, na ordem em que as capas aparecem — hero e primeiras
+   fileiras na frente) e um CACHE da sessão: capa que já carregou entra
+   direto nas próximas renderizações, sem fila e sem rede. */
 function coverPlaceholder(label) {
   var ch = String(label || 'W').trim().charAt(0).toUpperCase() || 'W';
   var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='160'><rect width='120' height='160' fill='#181822'/><text x='60' y='96' font-family='Arial' font-weight='900' font-size='52' fill='#e50914' text-anchor='middle'>" + escHtml(ch) + "</text></svg>";
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 var coverObserver = null;
+var coverCache = {};   /* url -> 1: já carregou nesta sessão */
+var coverQueue = [];   /* <img> esperando a vez de carregar */
+var coverActive = 0;   /* carregamentos de capa em andamento */
+var COVER_MAX = 6;     /* concorrência máxima de capas */
+function coverStart(img, url) {
+  coverActive++;
+  var done = false;
+  function fin(okLoad) {
+    if (done) return; done = true;
+    coverActive--;
+    if (okLoad) { coverCache[url] = 1; try { img.classList.add('img-on'); } catch (e) {} }
+    coverPump();
+  }
+  try {
+    img.addEventListener('load', function() { fin(true); });
+    img.addEventListener('error', function() { fin(false); });
+  } catch (e) {}
+  img.src = url;
+  /* imagem já no cache do navegador: o load pode ter disparado antes do listener */
+  try { if (img.complete && img.naturalWidth > 0) fin(true); } catch (e) {}
+}
+function coverPump() {
+  while (coverActive < COVER_MAX && coverQueue.length) {
+    var img = coverQueue.shift();
+    if (!img || !img.dataset || !img.dataset.src) continue;
+    var url = img.dataset.src;
+    delete img.dataset.src;
+    if (coverCache[url]) { img.src = url; try { img.classList.add('img-on'); } catch (e) {} continue; }
+    coverStart(img, url);
+  }
+}
+function coverEnqueue(img) { coverQueue.push(img); coverPump(); }
+function coverShow(img) {
+  /* a capa ficou perto da tela: entra na fila (ou direto, se já carregou) */
+  if (!img || !img.dataset || !img.dataset.src) return;
+  var url = img.dataset.src;
+  if (coverCache[url]) { delete img.dataset.src; img.src = url; try { img.classList.add('img-on'); } catch (e) {} return; }
+  coverEnqueue(img);
+}
 function observeCover(img) {
   if (typeof IntersectionObserver === 'undefined') return false;
   try {
@@ -5840,7 +6008,7 @@ function observeCover(img) {
           if (!e.isIntersecting) continue;
           var im = e.target;
           try { coverObserver.unobserve(im); } catch (e2) {}
-          if (im.dataset && im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; }
+          coverShow(im);
         }
       }, { rootMargin: '800px 0px' });
     }
@@ -5858,8 +6026,11 @@ function makeThumbImg(cls, logoUrl, label) {
   /* placeholder bonito na hora (nunca quadrado vazio); a imagem real entra quando se aproxima */
   img.src = coverPlaceholder(label);
   if (real && real !== FB) {
-    img.dataset.src = real;
-    if (!observeCover(img)) { img.src = real; delete img.dataset.src; }
+    if (coverCache[real]) { img.src = real; try { img.classList.add('img-on'); } catch (e) {} }
+    else {
+      img.dataset.src = real;
+      if (!observeCover(img)) coverEnqueue(img); /* sem IntersectionObserver: entra na fila (com limite, não dispara tudo de uma vez) */
+    }
   }
   attachImgFallback(img);
   return img;
@@ -5869,13 +6040,14 @@ function makeThumbImg(cls, logoUrl, label) {
 /* v20: a guia ao vivo mostra SÓ as categorias dos canais na lista
    (#leftList). Os atalhos ficam num grupo SEPARADO acima ("Atalhos"), sem
    se misturar às categorias. Recentes, Favoritos, Pesquisar, Todos e
-   Rádio saíram daqui — continuam na tela inicial (tiles), na barra de
-   navegação e na busca.
+   Rádio saíram daqui — continuam na barra de navegação e na busca.
    v21 (pedido do usuário no teste da v20): no grupo Atalhos do Ao Vivo
    fica SÓ o "Guia de Jogos". Guia EPG, Multi-tela e Gerenciar SAÍRAM deste
    grupo — as funções continuam existindo e funcionando nos outros
-   lugares: Guia EPG e Multi-tela nos botões do topo da home (e Gravações/
-   Downloads também), Gerenciar dentro das Configurações (bSetManage). */
+   lugares: Gerenciar dentro das Configurações (bSetManage).
+   v22: os botões "Guia EPG" e "Multi-tela" da home também SAÍRAM (pedido
+   do usuário: o guia que importa é o de dentro do canal ao vivo, e a
+   multi-tela "não tem serventia"); a mvView ficou sem entrada visível. */
 function renLiveQuick() {
   var q = $('liveQuick'); if (!q) return;
   q.innerHTML = '';
@@ -6290,6 +6462,102 @@ function recentAddedMix() {
 var EPGD = { day: 0, cat: null, page: 0, perPage: 20, cache: {}, loading: false, sel: null };
 function epgDayRange(off) { var s = wpDayStart() + off * 86400000; return { start: s, end: s + 86400000 }; }
 function epgCacheKey(sid, off) { return String(sid) + '|' + off; }
+/* v22: o get_short_epg varia MUITO entre painéis reais: epg_listings pode
+   vir como array OU como objeto, os horários podem vir como texto no
+   horário local, em UTC, ou como start_timestamp/end_timestamp (epoch),
+   e os itens podem vir fora de ordem ou duplicados. A v21 só lia o texto
+   como horário local e filtrava pelo dia: em painel que serve em UTC (ou
+   com timestamps), a grade abria VAZIA no aparelho, embora no mock
+   funcionasse. Agora: monta as 3 leituras possíveis e fica com a que
+   mais casa com o dia pedido (programa no ar vale mais). */
+function epgListingsOf(e) {
+  var lst = (e && e.epg_listings) || null;
+  if (!lst) return [];
+  if (Object.prototype.toString.call(lst) === '[object Array]') return lst;
+  var out = [];
+  for (var k in lst) { if (Object.prototype.hasOwnProperty.call(lst, k) && lst[k] && typeof lst[k] === 'object') out.push(lst[k]); }
+  return out;
+}
+function epgBuildItems(lst, mode) {
+  var out = [], seen = {};
+  for (var i = 0; i < lst.length; i++) {
+    var it = lst[i]; if (!it) continue;
+    var sMs = 0, eMs = 0;
+    if (mode === 'ts') { sMs = (+it.start_timestamp || 0) * 1000; eMs = (+it.end_timestamp || 0) * 1000; }
+    else { sMs = futEpgMs(it.start, mode === 'utc'); eMs = futEpgMs(it.end, mode === 'utc'); }
+    if (!sMs || !eMs || eMs <= sMs) continue;
+    var title = b64(it.title || '') || 'Programa';
+    var key = sMs + '|' + title;
+    if (seen[key]) continue;
+    seen[key] = 1;
+    out.push({ title: title, desc: b64(it.description || ''), start: sMs, end: eMs });
+  }
+  out.sort(function(a, b) { return a.start - b.start; });
+  return out;
+}
+function epgPickItems(lst, r) {
+  var modes = ['ts', 'local', 'utc'], best = [], bestScore = -1, now = Date.now();
+  for (var m = 0; m < modes.length; m++) {
+    var items = epgBuildItems(lst, modes[m]);
+    if (!items.length) continue;
+    var score = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].end > r.start && items[i].start < r.end) score += 2;
+      if (items[i].start <= now && now < items[i].end) score += 5;
+    }
+    if (score > bestScore) { bestScore = score; best = items; }
+  }
+  return best.filter(function(p) { return p.end > r.start && p.start < r.end; });
+}
+/* v22: programação de UM canal (o guia da tela do canal ao vivo): mesma
+   interpretação robusta, mas sem filtro de dia — vale o que está no ar
+   agora e tudo que vem depois, na ordem. */
+function epgChannelItems(e) {
+  var lst = epgListingsOf(e);
+  if (!lst.length) return [];
+  var modes = ['ts', 'local', 'utc'], best = [], bestScore = -1, now = Date.now();
+  for (var m = 0; m < modes.length; m++) {
+    var items = epgBuildItems(lst, modes[m]);
+    if (!items.length) continue;
+    var score = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].start <= now && now < items[i].end) score += 100;
+      else if (items[i].end > now) score += 1;
+    }
+    if (score > bestScore) { bestScore = score; best = items; }
+  }
+  return best.filter(function(p) { return p.end > now; });
+}
+/* v22: desenha o guia do canal aberto: programa NO AR em destaque (com a
+   barrinha de progresso) + os próximos em lista limpa, só deste canal. */
+function renderChannelGuide(ch, items) {
+  var box = $('epgGuide'); if (!box) return;
+  box.innerHTML = '';
+  var now = Date.now(), cur = null, i;
+  /* guia bagunçado de servidor real pode trazer programas SOBREPOSTOS
+     cobrindo o "agora" (ex.: um bloco 00:00–02:00 e o jornal dentro
+     dele): o programa do ar é o que começou MAIS TARDE entre os que
+     cobrem o agora — é ele que está passando de verdade. */
+  for (i = 0; i < items.length; i++) if (items[i].start <= now && now < items[i].end && (!cur || items[i].start > cur.start)) cur = items[i];
+  for (i = 0; i < items.length && i < 12; i++) {
+    (function(pg2) {
+      var onAir = (pg2 === cur);
+      var row = document.createElement('div');
+      row.className = 'epg-guide-row' + (onAir ? ' now' : '');
+      var pct = onAir ? Math.max(0, Math.min(100, Math.round((now - pg2.start) * 100 / Math.max(1, pg2.end - pg2.start)))) : 0;
+      row.innerHTML = '<span class="epg-guide-t">' + wpFmtTime(pg2.start) + '–' + wpFmtTime(pg2.end) + '</span><span style="flex:1;min-width:0">' + escHtml(pg2.title) + (onAir ? ' <span class="bdg red">NO AR</span><span class="epg-guide-bar"><i style="width:' + pct + '%"></i></span>' : '') + '</span>';
+      box.appendChild(row);
+    })(items[i]);
+  }
+  var d = $('epgDesc');
+  if (d) {
+    if (cur) d.innerHTML = '<b>AGORA: ' + escHtml(cur.title) + '</b>' + (cur.desc ? ' — ' + escHtml(cur.desc) : '');
+    else if (items.length) d.innerHTML = '<b>A SEGUIR: ' + escHtml(items[0].title) + '</b> às ' + wpFmtTime(items[0].start);
+    else d.textContent = 'Sem guia para este canal no momento.';
+  }
+  var b = $('epgBdg');
+  if (b && cur) b.innerHTML = '<span class="bdg red">AO VIVO</span><span class="bdg grn">' + wpFmtTime(cur.start) + '-' + wpFmtTime(cur.end) + '</span><span class="bdg">' + escHtml(ch.category || '') + '</span>';
+}
 function epgFetchDay(ch, off, cb) {
   var key = epgCacheKey(ch.sid, off);
   var c = EPGD.cache[key];
@@ -6298,17 +6566,7 @@ function epgFetchDay(ch, off, cb) {
   var r = epgDayRange(off);
   getJson(st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_short_epg&stream_id=' + encodeURIComponent(ch.sid) + '&limit=60', function(e) {
     var items = [];
-    try {
-      var lst = (e && e.epg_listings) || [];
-      for (var i = 0; i < lst.length; i++) {
-        var it = lst[i];
-        var sMs = wpEpgMs(it.start), eMs = wpEpgMs(it.end);
-        if (!sMs || !eMs) continue;
-        if (eMs <= r.start || sMs >= r.end) continue;
-        items.push({ title: b64(it.title || ''), desc: b64(it.description || ''), start: sMs, end: eMs });
-      }
-      items.sort(function(a, b) { return a.start - b.start; });
-    } catch (err) {}
+    try { items = epgPickItems(epgListingsOf(e), r); } catch (err) { items = []; }
     EPGD.cache[key] = { at: Date.now(), items: items };
     if (cb) cb(items);
   });
@@ -6341,54 +6599,71 @@ function renderEpg() {
     all.type = 'button'; all.className = 'btn' + (!EPGD.cat ? ' red' : ''); all.textContent = 'Todas';
     all.onclick = function() { EPGD.cat = null; EPGD.page = 0; renderEpg(); };
     cats.appendChild(all);
-    var seen = {};
-    for (var i = 0; i < st.live.length; i++) { var c = st.live[i].category; if (c && !seen[c]) { seen[c] = 1; (function(cc) { var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn' + (EPGD.cat === cc ? ' red' : ''); b2.textContent = cc; b2.onclick = function() { EPGD.cat = cc; EPGD.page = 0; renderEpg(); }; cats.appendChild(b2); })(c); } }
+    /* v22: categorias SÓ dos canais AO VIVO visíveis (nada de categoria de
+       filme/série misturada) e em ordem alfabética. */
+    var seen = {}, catNames = [], vis = visibleLive();
+    for (var i = 0; i < vis.length; i++) { var c = vis[i].category; if (c && !seen[c]) { seen[c] = 1; catNames.push(c); } }
+    catNames.sort();
+    catNames.forEach(function(cc) { var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn' + (EPGD.cat === cc ? ' red' : ''); b2.textContent = cc; b2.onclick = function() { EPGD.cat = cc; EPGD.page = 0; renderEpg(); }; cats.appendChild(b2); });
   }
   var grid = $('epgGrid'); if (!grid) return;
-  grid.innerHTML = '<div class="empty">Carregando programação...</div>';
   var chs = epgChannels();
   var page = chs.slice(EPGD.page * EPGD.perPage, (EPGD.page + 1) * EPGD.perPage);
-  if (!page.length) { grid.innerHTML = '<div class="empty">Nenhum canal' + (EPGD.cat ? ' nesta categoria' : '') + '.</div>'; var pg = $('epgPage'); if (pg) pg.textContent = ''; return; }
+  var pgEl = $('epgPage');
+  if (!page.length) { grid.innerHTML = '<div class="empty">Nenhum canal' + (EPGD.cat ? ' nesta categoria' : '') + '.</div>'; if (pgEl) pgEl.textContent = ''; return; }
+  if (pgEl) pgEl.textContent = 'Página ' + (EPGD.page + 1) + ' de ' + Math.max(1, Math.ceil(chs.length / EPGD.perPage)) + ' • ' + chs.length + ' canais';
   grid.innerHTML = '';
-  var r = epgDayRange(EPGD.day);
-  var done = 0;
+  /* v22: as fileiras são criadas NA ORDEM dos canais (antes cada resposta
+     da rede acrescentava a sua fileira — a grade montava embaralhada,
+     "tudo bagunçado"). Cada fileira nasce com "Carregando..." e a busca
+     preenche a SUA fileira; resposta atrasada de outra renderização
+     preenche um elemento fora da tela e não bagunça a grade atual. */
   page.forEach(function(ch) {
-    epgFetchDay(ch, EPGD.day, function(items) {
-      var row = document.createElement('div');
-      row.className = 'epg-row';
-      var head = document.createElement('div');
-      head.className = 'epg-ch';
-      head.innerHTML = '<div class="epg-ch-name">' + escHtml(ch.name) + '</div><div class="epg-ch-cat">' + escHtml(ch.category || '') + '</div>';
-      head.onclick = function() { openLiveChannel(ch, st.live); };
-      row.appendChild(head);
-      var cells = document.createElement('div');
-      cells.className = 'epg-cells';
-      if (!items.length) {
-        var em = document.createElement('div');
-        em.className = 'epg-cell epg-empty';
-        em.textContent = 'Sem programação neste dia';
-        cells.appendChild(em);
-      } else {
-        for (var i = 0; i < items.length; i++) {
-          (function(pg2) {
-            var mins = Math.max(15, Math.round((pg2.end - pg2.start) / 60000));
-            var cell = document.createElement('button');
-            cell.type = 'button';
-            cell.className = 'epg-cell' + (Date.now() >= pg2.start && Date.now() < pg2.end ? ' epg-now' : '');
-            cell.style.flexGrow = mins;
-            cell.innerHTML = '<span class="epg-t">' + wpFmtTime(pg2.start) + '</span> ' + escHtml(pg2.title);
-            cell.onclick = function() { epgSelect(pg2, ch); };
-            cells.appendChild(cell);
-          })(items[i]);
-        }
-      }
-      row.appendChild(cells);
-      grid.appendChild(row);
-      done++;
-      var pgEl = $('epgPage');
-      if (pgEl) pgEl.textContent = 'Página ' + (EPGD.page + 1) + ' de ' + Math.max(1, Math.ceil(chs.length / EPGD.perPage)) + ' • ' + chs.length + ' canais';
-    });
+    var row = document.createElement('div');
+    row.className = 'epg-row';
+    var head = document.createElement('div');
+    head.className = 'epg-ch';
+    head.innerHTML = '<div class="epg-ch-name">' + escHtml(ch.name) + '</div><div class="epg-ch-cat">' + escHtml(ch.category || '') + '</div>';
+    head.onclick = function() { openLiveChannel(ch, st.live); };
+    row.appendChild(head);
+    var cells = document.createElement('div');
+    cells.className = 'epg-cells';
+    var load = document.createElement('div');
+    load.className = 'epg-cell epg-empty';
+    load.textContent = 'Carregando...';
+    cells.appendChild(load);
+    row.appendChild(cells);
+    grid.appendChild(row);
+    epgFetchDay(ch, EPGD.day, function(items) { epgFillRow(cells, ch, items); });
   });
+}
+/* v22: programas do canal em LISTA limpa (um por linha: horário, título e
+   selo NO AR no que está passando) — sem as células gigantes proporcionais
+   à duração que estouravam a fileira. Canal sem guia mostra "Sem guia",
+   nunca a tela vazia. */
+function epgFillRow(cells, ch, items) {
+  cells.innerHTML = '';
+  if (!items || !items.length) {
+    var em = document.createElement('div');
+    em.className = 'epg-cell epg-empty';
+    em.textContent = 'Sem guia';
+    cells.appendChild(em);
+    return;
+  }
+  var now = Date.now();
+  var curG = null; /* com programas sobrepostos, só UM é o do ar: o que começou mais tarde */
+  for (var j = 0; j < items.length; j++) if (items[j].start <= now && now < items[j].end && (!curG || items[j].start > curG.start)) curG = items[j];
+  for (var i = 0; i < items.length; i++) {
+    (function(pg2) {
+      var onAir = (pg2 === curG);
+      var cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'epg-cell' + (onAir ? ' epg-now' : '');
+      cell.innerHTML = '<span class="epg-t">' + wpFmtTime(pg2.start) + '–' + wpFmtTime(pg2.end) + '</span> ' + escHtml(pg2.title) + (onAir ? ' <span class="bdg red">NO AR</span>' : '');
+      cell.onclick = function() { epgSelect(pg2, ch); };
+      cells.appendChild(cell);
+    })(items[i]);
+  }
 }
 function epgSelect(pg, ch) {
   EPGD.sel = { pg: pg, ch: ch };
@@ -7101,12 +7376,18 @@ function recParsePlaylist(txt, base) {
   }
   return { seq: seq, segs: segs };
 }
-function xhrBin(url, cb) {
+function xhrBin(url, cb, opts) {
+  /* v22: opts.progress(loaded,total) e opts.timeout — o download de filme
+     usava o timeout padrão de 20s e MORRIA no meio (filme não baixa em
+     20s); download de arquivo chama com timeout 0 (sem limite) e mostra o
+     progresso de verdade. A gravação (segmentos pequenos) segue no padrão. */
+  opts = opts || {};
   try {
     var x = new XMLHttpRequest();
     x.open('GET', url, true);
     x.responseType = 'arraybuffer';
-    x.timeout = 20000;
+    x.timeout = (opts.timeout != null) ? opts.timeout : 20000;
+    if (opts.progress) x.onprogress = function(ev) { try { opts.progress(ev.loaded || 0, ev.total || 0); } catch (e) {} };
     x.onload = function() { if (x.status >= 200 && x.status < 300 && x.response) cb(x.response); else cb(null); };
     x.onerror = function() { cb(null); };
     x.ontimeout = function() { cb(null); };
@@ -7215,7 +7496,9 @@ function stopRec(save) {
   try { renderRecs(); } catch (e) {}
 }
 function updRecBtn() {
-  var b = $('fRec'); if (b) b.textContent = REC.active ? '■ Parar gravação' : '⏺ Gravar';
+  var txt = REC.active ? '■ Parar gravação' : '⏺ Gravar';
+  var b = $('fRec'); if (b) b.textContent = txt;
+  var b2 = $('lRec'); if (b2) b2.textContent = txt; /* v22: botão Gravar embaixo do player acompanha o estado */
 }
 function getRecs() { try { var r = JSON.parse(Mem.g('wp_recs', '[]')); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
 function saveRecs(r) { try { Mem.s('wp_recs', JSON.stringify(r)); } catch (e) {} }
@@ -7392,17 +7675,29 @@ function dlFileDir(cb) {
   } catch (e) {}
   cb(null);
 }
-function downloadItem(it) {
+function downloadItem(it, btnEl) {
   if (!it || !it.url) { toast('Sem vídeo para baixar.'); return; }
   if (!/\.mp4|\.mkv|\.m4v|\.mov|\.webm/i.test(it.url)) { toast('Download só para filmes e episódios (arquivo de vídeo).'); return; }
   var dls = getDls();
   for (var i = 0; i < dls.length; i++) if (dls[i].url === it.url) { toast('Já baixado. Veja em ⬇ Downloads.'); return; }
   toast('⬇ Baixando: ' + it.name + ' — não feche o app.');
-  var btn = $('dDl'); if (btn) btn.textContent = '⬇ Baixando 0%';
+  /* v22: progresso de verdade nos botões (detalhe, player VOD e o botão do
+     episódio que chamou); antes o texto nascia "Baixando 0%" e nunca andava
+     — e o xhrBin cortava em 20s, então filme nenhum terminava de baixar. */
+  var btns = [];
+  var bD = $('dDl'); if (bD) btns.push(bD);
+  var bV = $('vDl'); if (bV) btns.push(bV);
+  if (btnEl && btns.indexOf(btnEl) === -1) btns.push(btnEl);
+  var orig = btnEl ? btnEl.textContent : '⬇ Baixar';
+  function setP(txt) { for (var j = 0; j < btns.length; j++) { try { btns[j].textContent = txt; } catch (e) {} } }
+  function setDone() { var x1 = $('dDl'); if (x1) x1.textContent = '⬇ Baixar'; var x2 = $('vDl'); if (x2) x2.textContent = '⬇ Baixar'; if (btnEl) btnEl.textContent = orig; }
+  setP('⬇ Baixando 0%');
   xhrBin(it.url, function(buf) {
-    if (btn) btn.textContent = '⬇ Baixar';
+    setDone();
     if (!buf) { toast('Não foi possível baixar. Verifique a internet.'); return; }
-    var fname = String(it.name || 'video').replace(/[^A-Za-z0-9-_ ]/g, '').trim().replace(/\s+/g, '_').slice(0, 40) + '.mp4';
+    /* v22: preserva a extensão real do arquivo (.mkv continua .mkv) */
+    var extM = ((String(it.url).match(/\.(mp4|mkv|m4v|mov|webm)(?:[?#]|$)/i) || [])[1] || 'mp4').toLowerCase();
+    var fname = String(it.name || 'video').replace(/[^A-Za-z0-9-_ ]/g, '').trim().replace(/\s+/g, '_').slice(0, 40) + '.' + extM;
     dlFileDir(function(dir) {
       if (!dir) {
         try {
@@ -7429,7 +7724,10 @@ function downloadItem(it) {
         }, function() { toast('Não foi possível salvar o download.'); });
       }, function() { toast('Não foi possível salvar o download.'); });
     });
-  });
+  }, { timeout: 0, progress: function(loaded, total) {
+    if (total > 0) setP('⬇ Baixando ' + Math.floor(loaded * 100 / total) + '%');
+    else setP('⬇ Baixando ' + Math.round(loaded / 1048576) + ' MB');
+  } });
 }
 function openDownloads() { try { stop(); } catch (e) {} showExtra('dlView'); renderDls(); }
 function renderDls() {
@@ -7485,6 +7783,7 @@ function loadStalker(portal, mac) {
   if (!portal || !/^https?:\/\//i.test(portal)) { setConnStatus('xt', 'err', 'Informe a URL do portal Stalker.'); return; }
   setConnStatus('xt', 'loading', 'Conectando ao portal Stalker...');
   st.creds = { h: portal, u: mac, p: '', t: 'st' };
+  st.loginType = 'st'; st.expDate = 0;
   Mem.s('wp_sr', JSON.stringify({ t: 'st', h: portal, u: mac, p: '' }));
   stalkerHandshake(portal, mac, function(token) {
     if (!token) { setConnStatus('xt', 'err', 'Portal Stalker sem resposta. Confira a URL e o MAC.'); return; }
@@ -7685,6 +7984,8 @@ on('vTracks', 'click', openTrackMenu);
 on('fPip', 'click', togglePip);
 on('vPip', 'click', togglePip);
 on('fRec', 'click', function() { if (REC.active) stopRec(true); else if (st.cur && st.cur.type === 'live') startRec(st.cur); else toast('Abra um canal ao vivo para gravar.'); });
+/* v22: o MESMO Gravar embaixo do player ao vivo (visível sem tela cheia) */
+on('lRec', 'click', function() { if (REC.active) stopRec(true); else if (st.cur && st.cur.type === 'live') startRec(st.cur); else toast('Abra um canal ao vivo para gravar.'); });
 on('fMulti', 'click', openMultiFromLive);
 on('fTsBack', 'click', function() { tsSeek(-30); });
 on('fTsFwd', 'click', function() { tsSeek(30); });
@@ -7694,6 +7995,8 @@ on('vAud', 'click', openTrackMenu);
 on('npSpd', 'click', npCycleSpeed);
 on('bTrackClose', 'click', function() { closeTrackMenu(); });
 on('dDl', 'click', function() { if (st.cur) downloadItem(st.cur); });
+/* v22: Baixar também na barra embaixo do player de filme/série */
+on('vDl', 'click', function() { if (st.cur) downloadItem(st.cur); });
 on('dTrailer', 'click', function() { /* definido em loadMovieExtras */ });
 on('bEpgBack', 'click', closeExtra);
 on('bRadioBack', 'click', closeExtra);
@@ -7723,7 +8026,10 @@ on('bSpeedTest', 'click', runSpeedTest);
 var _npTestTimer = null;
 function npTestMsg(msg) { var el = $('npTestResult'); if (el) el.textContent = msg; }
 function testNativePlayer() {
-  if (!npAvailable()) {
+  /* v22: o teste é manual e diagnóstico — usa a presença do plugin
+     (npPluginPresent), NÃO o npAvailable: mesmo com o nativo desligado
+     pela guarda anti-crash, o teste tem que rodar; se tocar, reativa. */
+  if (!npPluginPresent()) {
     npTestMsg('❌ Plugin do player nativo NÃO encontrado neste aparelho (window.ExoPlayer não existe). O plugin do ExoPlayer não foi carregado neste build.');
     try { logAppError('native_test', 'plugin', 'window.ExoPlayer nao encontrado no teste manual'); } catch (e) {}
     return;
@@ -7733,6 +8039,7 @@ function testNativePlayer() {
   var fake = { type: 'live', name: 'Teste do player nativo', category: 'Diagnóstico', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' };
   st._npActive = true; st._npItem = fake; st._npPosMs = 0; st._npDurMs = 0;
   npShowUI(fake);
+  npGuardSet('Teste do player nativo'); /* v22: se o app fechar no teste, a guarda dispara na próxima abertura */
   var done = false;
   function finish(msg) { if (done) return; done = true; if (_npTestTimer) { clearTimeout(_npTestTimer); _npTestTimer = null; } npTestMsg(msg); }
   if (_npTestTimer) clearTimeout(_npTestTimer);
@@ -7749,8 +8056,16 @@ function testNativePlayer() {
     }, function(ev) {
       try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
       if (!ev) return;
-      if (ev.eventType === 'TIMEUPDATE_EVENT') finish('✅ O player nativo está TOCANDO o vídeo de teste. O ExoPlayer funciona neste aparelho. Feche no ✕ Fechar.');
-      else if (ev.eventType === 'STATE_CHANGED_EVENT' && ev.playbackState === 'STATE_READY') finish('✅ O player nativo ABRIU e está pronto (STATE_READY). O ExoPlayer funciona neste aparelho. Feche no ✕ Fechar.');
+      if (ev.eventType === 'TIMEUPDATE_EVENT' || (ev.eventType === 'STATE_CHANGED_EVENT' && ev.playbackState === 'STATE_READY')) {
+        /* v22: tocou de verdade — limpa a guarda e, se o nativo estava
+           desligado por ela, reativa e avisa. */
+        npGuardClear();
+        var wasDis = npDisabled();
+        if (wasDis) { try { Mem.rm('wp_np_disabled'); } catch (e) {} try { updNpDisabledNote(); } catch (e) {} }
+        if (wasDis) finish('✅ Player nativo OK — reativado. O vídeo de teste está tocando neste aparelho. Feche no ✕ Fechar.');
+        else if (ev.eventType === 'TIMEUPDATE_EVENT') finish('✅ O player nativo está TOCANDO o vídeo de teste. O ExoPlayer funciona neste aparelho. Feche no ✕ Fechar.');
+        else finish('✅ O player nativo ABRIU e está pronto (STATE_READY). O ExoPlayer funciona neste aparelho. Feche no ✕ Fechar.');
+      }
       else if (ev.eventType === 'PLAYER_ERROR_EVENT') {
         try { logAppError('native_test', 'show', String((ev.errorType || '') + ' ' + (ev.errorMessage || '')).slice(0, 200)); } catch (e) {}
         npClose(false);
@@ -7767,6 +8082,69 @@ function testNativePlayer() {
   }
 }
 on('bNpTest', 'click', testNativePlayer);
+/* v22: aba "💳 Renovar mensalidade" — a chave aparece FORMATADA na tela
+   (66 99620-9039, fácil de ler/digitar na TV), mas o botão copia os
+   dígitos PUROS da constante PIX_KEY (é o que o banco aceita colar). */
+function pixKeyDisplay() {
+  var k = String(PIX_KEY || '').replace(/\D/g, '');
+  if (k.length === 11) return k.slice(0, 2) + ' ' + k.slice(2, 7) + '-' + k.slice(7);
+  return String(PIX_KEY || '');
+}
+function updPixKey() { var el = $('pixKeyTxt'); if (el) el.textContent = pixKeyDisplay(); }
+/* v22: vencimento da lista no cartão Pix — vem do exp_date do login
+   Xtream DESTA conta (st.expDate; reserva: conta salva / wp_sr). Lista
+   M3U ou portal Stalker não têm vencimento do servidor: a linha some.
+   Xtream sem exp_date: "Sem data de vencimento definida" (nunca data
+   falsa). Faltando 7 dias ou menos, ou já vencida: cor de alerta. */
+function pixExpInfo() {
+  var lt = st.loginType || '';
+  if (!lt) { try { var sv = JSON.parse(Mem.g('wp_sr', 'null')); if (sv && sv.t) lt = sv.t; } catch (e) {} }
+  if (!lt && st.creds) lt = st.creds.t ? st.creds.t : 'xt';
+  var exp = st.expDate || 0;
+  if (!exp && lt === 'xt') {
+    try { var acc = curAccount(); if (acc && acc.exp) exp = Number(acc.exp) || 0; } catch (e) {}
+    if (!exp) { try { var sv2 = JSON.parse(Mem.g('wp_sr', 'null')); if (sv2 && sv2.exp) exp = Number(sv2.exp) || 0; } catch (e) {} }
+  }
+  return { lt: lt, exp: exp };
+}
+function updPixExp() {
+  var el = $('pixExpTxt'); if (!el) return;
+  var info = pixExpInfo();
+  el.classList.remove('warn'); el.classList.remove('bad');
+  if (info.lt !== 'xt') { el.style.display = 'none'; el.textContent = ''; return; }
+  el.style.display = '';
+  if (!info.exp) { el.textContent = 'Sem data de vencimento definida'; return; }
+  var d = new Date(info.exp * 1000);
+  var ds = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+  var days = Math.ceil((info.exp * 1000 - Date.now()) / 86400000);
+  if (days < 0) { el.textContent = '🗓 Sua lista venceu em ' + ds + ' — renove para continuar assistindo'; el.classList.add('bad'); }
+  else if (days <= 7) { el.textContent = '🗓 Sua lista vence em ' + ds + ' (' + (days === 0 ? 'hoje!' : days === 1 ? 'falta 1 dia' : 'faltam ' + days + ' dias') + ')'; el.classList.add('warn'); }
+  else el.textContent = '🗓 Sua lista vence em ' + ds;
+}
+function pixCopyFallback(key) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = key;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    try { ta.select(); } catch (e) {}
+    try { document.execCommand('copy'); } catch (e) {}
+    try { document.body.removeChild(ta); } catch (e) {}
+  } catch (e) {}
+}
+function copyPixKey() {
+  var key = String(PIX_KEY || '');
+  function done() { toast('Chave copiada!'); }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(key).then(done, function() { pixCopyFallback(key); done(); });
+      return;
+    }
+  } catch (e) {}
+  pixCopyFallback(key);
+  done();
+}
+on('bPixCopy', 'click', copyPixKey);
 on('bSyncNow', 'click', function() { syncPush(); var s = $('syncStatus'); if (s) s.textContent = 'Sincronização enviada. (Precisa da regra /sync liberada no Firebase.)'; toast('Sincronizando...'); });
 on('bSyncToggle', 'click', function() { var on2 = !syncOn(); try { Mem.s('wp_sync', on2 ? '1' : '0'); } catch (e) {} updSyncBtn(); toast(on2 ? 'Sincronização ativada.' : 'Sincronização desativada.'); });
 on('bAutoNext', 'click', function() { var on2 = !autoNextOn(); try { Mem.s('wp_autonext', on2 ? '1' : '0'); } catch (e) {} updAutoNextBtn(); toast(on2 ? 'Próximo episódio automático ativado.' : 'Próximo episódio automático desativado.'); });
@@ -7803,6 +8181,9 @@ on('bTopDl', 'click', openDownloads);
 on('bTopMulti', 'click', openMulti);
 
 (function() {
+  /* v22: guarda anti-crash — se o app morreu com o player nativo
+     subindo, o guard ficou gravado: desliga o nativo e avisa. */
+  try { npBootGuardCheck(); } catch (e) {}
   try { applyTheme(getTheme()); } catch (e) {}
   try { applyLang(); } catch (e) {}
   setScreen('cfg');
