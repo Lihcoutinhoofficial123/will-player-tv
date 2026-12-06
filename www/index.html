@@ -2638,6 +2638,20 @@ function hostKeyOf(url) {
 }
 function nativeHostsMap() { try { var o = JSON.parse(Mem.g('wp_nhosts', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
 function isNativeHost(url) { var hk = hostKeyOf(url); if (!hk) return false; return !!nativeHostsMap()[hk]; }
+/* v35 (item 2): a memória de host vale para o SERVIDOR (o painel da
+   conta), não só para o host da URL atual do stream. A rodada de
+   reconexão troca a URL do item pela direct_source do get_vod_info —
+   que pode ser um .m3u8 em OUTRO host — e a checagem antiga, só pela
+   URL nova, perdia o atalho: no log da v34 o filme reabriu no detalhe
+   ciclando HLS→TS→elemento com o painel já marcado em wp_nhosts. */
+function isNativeHostForItem(it) {
+  try {
+    if (!it) return false;
+    if (isNativeHost(it.url)) return true;
+    if (st.creds && st.creds.h && isNativeHost(st.creds.h)) return true;
+    return false;
+  } catch (e) { return false; }
+}
 function markNativeHost(url, reason) {
   var hk = hostKeyOf(url); if (!hk) return;
   var map = nativeHostsMap();
@@ -2958,9 +2972,20 @@ function npShowStream(it, myNp, first, seekMs, inline) {
        nunca por referência solta: uma função destacada perde o `this`
        e quebra qualquer implementação do plugin que o use. */
     var _npOkCb = function(ev) {
-      if (myNp !== st.playId || !st._npActive) return;
       try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
       if (!ev) return;
+      if (myNp !== st.playId || !st._npActive) {
+        /* v35: a consulta do Voltar (MODE_EVENT 'back') NÃO pode morrer
+           em silêncio nesta guarda — na v34, se o playId tinha mudado
+           durante a sessão, a consulta era descartada sem nenhuma linha
+           no log e a janela de graça da Activity vencia sozinha
+           (fechamento seco). Os demais eventos seguem descartados em
+           silêncio, como sempre. */
+        if (ev.eventType === 'MODE_EVENT' && ev.mode === 'back') {
+          try { diagLog('ERRO', 'a consulta do Voltar chegou para uma sessão já trocada (playId mudou ou a sessão caiu) — a Activity fecha sozinha na janela dela — ' + diagItemLabel(it)); } catch (e) {}
+        }
+        return;
+      }
       /* v31: a tela cheia devolveu a sessão para o player pequeno
          (Voltar com returnToInline) — a sessão NÃO fechou. */
       if (ev.eventType === 'MODE_EVENT') { npOnModeEvent(ev, it, myNp); return; }
@@ -3157,9 +3182,26 @@ function npStartWatch(it, myNp, first) {
    STATE, erro de SOURCE com repreparo, vigia de partida: tudo igual. */
 function npInlineSupported() { try { return !!(window.ExoPlayer && window.ExoPlayer.showInline); } catch (e) { return false; } }
 function npInlineWanted(it, wantFs) {
-  if (!it || it.type !== 'live' || wantFs) return false;
+  if (!it || wantFs) return false;
+  if (it._local || _npTestMode) return false;
   if (!npInlineSupported()) return false;
-  try { return st.screen === 'app' && st.sec === 'live' && !st.vodMode && !!$('vid'); } catch (e) { return false; }
+  try {
+    if (it.type === 'live') return st.screen === 'app' && st.sec === 'live' && !st.vodMode && !!$('vid');
+    /* v35 (itens 2 e 3): filme/episódio também NASCE no player pequeno
+       quando o contexto é o detalhe (a caixa vidVod visível) e ninguém
+       pediu tela cheia. Na v34 esta função só aceitava 'live' — por
+       isso NÃO existia caminho de abertura embutida para VOD: a
+       reabertura de um filme no detalhe caía no ciclo de motores da
+       WebView (HLS ~8s → TS → elemento) mesmo com o host marcado, e o
+       episódio no pequeno nunca tocava. Com a caixa do detalhe, o
+       npPlayInline/npInlineRect já sabem o retângulo certo (activeVid
+       devolve o vidVod em vodMode, correção da v32). */
+    if (it.type === 'movie' || it.type === 'episode') {
+      var dv = $('detailView');
+      return !!st.vodMode && !!dv && !dv.classList.contains('hide') && !!$('vidVod');
+    }
+    return false;
+  } catch (e) { return false; }
 }
 /* v34: a sessão que NASCE na tela cheia deve poder VOLTAR para o
    player pequeno no Voltar — mas a âncora NÃO nasce mais com ela.
@@ -3186,9 +3228,11 @@ function npAnchorWanted(it) {
     return !!st.vodMode; /* filme/episódio/catch-up abertos do detalhe */
   } catch (e) { return false; }
 }
-/* Ponto único de entrada no nativo: na tela de canais, canal ao vivo
-   sem pedido de tela cheia abre EMBUTIDO; o resto abre na tela cheia
-   de sempre. first segue a semântica do npPlay (true = se falhar
+/* Ponto único de entrada no nativo: sem pedido de tela cheia, abre
+   EMBUTIDO quem tem caixa visível — canal ao vivo na tela de canais
+   (v35: a abertura do 1º toque voltou a ser no pequeno) e, desde a
+   v35, filme/episódio no detalhe; o resto abre na tela cheia de
+   sempre. first segue a semântica do npPlay (true = se falhar
    depois, volta para o ciclo HTML5; false = npFallback). */
 function npPlaySmart(it, resumeMs, wantFs, first) {
   if (npInlineWanted(it, wantFs)) {
@@ -3294,12 +3338,29 @@ function npOnModeEvent(ev, it, myNp) {
      sozinha na janela de graça dela: o Voltar nunca fica preso. */
   if (ev.mode === 'back') {
     try {
+      /* v35: a âncora é RECALCULADA na hora do Voltar, não só lida da
+         foto tirada na abertura. A foto da abertura (npAnchorWanted no
+         npPlay) diz NÃO para tudo que foi aberto fora do contexto da
+         caixa (canal vindo do Futebol/Favoritos/Busca, filme vindo da
+         Início) — mas quem decide o pouso é a tela que está ATRÁS da
+         tela cheia AGORA: se ela tem a caixa do mini, a sessão pousa.
+         Na v34 a consulta inteira falhava em silêncio: nenhum dos
+         caminhos de recusa escrevia no log, e no log dele o pouso não
+         aconteceu nenhuma vez em ~10 sessões. Agora TODA decisão do
+         Voltar deixa linha no log (pouso, recusa do plugin ou o motivo
+         da porta que fechou). */
+      if (!st._npAnchor && npAnchorWanted(it)) {
+        st._npAnchor = true;
+        try { diagLog('NATIVO', 'Voltar: a âncora foi ligada pelo contexto atual (a abertura tinha sido fora da caixa) — ' + diagItemLabel(it)); } catch (e) {}
+      }
       if (st._npAnchor && st._npActive && !st._npInline && window.ExoPlayer && window.ExoPlayer.attachInline) {
         try { diagLog('NATIVO', 'Voltar na tela cheia — continuando no PLAYER PEQUENO (attach preguicoso, sem nova carga) — ' + diagItemLabel(it)); } catch (e) {}
-        window.ExoPlayer.attachInline({ url: it.url || '' }, function() {}, function() {
+        window.ExoPlayer.attachInline({ url: it.url || '' }, function() {}, function(msg) {
+          try { diagLog('ERRO', 'attachInline recusado pelo plugin (' + String(msg || 'sem detalhe') + ') — fechando a tela cheia — ' + diagItemLabel(it)); } catch (e) {}
           try { window.ExoPlayer.close(function() {}, function() {}); } catch (e) {}
         });
       } else {
+        try { diagLog('NATIVO', 'Voltar na tela cheia — SEM pouso no pequeno (âncora=' + (st._npAnchor ? 'sim' : 'não') + ', sessão ativa=' + (st._npActive ? 'sim' : 'não') + ', já no pequeno=' + (st._npInline ? 'sim' : 'não') + ', attachInline=' + ((window.ExoPlayer && window.ExoPlayer.attachInline) ? 'sim' : 'não') + ') — fechando — ' + diagItemLabel(it)); } catch (e) {}
         window.ExoPlayer.close(function() {}, function() {});
       }
     } catch (e) { try { window.ExoPlayer.close(function() {}, function() {}); } catch (e2) {} }
@@ -5576,8 +5637,13 @@ function showSlow(failType) {
      sem queimar ~20s no ciclo HLS→TS→NATIVE a cada abertura. Se o
      show() falhar na hora, segue o ciclo HTML5 de sempre; se o nativo
      falhar depois de aberto, o npHtml5Fallback/npFallback cicla como
-     em qualquer abertura (e o HLS voltando a tocar desmarca o host). */
-  if (!fe && !fromNp && !it._npSkipped && isNativeHost(it.url) && npAvailable()) {
+     em qualquer abertura (e o HLS voltando a tocar desmarca o host).
+     v35: a checagem é isNativeHostForItem (URL atual OU host do painel
+     da conta — a URL renovada pela reconexão pode apontar para outro
+     host) e, sem pedido de tela cheia no detalhe/ao vivo, o destino
+     direto é o player pequeno embutido (npInlineWanted v35), sem
+     ciclo de motores e sem rodadas de reconexão da WebView. */
+  if (!fe && !fromNp && !it._npSkipped && isNativeHostForItem(it) && npAvailable()) {
     it._npTried = 1;
     it._npFs = !!fs;
     try { upFav(); } catch (e) {}
@@ -7049,10 +7115,20 @@ function openLiveChannel(ch, ls) {
   $('epgTitle').textContent = ch.name;
   $('epgDesc').textContent = 'Carregando guia de programação (EPG)...';
   var gb0 = $('epgGuide'); if (gb0) gb0.innerHTML = '<div class="epg-cell epg-empty">Carregando programação...</div>';
-  /* v32 (item 1): regra de UX dele — tocar num canal abre DIRETO em
-     tela cheia, igual às séries; a telinha (mini player) é só o estado
-     pós-Voltar, com a MESMA sessão herdada, nunca a abertura. */
-  play(ch, ls, true);
+  /* v35 (item 1): regra FINAL do usuário para o AO VIVO — o 1º toque no
+     canal abre no PLAYER PEQUENO (a sessão NASCE embutida, como na v31:
+     o plugin registra o anexador já no showInline e o Voltar da tela
+     cheia desanexa DIRETO, sem consulta); tocar no pequeno (botão ⛶ da
+     view embutida) ou no canal de novo (ramo de promoção acima) leva a
+     MESMA sessão à TELA CHEIA; Voltar da cheia devolve a mesma sessão
+     ao pequeno. A v32/v34 herdou o fullscreen-first de filme/série
+     também para o ao vivo (play(...,true)) e o pequeno ficou
+     inalcançável: no log da v34 TODA sessão de canal nasceu na tela
+     cheia e o pouso no pequeno dependia só do attach preguiçoso do
+     Voltar — que não pousou nenhuma vez (zero linhas "PLAYER PEQUENO"
+     no log; toda sessão terminou em "tela fechada"). Filme/série
+     continuam fullscreen-first (playEp/dPlay com fs=true). */
+  play(ch, ls, false);
   if (st.creds && ch.sid) {
     /* v22: o guia DESTE canal é a programação que importa — busca a lista
        INTEIRA do get_short_epg (não só 2 itens) e interpreta com o mesmo
