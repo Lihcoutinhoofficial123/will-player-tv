@@ -765,6 +765,27 @@ video {
   .home-3d { max-width: none; width: 100%; margin: 0; }
 }
 
+/* v40: as caixas dos players pequenos — a prévia do Ao Vivo (#vbox) e o
+   mini do detalhe (#vboxVod) — eram ALTURA FIXA (210px no Ao Vivo em 3
+   colunas, 225px no detalhe, 190px na regra base) com a largura mandando
+   pela coluna/tela: a razão da caixa passava longe de 16:9 (na TV
+   1920×1080, ~3,8:1 no Ao Vivo e até ~8:1 no detalhe deitado) e a
+   superfície nativa, encaixada em FIT (letterbox) dentro dela, nascia
+   bem menor que a caixa, com o fundo do app aparecendo em volta —
+   relato e print dele no Space 4K (v39). Agora as duas caixas são
+   16:9 DE VERDADE: aspect-ratio com a altura derivada da largura e um
+   teto de altura embutido no teto de largura (75dvh no Ao Vivo,
+   70dvh no detalhe), para a caixa nunca virar um palito em tela
+   muito larga. Os seletores por ID vencem as alturas fixas antigas
+   em qualquer media query; a tela cheia (.vbox.fs, tudo !important)
+   segue intocada. Junto vai a política de COBRIR do plugin (a flag
+   'fill' que o JS manda nas chamadas embutidas): a superfície cobre
+   a caixa inteira, cortando o excesso — "cobrir certinho", como nos
+   outros players. */
+#vbox, #vboxVod { aspect-ratio: 16 / 9; height: auto; }
+#vbox { width: min(100%, 133.33dvh); margin-left: auto; margin-right: auto; }
+#vboxVod { width: min(100%, 124.44dvh); margin-left: auto; margin-right: auto; }
+
 .det-top { display: flex; gap: 12px; align-items: flex-start; }
 
 .det-cover {
@@ -2996,7 +3017,7 @@ function npShowStream(it, myNp, first, seekMs, inline) {
          formato da chamada (o plugin novo ignora os ícones). */
       controller: { streamTitle: it.name || 'X Pro', streamDescription: it.category || '', controlIcons: {} }
     };
-    if (inline) { showParams.rect = npInlineRect() || { x: 0, y: 0, width: 0, height: 0 }; showParams.returnToInline = true; }
+    if (inline) { showParams.rect = npInlineRect() || { x: 0, y: 0, width: 0, height: 0 }; showParams.returnToInline = true; showParams.fit = NP_INLINE_FIT; /* v40: o pequeno COBRE a caixa */ }
     /* v34: o show() de tela cheia NUNCA manda returnToInline e o
        plugin NAO registra anexador nenhum na abertura — a ancora
        pre-registrada da v32 foi abolida (com ela, todo stream morreu
@@ -3233,6 +3254,16 @@ function npStartWatch(it, myNp, first) {
      (sincronia de 500ms): rolar a tela move o vídeo junto.
    A sessão embutida usa o MESMO canal de eventos do show() — TIMEUPDATE,
    STATE, erro de SOURCE com repreparo, vigia de partida: tudo igual. */
+/* v40: política de encaixe dos players pequenos — COBRIR a caixa
+   (fit 'fill'): a superfície nativa cobre a moldura 16:9 inteira,
+   cortando o excesso, igual aos outros players (o Zuxo e cia.) —
+   pedido dele: "cobrir certinho" em TODO player pequeno, a prévia
+   do Ao Vivo e o mini do detalhe (filmes e episódios). A flag viaja
+   em toda chamada embutida (showInline, setInlineRect, attachInline)
+   e o plugin a guarda na sessão (PlayerSession.inlineFitFill); sem
+   a flag, o plugin mantém o FIT clássico da v38. A TELA CHEIA não
+   usa esta política: segue no FIT de sempre, intocada. */
+var NP_INLINE_FIT = 'fill';
 function npInlineSupported() { try { return !!(window.ExoPlayer && window.ExoPlayer.showInline); } catch (e) { return false; } }
 function npInlineWanted(it, wantFs) {
   if (!it || wantFs) return false;
@@ -3331,7 +3362,9 @@ function npInlineRect() {
     var v = activeVid(); if (!v) return null;
     var r = v.getBoundingClientRect();
     if (!r || r.width < 40 || r.height < 40) return null;
-    return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
+    /* v40: a flag 'fit' viaja junto do retângulo — cada setInlineRect
+       reafirma a política de COBRIR da sessão no plugin. */
+    return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height), fit: NP_INLINE_FIT };
   } catch (e) { return null; }
 }
 var _npRectTimer = null, _npLastRectKey = '';
@@ -3341,7 +3374,7 @@ function npInlineSyncRect() {
   /* sem retângulo válido (tela rolou para longe / seção trocou):
      colapsa a view para 0 — ela volta sozinha quando o retângulo
      reaparecer, sem encerrar a sessão */
-  var key = rc ? (rc.x + ',' + rc.y + ',' + rc.width + ',' + rc.height) : '0,0,0,0';
+  var key = rc ? (rc.x + ',' + rc.y + ',' + rc.width + ',' + rc.height + ',' + (rc.fit || '')) : '0,0,0,0';
   if (key === _npLastRectKey) return;
   _npLastRectKey = key;
   try { window.ExoPlayer.setInlineRect(rc || { x: 0, y: 0, width: 0, height: 0 }, function() {}, function() {}); } catch (e) {}
@@ -3436,7 +3469,7 @@ function npOnModeEvent(ev, it, myNp) {
       }
       if (st._npAnchor && st._npActive && !st._npInline && window.ExoPlayer && window.ExoPlayer.attachInline) {
         try { diagLog('NATIVO', 'Voltar na tela cheia — continuando no PLAYER PEQUENO (attach preguicoso, sem nova carga) — ' + diagItemLabel(it)); } catch (e) {}
-        window.ExoPlayer.attachInline({ url: it.url || '' }, function() {}, function(msg) {
+        window.ExoPlayer.attachInline({ url: it.url || '', fit: NP_INLINE_FIT }, function() {}, function(msg) {
           try { diagLog('ERRO', 'attachInline recusado pelo plugin (' + String(msg || 'sem detalhe') + ') — fechando a tela cheia — ' + diagItemLabel(it)); } catch (e) {}
           /* v37: recusa de verdade = a sessão viva não é esta (trocada
              ou já encerrada — a causa vem na mensagem do plugin). Se o
