@@ -2974,6 +2974,18 @@ function npShowStream(it, myNp, first, seekMs, inline) {
     var _npOkCb = function(ev) {
       try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
       if (!ev) return;
+      /* v36: a consulta do Voltar grava a PRIMEIRA linha SEMPRE — antes
+         da guarda de playId e de qualquer decisão do npOnModeEvent. Na
+         v35 a sessão nascida em show() fechava sem NENHUMA linha da
+         consulta: a quebra estava no primeiro elo (no Android 15, com o
+         app em targetSdk 36, o sistema não chama mais o onBackPressed()
+         legado da PlayerActivity — o Voltar preditivo fecha a Activity
+         por conta própria; corrigido no plugin com o registro no
+         OnBackInvokedDispatcher). Com esta linha, o log separa os
+         mundos: sem ela, o evento nem chegou ao app; com ela, o
+         desfecho está nas linhas seguintes (pouso no pequeno, recusa
+         do plugin ou o motivo da guarda). */
+      if (ev.eventType === 'MODE_EVENT' && ev.mode === 'back') { try { diagLog('NATIVO', 'Voltar recebido na tela cheia — consultando pouso — ' + diagItemLabel(it)); } catch (e) {} }
       if (myNp !== st.playId || !st._npActive) {
         /* v35: a consulta do Voltar (MODE_EVENT 'back') NÃO pode morrer
            em silêncio nesta guarda — na v34, se o playId tinha mudado
