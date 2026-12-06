@@ -955,6 +955,7 @@ video {
 .picker-manage { align-self:center; }
 .picker-del { font-size:.62rem; color:#f87171; font-weight:800; }
 .fut-view { display:flex; flex-direction:column; gap:10px; }
+.diag-text { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .78rem; line-height: 1.5; white-space: pre-wrap; word-break: break-all; -webkit-user-select: text; user-select: text; background: #0b0b10; color: #d4d4d8; border: 1px solid #2a2a3a; border-radius: 8px; padding: 10px; margin: 0; overflow-y: auto; }
 /* v21: as telas extras (Guia EPG, Rádio, Gravações, Downloads, Multi-tela e
    Gerenciar) estão no nível do body, FORA do #appShell — e o #appShell tem
    height:100dvh com rolagem própria. Sem posição, ao tirar o .hide elas
@@ -1343,6 +1344,8 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         <div class="set-opts"><button type="button" class="btn set-opt" id="bNpTest">▶ Testar player nativo (ExoPlayer)</button></div>
         <div class="set-note hide" id="npDisabledNote">⚠️ Player nativo desligado automaticamente (ele fechou o app neste aparelho). Toque em "Testar player nativo" acima para tentar de novo: se o teste tocar, ele reativa sozinho.</div>
         <div class="set-note" id="npTestResult"></div>
+        <div class="set-opts"><button type="button" class="btn set-opt" id="bDiagLog">📋 Ver log de diagnóstico</button></div>
+        <div class="set-note">O log guarda os passos do player (abertura, motor usado, erros com o texto completo) e fica salvo mesmo se o app fechar. Se algo falhar, abra o log e tire um print da tela.</div>
         <div class="set-note" id="speedResult"></div>
       </div>
       <div class="set-sec hide" id="setSecSync">
@@ -1893,6 +1896,10 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
       <div class="strow"><span>⬇ Downloads</span><button type="button" class="btn" id="bDlBack">← Voltar</button></div>
       <div id="dlList" style="display:flex;flex-direction:column;gap:6px"></div>
     </div>
+    <div id="diagView" class="fut-view hide">
+      <div class="strow"><span>📋 Log de diagnóstico</span><span style="display:flex;gap:6px"><button type="button" class="btn" id="bDiagCopy">Copiar log</button><button type="button" class="btn" id="bDiagClear">Limpar</button><button type="button" class="btn" id="bDiagBack">← Voltar</button></span></div>
+      <pre id="diagText" class="diag-text">(log vazio)</pre>
+    </div>
     <div id="mvView" class="fut-view hide">
       <div class="strow"><span>🖥 Multi-tela</span><button type="button" class="btn" id="bMvBack">← Voltar</button></div>
       <div class="empty" id="mvStatus"></div>
@@ -2027,6 +2034,68 @@ function logAppError(type, what, detail) {
     if (!fbConfigured()) return;
     fbReq('PUT', '/errors/' + fbPushId() + '.json', errLogBody(type, what, detail), function() {});
   } catch (e) {}
+}
+/* ===== v28: LOG DE DIAGNÓSTICO NA TELA (Configurações > Testes) =====
+   Cada passo importante do player grava uma linha com hora, NA HORA
+   (localStorage, anel com as últimas 120 linhas): se o app fechar ou
+   quebrar no meio, o log até o instante da quebra sobrevive e aparece
+   na próxima abertura — o usuário tira um print da tela do log e o
+   suporte vê em qual elo a cadeia quebrou.
+   SEGURANÇA: NUNCA grava credencial. URL de stream Xtream carrega
+   usuário e senha no caminho — o diagSanitize corta TODA URL para
+   esquema+host e mascara parâmetros username/password/token; os
+   itens são descritos por tipo + id + host (diagItemLabel), nunca
+   pela URL inteira. */
+var DIAG_KEY = 'wp_diag_log', DIAG_MAX = 120;
+function diagNow() { var d = new Date(); function p(n) { return ('0' + n).slice(-2); } return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+function diagSanitize(txt) {
+  var s = String(txt == null ? '' : txt);
+  s = s.replace(/https?:\/\/[^\s'"<>]+/gi, function(u) {
+    var m = u.match(/^(https?:\/\/[^\/:?#]+(?::\d+)?)/i);
+    return m ? (m[1] + '/…') : '(endereço)';
+  });
+  s = s.replace(/((?:username|user|password|pass|token)=)[^&\s]*/gi, '$1***');
+  return s;
+}
+function diagItemLabel(it) {
+  if (!it) return '(sem item)';
+  var tipo = it.type === 'live' ? 'canal' : (it.type === 'episode' ? 'episódio' : (it.type === 'series' ? 'série' : 'filme'));
+  var id = it.sid || it.vid || it.id || '';
+  var host = '';
+  try { var m = String(it.url || '').match(/^https?:\/\/([^\/:?#]+)/i); if (m) host = m[1]; } catch (e) {}
+  return tipo + (id ? ' #' + id : '') + (host ? ' @ ' + host : '') + ' "' + String(it.name || '').slice(0, 40) + '"';
+}
+function diagLines() { try { var a = JSON.parse(Mem.g(DIAG_KEY, '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function diagLog(tag, msg) {
+  try {
+    var line = '[' + diagNow() + '] ' + tag + ' ' + diagSanitize(msg);
+    var arr = diagLines();
+    arr.push(line);
+    while (arr.length > DIAG_MAX) arr.shift();
+    Mem.s(DIAG_KEY, JSON.stringify(arr)); /* grava na hora, toda linha */
+    var dv = $('diagView'), pre = $('diagText');
+    if (dv && pre && !dv.classList.contains('hide')) pre.textContent = arr.join('\n');
+  } catch (e) {}
+}
+function openDiagLog() { var pre = $('diagText'); if (pre) { var a = diagLines(); pre.textContent = a.length ? a.join('\n') : '(log vazio)'; } showExtra('diagView'); }
+function clearDiagLog() { try { Mem.s(DIAG_KEY, '[]'); } catch (e) {} var pre = $('diagText'); if (pre) pre.textContent = '(log vazio)'; toast('Log limpo.'); }
+function diagCopyFallback(txt) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    try { ta.select(); } catch (e) {}
+    try { document.execCommand('copy'); toast('Log copiado.'); } catch (e) { toast('Não foi possível copiar.'); }
+    try { document.body.removeChild(ta); } catch (e) {}
+  } catch (e) {}
+}
+function copyDiagLog() {
+  var txt = diagLines().join('\n');
+  if (!txt) { toast('O log está vazio.'); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function() { toast('Log copiado.'); }, function() { diagCopyFallback(txt); });
+  } else diagCopyFallback(txt);
 }
 /* ===== Configurações (v18.1) =====
    Tudo local (localStorage): idioma (wp_lang), tema (wp_theme), PIN (wp_pin),
@@ -2393,6 +2462,7 @@ function npBootGuardCheck() {
   try { updNpDisabledNote(); } catch (e) {}
   if (crashed) {
     try { logAppError('native_crash_guard', gname, 'o app fechou com o player nativo subindo; nativo desligado automaticamente'); } catch (e) {}
+    try { diagLog('NATIVO', 'o app reabriu com a guarda armada: o player nativo derrubou o app na abertura anterior (' + (gname || 'sem nome') + ') — nativo desligado sozinho'); } catch (e) {}
     setTimeout(function() { try { toast('O player nativo fechou o app no seu aparelho e foi desligado sozinho. Seus canais e filmes seguem no player normal.'); } catch (e) {} }, 1500);
   }
 }
@@ -2445,6 +2515,7 @@ function npClose(saveIt) {
   st._pipPending = false; /* v25: fechou o nativo, cancela qualquer Janelinha pendente */
   try { if (st._npWatch) { clearInterval(st._npWatch); st._npWatch = null; } } catch (e) {}
   var wasActive = !!st._npActive;
+  if (wasActive) { try { diagLog('NATIVO', 'tela fechada — ' + diagItemLabel(st._npItem) + ' (posição ' + Math.round((st._npPosMs || 0) / 1000) + 's)'); } catch (e) {} }
   st._npActive = false;
   if (wasActive && saveIt !== false && st._npItem && st._npItem.type !== 'live' && st._npPosMs > 0) {
     try { if (st._npDurMs > 0) saveResumePos(st._npItem, Math.floor(st._npPosMs / 1000), Math.floor(st._npDurMs / 1000)); } catch (e) {}
@@ -2469,14 +2540,22 @@ function npHtml5Fallback(it) {
   it._npSkipped = 1;
   try { play(it, st.cl, it._npFs || st.fs, null, true); } catch (e) {}
 }
-function npFallback(it) {
+/* v28: erro do player nativo = overlay DENTRO do app com o texto REAL
+   do erro vindo do plugin + "Tentar de novo". A versao antiga dizia
+   "Sem imagem neste aplicativo. Tente abrir em outro player." e mostrava
+   o link de externo: o usuario era empurrado para fora do app (no
+   aparelho dele o handler padrao de video e o Google Fotos, que nao toca
+   stream Xtream e devolvia "o app que hospeda o video nao permite...").
+   Player externo agora SO existe nos botoes "Externo" das barras —
+   nunca como saida automatica de um erro do nativo. */
+function npFallback(it, detail) {
   try {
     var ovB = activeOv(), ovS = activeOvS(), ovT = activeOvM();
     if (ovB) ovB.classList.remove('hide');
     if (ovT) ovT.textContent = it.name;
-    if (ovS) ovS.textContent = 'Sem imagem neste aplicativo. Tente abrir em outro player.';
-    setPill('warn', 'SEM IMAGEM');
-    hideOvActions(); showOvExtLink(); exitNativeVideoFs();
+    if (ovS) ovS.textContent = 'O player nativo não conseguiu tocar este vídeo.' + (detail ? ' Erro: ' + detail + '.' : '') + ' Toque em "Tentar de novo".';
+    setPill('err', 'ERRO NO NATIVO');
+    showOvActions(); hideOvExtLink(); exitNativeVideoFs();
   } catch (e) {}
 }
 function npPlay(it, resumeMs, first, force) {
@@ -2496,7 +2575,9 @@ function npPlay(it, resumeMs, first, force) {
      com o nativo subindo, ela continua gravada e a próxima abertura
      desliga o nativo sozinho (npBootGuardCheck). */
   npGuardSet(it.name);
+  try { diagLog('NATIVO', 'abrindo ' + diagItemLabel(it) + ' — show() na PlayerActivity'); } catch (e) {}
   var seekMs = isV ? (resumeMs || 0) : 0;
+  var _dlgState = false, _dlgPlay = false; /* v28: log de diagnóstico — só o 1º STATE e o 1º TIMEUPDATE de cada abertura */
   try {
     window.ExoPlayer.show({
       url: it.url,
@@ -2518,6 +2599,7 @@ function npPlay(it, resumeMs, first, force) {
       try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
       if (!ev) return;
       if (ev.eventType === 'TIMEUPDATE_EVENT' && ev.position != null) {
+        if (!_dlgPlay) { _dlgPlay = true; try { diagLog('NATIVO', 'tocando — primeiro TIMEUPDATE (posição ' + Math.round((+ev.position || 0) / 1000) + 's)'); } catch (e) {} }
         npGuardClear(); /* v22: o nativo confirmou que está tocando */
         npClearDisabled(); /* v24: tocando de verdade — a trava preventiva da guarda cai */
         st._npStarted = 1;
@@ -2529,14 +2611,19 @@ function npPlay(it, resumeMs, first, force) {
         }
       }
       if (ev.eventType === 'STATE_CHANGED_EVENT') {
+        if (!_dlgState) { _dlgState = true; try { diagLog('NATIVO', 'primeiro STATE do plugin: ' + ev.playbackState); } catch (e) {} }
         if (ev.duration) st._npDurMs = +ev.duration;
         if (ev.playbackState === 'STATE_READY') { st._npStarted = 1; try { pipMaybeEnter(); } catch (e) {} }
         if (ev.playbackState === 'STATE_ENDED') { if (isV) { it._resumeAt = 0; clearResumeFor(it); } npClose(false); onVodEnded(it, 'native'); }
       }
       if (ev.eventType === 'TIMELINE_EVENT' && ev.periodDuration0) st._npDurMs = +ev.periodDuration0;
       if (ev.eventType === 'PLAYER_ERROR_EVENT') {
-        logAppError('native_error', it.name, String((ev.errorType || '') + ' ' + (ev.errorMessage || '')).slice(0, 200));
-        npClose(false); if (first) npHtml5Fallback(it); else npFallback(it);
+        /* v28: o texto REAL do erro vai para o log E para o overlay —
+           sem isso o proximo relato do usuario nao traz a causa. */
+        var npErrTxt = String((ev.errorType || '') + ' ' + (ev.errorMessage || '')).slice(0, 200);
+        try { diagLog('NATIVO', 'ERRO ' + (ev.errorType || '') + ': ' + (ev.errorMessage || '')); } catch (e) {} /* no log da tela vai a mensagem COMPLETA */
+        logAppError('native_error', it.name, npErrTxt);
+        npClose(false); if (first) npHtml5Fallback(it); else npFallback(it, npErrTxt);
       }
       if (ev.eventType === 'STOP_EVENT') { npClose(true); }
       /* v27: no plugin novo quem fecha no Voltar é a própria
@@ -2548,8 +2635,16 @@ function npPlay(it, resumeMs, first, force) {
          plugin (o STOP_EVENT do fechamento encontra tudo já limpo —
          o npClose é idempotente). */
       if (ev.eventType === 'KEY_EVENT' && ev.eventKeycode === 'KEYCODE_BACK' && ev.eventAction === 'ACTION_DOWN') { npClose(true); }
-    }, function() { if (myNp !== st.playId) return; npClose(false); if (first) npHtml5Fallback(it); else npFallback(it); });
-  } catch (e) { npClose(false); return false; }
+    }, function(err) {
+      if (myNp !== st.playId) return;
+      /* v28: erro do show() tambem e registrado com o texto real e vai
+         para o mesmo overlay (antes este ramo nao registrava nada). */
+      var npShowErr = String((err && err.message) || err || 'erro desconhecido').slice(0, 200);
+      try { diagLog('NATIVO', 'show() retornou erro: ' + npShowErr); } catch (e2) {}
+      try { logAppError('native_error', it.name, 'show(): ' + npShowErr); } catch (e2) {}
+      npClose(false); if (first) npHtml5Fallback(it); else npFallback(it, npShowErr);
+    });
+  } catch (e) { try { diagLog('NATIVO', 'exceção ao chamar o show(): ' + String((e && e.message) || e)); } catch (e2) {} try { logAppError('native_error', it.name, 'show() exception: ' + String((e && e.message) || e).slice(0, 160)); } catch (e2) {} npClose(false); return false; }
   /* vigia do player nativo: tocando mas sem imagem (videoWidth 0) = falha */
   try {
     st._npWatch = setInterval(function() {
@@ -2567,12 +2662,12 @@ function npPlay(it, resumeMs, first, force) {
              do nativo e cai para o HTML5 (ou para o aviso de sem imagem). */
           if (!st._npStarted) {
             st._npWait = (st._npWait || 0) + 1;
-            if (st._npWait >= 10) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_start' : 'vod_no_start', it.name, 'player nativo nao comecou em 20s'); if (first) npHtml5Fallback(it); else npFallback(it); }
+            if (st._npWait >= 10) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_start' : 'vod_no_start', it.name, 'player nativo nao comecou em 20s'); if (first) npHtml5Fallback(it); else npFallback(it, 'o player nativo não começou a tocar em 20s'); }
             return;
           }
           if (s.playbackState === 'STATE_READY' && s.videoWidth === 0 && !it._radio) {
             st._npNoVid = (st._npNoVid || 0) + 1;
-            if (st._npNoVid >= 3) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_image' : 'vod_no_image', it.name, 'sem imagem no player nativo'); if (first) npHtml5Fallback(it); else npFallback(it); }
+            if (st._npNoVid >= 3) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_image' : 'vod_no_image', it.name, 'sem imagem no player nativo'); if (first) npHtml5Fallback(it); else npFallback(it, 'o player nativo tocou sem imagem (o aparelho não decodificou o vídeo)'); }
           } else st._npNoVid = 0;
         }, function() {});
       } catch (e) {}
@@ -4684,6 +4779,7 @@ function play(it, ls, fs, fe, fromNp) {
     setPill('err', 'INSTÁVEL');
     ovS.textContent = it.type === 'live' ? 'Canal instável no momento. Toque em outro canal.' : 'Este vídeo não respondeu em nenhum player. Toque em "Tentar de novo" ou abra em outro player.';
     ovB.classList.remove('hide');
+    try { diagLog('PLAYER', 'sem resposta em todos os motores (' + (failType || 'falha') + ') — ' + diagItemLabel(it)); } catch (e) {}
     if (failType) logAppError(failType, it.name, 'sem resposta em todos os motores');
     showOvExtLink(); exitNativeVideoFs();
   }
@@ -4783,6 +4879,7 @@ function play(it, ls, fs, fe, fromNp) {
   var md = ENG[st.ei];
   var eg = fe || (md !== 'auto' ? md : (/\.m3u8/i.test(it.url) ? 'hls' : (/\.mp4|\.mkv|\/movie\/|\/series\//i.test(it.url) ? 'native' : 'ts')));
   st._lastEg = eg; /* último motor usado: o "Tentar de novo" tenta o próximo */
+  try { diagLog('PLAYER', 'abrindo ' + diagItemLabel(it) + ' — motor HTML5/' + String(eg).toUpperCase()); } catch (e) {}
   ovB.classList.remove('hide');
   hideOvActions(); hideOvExtLink();
   ovT.textContent = it.name;
@@ -4881,6 +4978,8 @@ function play(it, ls, fs, fe, fromNp) {
     });
     st.hls.on(Hls.Events.ERROR, function(_, d) {
       if (!d || !d.fatal || myPlay !== st.playId || !st.hls) return;
+      /* v28: erro fatal de REDE do HLS vai para o log da tela com o status HTTP quando houver */
+      if (d.type === Hls.ErrorTypes.NETWORK_ERROR) { try { diagLog('REDE', 'HLS ' + (d.details || 'erro de rede') + ' — HTTP ' + ((d.response && d.response.code) || 'sem resposta') + ' em ' + diagItemLabel(it)); } catch (e) {} }
       /* erro de mídia: recupera sem reiniciar tudo; erro de rede: troca o motor (no máximo 2 vezes) */
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { try { st.hls.recoverMediaError(); return; } catch (e) {} }
       /* v24: hls.js com URL de ARQUIVO (não é .m3u8) é motor condenado — o
@@ -4907,7 +5006,7 @@ function play(it, ls, fs, fe, fromNp) {
     /* v24: erro do elemento num ARQUIVO de vídeo (filme/episódio): hls/ts não
        tocam arquivo progressivo — o próximo passo é o ExoPlayer, não outro
        motor condenado. Ao vivo segue o ciclo de sempre. */
-    v.onerror = function() { if (myPlay !== st.playId) return; if (isV && tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } if (!retry('hls')) showSlow(noStartT); };
+    v.onerror = function() { if (myPlay !== st.playId) return; try { diagLog('REDE', 'o elemento de vídeo não carregou (rede ou formato) — ' + diagItemLabel(it)); } catch (e) {} if (isV && tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } if (!retry('hls')) showSlow(noStartT); };
     var p3 = v.play();
     if (p3 && p3.catch) p3.catch(function() { setPill('warn', 'TOQUE PLAY'); ovS.textContent = 'Toque em Play ou Externo'; ovB.classList.remove('hide'); showOvActions(); });
   }
@@ -5777,9 +5876,15 @@ function tmdbCastPhoto(name, cb) {
   if (!TMDB_API_KEY) { if (cb) cb(''); return; }
   if (_tmdbPhotoPend[name]) { if (cb) _tmdbPhotoPend[name].push(cb); return; }
   _tmdbPhotoPend[name] = cb ? [cb] : [];
-  getJson(tmdbPersonUrl(name), function(d) {
+  /* v28: getJsonFast — direto e proxy AO MESMO TEMPO, vale a 1ª resposta.
+     Com o getJson comum, a busca esperava a cadeia sequencial inteira
+     (direto com timeout de 18s, depois o proxy) para CADA ator: na rede
+     do usuário as fotos do elenco "não carregavam" nunca. E o resultado
+     usado passa a ser o primeiro COM foto (o results[0] pode ser um
+     homônimo sem profile_path). */
+  getJsonFast(tmdbPersonUrl(name), function(d) {
     var url = '';
-    try { var r = d && d.results && d.results[0]; if (r && r.profile_path) url = tmdbPhotoUrl(r.profile_path); } catch (e) {}
+    try { var rs = (d && d.results) || []; for (var k = 0; k < rs.length; k++) { if (rs[k] && rs[k].profile_path) { url = tmdbPhotoUrl(rs[k].profile_path); break; } } } catch (e) {}
     _tmdbPhotoCache[name] = url || null;
     var cbs = _tmdbPhotoPend[name] || []; delete _tmdbPhotoPend[name];
     for (var i = 0; i < cbs.length; i++) { try { cbs[i](url); } catch (e2) {} }
@@ -5816,8 +5921,11 @@ function renderCastRow(item) {
         tmdbCastPhoto(name, function(url) {
           if (!url) return;
           var im = document.createElement('img');
-          im.src = url; im.alt = name;
-          im.onerror = function() { try { im.remove(); } catch (e) {} };
+          im.src = url; im.alt = name; im.loading = 'lazy'; im.decoding = 'async';
+          /* v28: foto falhou de verdade -> a INICIAL volta (antes o
+             onerror tirava a foto, mas a inicial já tinha sido apagada
+             ao mostrar a foto — a bola ficava vazia) */
+          im.onerror = function() { try { im.remove(); } catch (e) {} try { ball.textContent = (name.charAt(0) || 'A').toUpperCase(); } catch (e) {} };
           ball.textContent = '';
           ball.appendChild(im);
         });
@@ -5849,8 +5957,8 @@ function openCast(name) {
     tmdbCastPhoto(name, function(url) {
       if (!url) return;
       var im = document.createElement('img');
-      im.src = url; im.alt = name;
-      im.onerror = function() { try { im.remove(); } catch (e2) {} };
+      im.src = url; im.alt = name; im.loading = 'lazy'; im.decoding = 'async';
+      im.onerror = function() { try { im.remove(); } catch (e2) {} try { av.textContent = (name.charAt(0) || 'A').toUpperCase(); } catch (e2) {} };
       av.textContent = '';
       av.appendChild(im);
     });
@@ -6328,6 +6436,15 @@ function observeCover(img) {
     return true;
   } catch (e) { return false; }
 }
+/* v28: capa da GRADE vinda do TMDB sempre em w342 — o menor tamanho que
+   mantém a nitidez na grade. A URL da lista pode vir em w500/original
+   (pesada, lenta, "capa em branco" esperando baixar); o detalhe/hero
+   seguem com os tamanhos maiores deles, fora daqui. */
+function gridCoverUrl(u) {
+  var m = String(u || '').match(/^(https:\/\/image\.tmdb\.org\/t\/p\/)([^\/]+)(\/.*)$/);
+  if (m && m[2] !== 'w342') return m[1] + 'w342' + m[3];
+  return u;
+}
 function makeThumbImg(cls, logoUrl, label) {
   var img = document.createElement('img');
   img.className = cls;
@@ -6335,6 +6452,7 @@ function makeThumbImg(cls, logoUrl, label) {
   img.loading = 'lazy';
   img.decoding = 'async';
   var real = safeImgSrc(logoUrl);
+  if (real && real !== FB) real = gridCoverUrl(real);
   /* placeholder bonito na hora (nunca quadrado vazio); a imagem real entra quando se aproxima */
   img.src = coverPlaceholder(label);
   if (real && real !== FB) {
@@ -6672,6 +6790,7 @@ function ext() {
   var t = st.cur || st.pl;
   if (!t || !t.url) return;
   if (!/^https?:\/\//i.test(t.url)) { toast('Este item não tem endereço para abrir fora do aplicativo.'); return; }
+  try { diagLog('EXTERNO', 'usuário tocou em Externo — ' + diagItemLabel(t) + ' (abre o seletor de apps do Android)'); } catch (e) {}
   if (!/Android/i.test(navigator.userAgent)) { toast('Abrir em player externo só funciona no aplicativo Android.'); return; }
   /* v26: NADA de navegar a WebView para a URL intent:. Na v24 o aviso
      "nenhum player externo" aparecia (a rede de segurança do JS
@@ -7552,7 +7671,7 @@ function tsToLive() {
    cordova.exec — o npPip antigo chamava com callbacks vazios e engolia o
    resultado: quando o aparelho recusava, o botão parecia MORTO. Agora o
    usuário sempre vê o que aconteceu (quiet=true só no auto-PiP). */
-function npPip(quiet) {
+function npPip(quiet, fromPending) {
   try {
     if (!window.ExoPlayer || !window.ExoPlayer.createPIPMode) {
       if (!quiet) toast('A janelinha (PiP) não está disponível no player nativo neste aparelho.');
@@ -7561,7 +7680,20 @@ function npPip(quiet) {
     window.ExoPlayer.createPIPMode(function(res) {
       var okP = false, msg = '';
       try { var r = (typeof res === 'string') ? JSON.parse(res) : res; okP = !!(r && (r.success === true || r.success === 'true')); msg = (r && r.message) || ''; } catch (e) {}
-      if (!okP) { if (!quiet) toast('A janelinha não abriu' + (msg ? ': ' + msg : ' neste aparelho.')); return; }
+      if (!okP) {
+        /* v28: a janelinha foi pedida ANTES de o video comecar (o PiP via
+           nativo abre o player e pede a janelinha quando ele confirma) e
+           o plugin recusou com "ainda nao comecou a tocar": NAO e uma
+           recusa definitiva — rearma o pedido e o proximo TIMEUPDATE /
+           STATE_READY tenta de novo (o limite de 20s do pipViaNative
+           continua valendo). Sem isso a janelinha "nao abria" quando o
+           stream demorava um pouco mais para comecar. */
+        if (fromPending && /ainda n[ãa]o come[çc]ou/i.test(msg)) { try { diagLog('PIP', 'vídeo ainda não começou — pedido reagendado'); } catch (e) {} st._pipPending = true; return; }
+        try { diagLog('PIP', 'janelinha recusada: ' + msg); } catch (e) {}
+        if (!quiet) toast('A janelinha não abriu' + (msg ? ': ' + msg : ' neste aparelho.'));
+        return;
+      }
+      try { diagLog('PIP', 'janelinha aberta'); } catch (e) {}
       /* v25: o fork antigo respondia success:true sem o Android ter
          aceitado a janelinha — o usuário via "nada acontecer". O fork novo
          já usa o retorno real do enterPictureInPictureMode; por cima
@@ -7578,7 +7710,7 @@ function npPip(quiet) {
           } catch (e) {}
         }, 800);
       }
-    }, function(err) { if (!quiet) toast('A janelinha não abriu neste aparelho.'); });
+    }, function(err) { try { diagLog('PIP', 'erro no plugin ao pedir a janelinha: ' + String((err && err.message) || err || '')); } catch (e) {} if (!quiet) toast('A janelinha não abriu neste aparelho.'); });
     return true;
   } catch (e) { if (!quiet) toast('A janelinha não abriu neste aparelho.'); return false; }
 }
@@ -7596,6 +7728,7 @@ function pipViaNative() {
   var it = st.pl || st.cur;
   if (!it || !it.url || it._radio) { toast('Abra um canal ou vídeo para usar a janelinha.'); return false; }
   if (!npPluginPresent()) { toast('A janelinha não está disponível neste aparelho: o player nativo não foi carregado.'); return false; }
+  try { diagLog('PIP', 'pedido de janelinha via player nativo — ' + diagItemLabel(it)); } catch (e) {}
   var pos = 0;
   try { var v = activeVid(); if (v && it.type !== 'live') pos = Math.floor((v.currentTime || 0) * 1000); } catch (e) {}
   if (!pos && it.type !== 'live') { var _re = resumeEntryFor(it); if (_re && _re.pos > 0) pos = _re.pos * 1000; }
@@ -7605,13 +7738,15 @@ function pipViaNative() {
   var okNp = npPlay(it, pos, false, true);
   if (!okNp) { st._pipPending = false; toast('A janelinha não abriu: o player nativo não aceitou este vídeo.'); return false; }
   toast('Abrindo a janelinha...');
-  setTimeout(function() { st._pipPending = false; }, 20000); /* não fica pendurado se o nativo não confirmar */
+  /* não fica pendurado se o nativo não confirmar; v28: se o pedido
+     ainda estiver pendente ao fim dos 20s, o usuário fica sabendo */
+  setTimeout(function() { if (st._pipPending) { st._pipPending = false; toast('A janelinha não abriu: o vídeo não começou a tocar.'); } }, 20000);
   return true;
 }
 function pipMaybeEnter() {
   if (!st._pipPending || !st._npActive) return;
   st._pipPending = false;
-  npPip(false);
+  npPip(false, true);
 }
 function togglePip() {
   try {
@@ -8258,7 +8393,7 @@ function syncPull() {
 }
 
 /* ---------- Telas extras (EPG, rádio, gravações, downloads, multi-tela, gerenciar) ---------- */
-var EXTRA_VIEWS = ['epgView', 'radioView', 'recView', 'dlView', 'mvView', 'manageView'];
+var EXTRA_VIEWS = ['epgView', 'radioView', 'recView', 'dlView', 'mvView', 'manageView', 'diagView'];
 var _extraOpen = null; /* qual tela extra está aberta (não confia só na classe CSS) */
 function showExtra(id) {
   try {
@@ -8387,6 +8522,10 @@ on('bEpgBack', 'click', closeExtra);
 on('bRadioBack', 'click', closeExtra);
 on('bRecBack', 'click', closeExtra);
 on('bDlBack', 'click', closeExtra);
+on('bDiagLog', 'click', openDiagLog);
+on('bDiagBack', 'click', closeExtra);
+on('bDiagCopy', 'click', copyDiagLog);
+on('bDiagClear', 'click', clearDiagLog);
 on('bMvBack', 'click', function() { mvStop(); closeExtra(); });
 on('bMngBack', 'click', closeExtra);
 on('bMvStart', 'click', mvStart);
@@ -8419,6 +8558,7 @@ function testNativePlayer() {
   if (!npPluginPresent()) {
     npTestMsg('❌ Plugin do player nativo NÃO encontrado neste aparelho (window.ExoPlayer não existe). O plugin do ExoPlayer não foi carregado neste build.');
     try { logAppError('native_test', 'plugin', 'window.ExoPlayer nao encontrado no teste manual'); } catch (e) {}
+    try { diagLog('TESTE', 'plugin do player nativo NÃO encontrado (window.ExoPlayer não existe neste build)'); } catch (e) {}
     return;
   }
   try { stop(); } catch (e) {}
@@ -8438,6 +8578,7 @@ function testNativePlayer() {
   npShowUI(fake);
   try { toast('Testando o player nativo...'); } catch (e) {}
   npGuardSet('Teste do player nativo'); /* v22: se o app fechar no teste, a guarda dispara na próxima abertura */
+  try { diagLog('TESTE', 'abrindo a PlayerActivity com o vídeo público de teste (Mux, https) — show() chamado'); } catch (e) {}
   var done = false;
   function finish(msg) { if (done) return; done = true; if (_npTestTimer) { clearTimeout(_npTestTimer); _npTestTimer = null; } _npTestVerdict = msg; npTestMsg(msg); }
   if (_npTestTimer) clearTimeout(_npTestTimer);
@@ -8456,6 +8597,7 @@ function testNativePlayer() {
       if (ev.eventType === 'TIMEUPDATE_EVENT' || (ev.eventType === 'STATE_CHANGED_EVENT' && ev.playbackState === 'STATE_READY')) {
         /* v22: tocou de verdade — limpa a guarda e, se o nativo estava
            desligado por ela, reativa e avisa. */
+        try { diagLog('TESTE', 'o player nativo respondeu e está TOCANDO (' + ev.eventType + (ev.playbackState ? ' ' + ev.playbackState : '') + ')'); } catch (e) {}
         npGuardClear();
         var wasDis = npDisabled();
         if (wasDis) { try { Mem.rm('wp_np_disabled'); } catch (e) {} try { updNpDisabledNote(); } catch (e) {} }
@@ -8464,11 +8606,13 @@ function testNativePlayer() {
         else finish('✅ O player nativo ABRIU e está pronto (STATE_READY). O ExoPlayer funciona neste aparelho. Aperte Voltar para fechar o teste.');
       }
       else if (ev.eventType === 'PLAYER_ERROR_EVENT') {
+        try { diagLog('TESTE', 'ERRO ' + (ev.errorType || '') + ': ' + (ev.errorMessage || '')); } catch (e) {}
         try { logAppError('native_test', 'show', String((ev.errorType || '') + ' ' + (ev.errorMessage || '')).slice(0, 200)); } catch (e) {}
         npClose(false);
         finish('❌ O player nativo abriu, mas deu erro ao tocar o vídeo de teste: ' + (ev.errorType || '') + ' ' + (ev.errorMessage || '') + '. O HTML5 continua como player principal.');
       }
       else if (ev.eventType === 'STOP_EVENT' || (ev.eventType === 'KEY_EVENT' && ev.eventKeycode === 'KEYCODE_BACK' && ev.eventAction === 'ACTION_DOWN')) {
+        try { diagLog('TESTE', 'tela do teste fechada (' + ev.eventType + ')'); } catch (e) {}
         /* v27: o usuário fechou a tela nativa do teste (Voltar na
            PlayerActivity gera o STOP_EVENT): o npClose em modo teste
            volta às Configurações > Testes e mostra o veredito guardado
@@ -8476,11 +8620,13 @@ function testNativePlayer() {
         npClose(true);
       }
     }, function(err) {
+      try { diagLog('TESTE', 'show() retornou erro: ' + String(err || 'erro desconhecido')); } catch (e) {}
       try { logAppError('native_test', 'show-callback', String(err || '').slice(0, 200)); } catch (e) {}
       npClose(false);
       finish('❌ O player nativo retornou erro ao abrir: ' + String(err || 'erro desconhecido') + '. O plugin respondeu, mas o show() falhou.');
     });
   } catch (e) {
+    try { diagLog('TESTE', 'exceção ao chamar o show(): ' + (e && e.message ? e.message : e)); } catch (e2) {}
     npClose(false);
     finish('❌ Erro ao chamar o player nativo: ' + (e && e.message ? e.message : e));
   }
