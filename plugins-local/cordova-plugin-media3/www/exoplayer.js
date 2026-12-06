@@ -95,5 +95,13 @@ module.exports = {
     },
     getCurrentPosition: function (successCallback, errorCallback) {
         cordova.exec(successCallback, errorCallback, "ExoPlayer", "getCurrentPosition", []);
+    },
+    /* Will Player TV (fork v26): abre a URL num player externo (VLC, MX
+       Player...) via Intent ACTION_VIEW no Java, com try/catch de
+       ActivityNotFoundException — sucesso = o player abriu; erro = nenhum
+       player externo instalado (o JS avisa e o app NÃO fecha). Substitui a
+       navegação da WebView para intent:, que derrubava o app. */
+    openExternal: function (url, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "openExternal", [url]);
     }
 };
