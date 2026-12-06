@@ -610,36 +610,61 @@ public class WillNativePlugin extends CordovaPlugin {
        NENHUMA carga acontece neste caminho: NativePlayerCore.load()
        nao e chamado, nenhuma conexao nova abre. Se a sessao nao for
        a mesma (player parado/liberado, URL trocada), responde ERRO e
-       o JS cai no close() de sempre. */
+       o JS cai no close() de sempre.
+
+       v37: A CHECAGEM RODA NA UI THREAD — era esse o defeito. A v36
+       lia NativePlayerCore.player.getPlaybackState() DIRETO daqui, e
+       o execute() do Cordova roda numa thread de FUNDO: o Media3
+       confere a thread de aplicacao em todo acesso ao player
+       (ExoPlayerImpl.verifyApplicationThread) e lanca
+       IllegalStateException fora dela. O catch engolia a excecao e
+       TODA sessao nascida em show() era recusada com "a sessao nao e
+       a mesma" (log da v36, 2026-12-06 15:15/15:16/15:28: 3 de 3).
+       Quem nascia no pequeno nunca passava por aqui (a Activity
+       desanexa direto pelo returnToInline) e a checagem gemea do
+       handleShowInline sempre rodou dentro de runOnUiThread — por
+       isso so a sessao de tela cheia quebrava. Agora a decisao
+       inteira (confere + anexa) roda na UI thread, como no
+       handleShowInline, e cada recusa sai com o MOTIVO concreto na
+       mensagem — o app grava a mensagem do plugin no log de
+       diagnostico, entao o motivo aparece no log do usuario. */
     private boolean handleAttachInline(JSONArray data, final CallbackContext callbackContext) throws JSONException {
         JSONObject params = data.optJSONObject(0);
         final String url = params != null ? params.optString("url", "") : "";
-        final PlayerActivity a = PlayerSession.activity;
-        if (a == null || a.isFinishing() || !NativePlayerCore.hasPlayer()) {
-            callbackContext.error("attachInline: sem sessao de tela cheia viva");
-            return true;
-        }
-        boolean sameSession = false;
-        try {
-            sameSession = NativePlayerCore.player.getPlaybackState()
-                    != androidx.media3.common.Player.STATE_IDLE;
-            if (sameSession && url != null && url.length() > 0
-                    && !url.equals(NativePlayerCore.currentUrl)) {
-                sameSession = false;
-            }
-        } catch (Throwable ignored) { sameSession = false; }
-        if (!sameSession) {
-            callbackContext.error("attachInline: a sessao nao e a mesma — nada a anexar");
-            return true;
-        }
-        registerInlineAttacher();
-        PlayerSession.returnToInline = true;
-        a.runOnUiThread(new Runnable() {
+        cordova.getActivity().runOnUiThread(new Runnable() {
             @Override public void run() {
+                final PlayerActivity a = PlayerSession.activity;
+                if (a == null || a.isFinishing() || !NativePlayerCore.hasPlayer()) {
+                    callbackContext.error("attachInline: sem sessao de tela cheia viva (activity="
+                            + (a == null ? "nenhuma" : (a.isFinishing() ? "fechando" : "ok"))
+                            + ", player=" + (NativePlayerCore.hasPlayer() ? "ok" : "nenhum") + ")");
+                    return;
+                }
+                final int state;
+                try {
+                    state = NativePlayerCore.player.getPlaybackState();
+                } catch (Throwable t) {
+                    callbackContext.error("attachInline: falha ao conferir a sessao ("
+                            + NativePlayerCore.rootMessage(t) + ")");
+                    return;
+                }
+                if (state == androidx.media3.common.Player.STATE_IDLE) {
+                    callbackContext.error("attachInline: o player ja encerrou (STATE_IDLE) — nada a anexar");
+                    return;
+                }
+                if (url != null && url.length() > 0 && !url.equals(NativePlayerCore.currentUrl)) {
+                    callbackContext.error("attachInline: a URL pedida nao e a da sessao viva — nada a anexar");
+                    return;
+                }
+                /* E a mesma sessao (regra da v31: player nao-IDLE,
+                   ENDED incluido, URL igual quando informada): registra
+                   o anexador AGORA e fecha a tela em modo detach. */
+                registerInlineAttacher();
+                PlayerSession.returnToInline = true;
                 try { a.detachToInlineNow(); } catch (Throwable ignored) {}
+                callbackContext.success();
             }
         });
-        callbackContext.success();
         return true;
     }
 
