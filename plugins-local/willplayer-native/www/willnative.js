@@ -98,5 +98,31 @@ module.exports = {
        (o JS avisa e o app NAO fecha). Mesmo comportamento da v26. */
     openExternal: function (url, successCallback, errorCallback) {
         cordova.exec(successCallback, errorCallback, "ExoPlayer", "openExternal", [url]);
+    },
+    /* v31: PLAYER EMBUTIDO (mini player) — uma PlayerView do MESMO
+       ExoPlayer (NativePlayerCore) sobreposta a WebView dentro da
+       MainActivity, no retangulo (dp) que o JS passa. O canal de
+       eventos e o MESMO do show() (o callback de sucesso persistente
+       recebe TIMEUPDATE/STATE/ERROR/STOP + os eventos novos
+       MODE_EVENT e INLINE_TAP_EVENT):
+         showInline(params)  — params = os do show() + rect {x,y,width,
+                               height} + returnToInline (o Voltar da
+                               tela cheia devolve a sessao para a view
+                               pequena, sem reconectar);
+         setInlineRect(rect) — move/redimensiona a view (rolagem);
+         hideInline()        — some com a view (a sessao continua);
+         toFullscreen()      — promove a MESMA sessao para a
+                               PlayerActivity, sem recarregar o stream. */
+    showInline: function (parameters, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "showInline", [parameters]);
+    },
+    setInlineRect: function (rect, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setInlineRect", [rect]);
+    },
+    hideInline: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "hideInline", []);
+    },
+    toFullscreen: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "toFullscreen", []);
     }
 };
