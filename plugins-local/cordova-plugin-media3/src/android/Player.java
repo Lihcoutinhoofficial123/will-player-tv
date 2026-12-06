@@ -161,6 +161,13 @@ public class Player {
                 exoPlayer.release();
             }
             exoPlayer = null;
+            /* Will Player TV (fork v26): este STOP_EVENT é o sinal de
+               "a tela nativa fechou" que o app usa desde sempre — ao
+               recebê-lo, o JS roda a faxina do npClose (salvar o resume,
+               limpar _npActive e a guarda anti-crash). No modo Dialog
+               (inlineView:false, o modo da v26) ele dispara quando o
+               usuário fecha a tela do plugin (Voltar/X) ou quando o
+               próprio JS chama close(). Não remover. */
             JSONObject payload = Payload.stopEvent(null);
             new CallbackResponse(Player.this.callbackContext).send(PluginResult.Status.OK, payload, true);
         }
@@ -197,7 +204,14 @@ public class Player {
                 JSONObject payload = Payload.touchEvent(event);
                 new CallbackResponse(Player.this.callbackContext).send(PluginResult.Status.OK, payload, true);
             }
-            return true;
+            /* Will Player TV (fork v26): NÃO consumir o toque (antes era
+               "return true"). Quem trata o toque é o próprio PlayerView
+               (tocar na tela mostra/esconde os controles) — com o toque
+               consumido aqui, na tela cheia nativa (modo Dialog, que o
+               app passou a usar na v26) os controles do plugin nunca
+               respondiam ao toque. O TOUCH_EVENT continua sendo enviado
+               ao JS como antes; só não seguramos o evento. */
+            return false;
         }
     };
 
@@ -954,7 +968,15 @@ public class Player {
         JSONObject response = new JSONObject();
 
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) { // PiP requires API level 26+
+            /* Will Player TV (fork v25): antes bastava o Android ser 8+
+               (API 26) para dizer "suportado" — mas aparelho sem o recurso
+               de PiP (PackageManager.FEATURE_PICTURE_IN_PICTURE) e aparelho
+               com a permissão de PiP desligada para o app respondiam
+               "suportado" sem nunca abrir a janelinha. Agora confere o
+               recurso de verdade. */
+            boolean feat = false;
+            try { feat = activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE); } catch (Exception e) {}
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && feat) { // PiP requires API level 26+
                 response.put("success", true);
                 response.put("message", "PIP mode is supported");
             } else {
@@ -996,41 +1018,81 @@ public class Player {
     public JSONObject createPIPMode() {
         JSONObject response = new JSONObject();
 
+        /* Will Player TV (fork v25): o createPIPMode antigo tinha três
+           defeitos que faziam a janelinha "não ficar" sem o usuário saber
+           o porquê:
+           1) ignorava o retorno booleano de enterPictureInPictureMode() —
+              respondia success:true mesmo quando o Android RECUSAVA;
+           2) só capturava JSONException — a IllegalStateException que o
+              Android lança quando a permissão de PiP do app está desligada
+              escapava do Runnable e o callback nunca voltava (o botão
+              parecia morto, ou o app caía);
+           3) não conferia o recurso do aparelho nem a permissão por-app.
+           Agora: confere recurso e permissão antes, usa o retorno real da
+           chamada e qualquer exceção vira {success:false, message} com o
+           motivo exato para o JS mostrar na tela. */
         try {
-            if (exoView == null) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) { // PiP requires API level 26+
+                response.put("success", false);
+                response.put("message", "Este Android não tem picture-in-picture (precisa Android 8 ou mais novo).");
+                return response;
+            }
+            if (exoView == null || exoPlayer == null) {
                 response.put("success", false);
                 response.put("message", "Player view not initialized");
                 return response;
             }
-                        
-            // activity.enterPictureInPictureMode(PictureInPictureParams.Builder()
-            //     .setAspectRatio(Rational(16, 9))
-            //     .build());
+            boolean feat = false;
+            try { feat = activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE); } catch (Exception e) {}
+            if (!feat) {
+                response.put("success", false);
+                response.put("message", "Este aparelho não tem o recurso picture-in-picture.");
+                return response;
+            }
+            /* Permissão por-app (Configurações > Apps > acesso especial >
+               Picture-in-picture): desligada, o Android recusa a entrada. */
+            try {
+                AppOpsManager appOps = (AppOpsManager) activity.getSystemService(Context.APP_OPS_SERVICE);
+                if (appOps != null) {
+                    int mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_PICTURE_IN_PICTURE, android.os.Process.myUid(), activity.getPackageName());
+                    if (mode != AppOpsManager.MODE_ALLOWED) {
+                        response.put("success", false);
+                        response.put("message", "A janelinha está desativada para este app: ative em Configurações do aparelho > Apps > Will Player TV > Picture-in-picture.");
+                        return response;
+                    }
+                }
+            } catch (Exception e) { /* sem como conferir: segue e tenta abrir */ }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) { // PiP requires API level 26+
-                PictureInPictureParams.Builder pipParamsBuilder = new PictureInPictureParams.Builder();
-                // Set desired aspect ratio (e.g., 16:9)
-                pipParamsBuilder.setAspectRatio(new Rational(16, 9)); 
-                this.activity.enterPictureInPictureMode(pipParamsBuilder.build());
-
+            if (activity.isInPictureInPictureMode()) {
+                response.put("success", true);
+                response.put("message", "PIP mode is active");
+                return response;
+            }
+            PictureInPictureParams.Builder pipParamsBuilder = new PictureInPictureParams.Builder();
+            // Set desired aspect ratio (e.g., 16:9)
+            pipParamsBuilder.setAspectRatio(new Rational(16, 9));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { // Android 12+: mantém o auto-enter armado
+                pipParamsBuilder.setAutoEnterEnabled(true);
+            }
+            boolean entered = activity.enterPictureInPictureMode(pipParamsBuilder.build());
+            if (entered) {
                 response.put("success", true);
                 response.put("message", "PIP mode created successfully");
-            }
-
-            else {
+            } else {
                 response.put("success", false);
-                response.put("message", "PIP mode not supported");
+                response.put("message", "O aparelho recusou a janelinha agora. Tente de novo com o vídeo tocando.");
             }
 
-        } catch (JSONException e) {
+        } catch (Exception e) {
             try {
                 response.put("success", false);
+                response.put("message", "Falha ao abrir a janelinha: " + e.getMessage());
                 response.put("error", "Failed to createPIPMode: " + e.getMessage());
             } catch (JSONException je) {
                 Log.e(TAG, "Error creating response JSON", je);
             }
         }
-        
+
         return response;
     }
 

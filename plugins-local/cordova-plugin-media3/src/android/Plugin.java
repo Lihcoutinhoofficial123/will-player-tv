@@ -23,6 +23,8 @@
  */
 package ma.naja7host.cordova.plugin.exoplayer;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.*;
 import android.view.ViewGroup;
@@ -327,6 +329,42 @@ public class Plugin extends CordovaPlugin {
                 });
                 return true;
             } 
+            else if (action.equals("openExternal")) {
+                /* Will Player TV (fork v26): abrir o stream num player
+                   externo (VLC, MX Player...) a partir do JAVA — nunca
+                   navegando a WebView para uma URL intent:. Na v24 o app
+                   mostrava o aviso "nenhum player externo" e FECHAVA logo
+                   em seguida: a navegação intent: é derrubada no
+                   WebViewClient nativo, fora do alcance do try/catch do
+                   JS. Aqui o startActivity roda com try/catch de
+                   ActivityNotFoundException: sem player instalado, quem
+                   volta é o callback de ERRO (o JS mostra o aviso) e
+                   nenhuma exceção escapa — o app NÃO fecha. Não depende
+                   de player existir (self.player pode ser null). */
+                final String extUrl = data.optString(0, null);
+                cordova.getActivity().runOnUiThread(new Runnable() {
+                    public void run() {
+                        JSONObject response = new JSONObject();
+                        try {
+                            if (extUrl == null || extUrl.length() == 0) {
+                                throw new ActivityNotFoundException("empty url");
+                            }
+                            Intent intent = new Intent(Intent.ACTION_VIEW);
+                            intent.setDataAndType(Uri.parse(extUrl), "video/*");
+                            self.cordova.getActivity().startActivity(intent);
+                            try { response.put("success", true); } catch (JSONException ignored) {}
+                            new CallbackResponse(callbackContext).send(PluginResult.Status.OK, response, false);
+                        } catch (ActivityNotFoundException e) {
+                            try { response.put("success", false); response.put("message", "no external player"); } catch (JSONException ignored) {}
+                            new CallbackResponse(callbackContext).send(PluginResult.Status.ERROR, response, false);
+                        } catch (Exception e) {
+                            try { response.put("success", false); response.put("message", String.valueOf(e.getMessage())); } catch (JSONException ignored) {}
+                            new CallbackResponse(callbackContext).send(PluginResult.Status.ERROR, response, false);
+                        }
+                    }
+                });
+                return true;
+            }
             else {
                 new CallbackResponse(callbackContext).send(PluginResult.Status.INVALID_ACTION, false);
                 return false;
