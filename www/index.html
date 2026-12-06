@@ -2295,10 +2295,17 @@ try {
 
 /* ===== Player nativo (v18.1): ExoPlayer via cordova-plugin-media3 =====
    O plugin é o único mantido (Media3 1.9.0, nov/2026); os antigos de
-   ExoPlayer 2.x estão mortos. Ele NÃO é um <video> embutido: com
-   inlineView:true o PlayerView fica em tela cheia ATRÁS do WebView (o fundo
-   do app fica transparente, classe html.np-on), e os controles do plugin
-   aparecem por cima do vídeo. Desde a v18.2 ele é o PRIMEIRO player: ao
+   ExoPlayer 2.x estão mortos. Ele NÃO é um <video> embutido.
+   v26 (mudança de arquitetura): inlineView:false — o plugin abre a
+   própria tela cheia NATIVA (Dialog) por cima de tudo. O desenho antigo
+   (inlineView:true, PlayerView ATRÁS da WebView com o fundo do app
+   transparente via classe html.np-on) foi abandonado: no aparelho do
+   usuário a cadeia de transparência nunca se completava e o vídeo ficava
+   INVISÍVEL em todos os fluxos (só áudio + TIMEUPDATE, v22-v25). A npBar
+   do app não aparece sobre a tela nativa (controles = os do plugin); o
+   Voltar chega como KEY_EVENT e o fechamento como STOP_EVENT — os dois
+   tratados no callback do npPlay, rodando a faxina do npClose.
+   Desde a v18.2 ele é o PRIMEIRO player: ao
    iniciar um canal/filme/série, o app verifica na hora se o plugin existe
    (npAvailable é instantâneo — só checa window.ExoPlayer, não toca nada nem
    espera buffer) e, se existe, toca nele. A qualidade adaptativa é o padrão
@@ -2381,12 +2388,15 @@ function pokeNpBar() {
 }
 try { document.addEventListener('pointerdown', function() { if (st._npActive) pokeNpBar(); }, true); } catch (e) {}
 function npShowUI(it) {
-  /* v23: o vídeo do nativo fica ATRÁS da WebView e só aparece porque a
-     regra .np-on deixa o app transparente. O #settingsView é um overlay
-     fixo IRMÃO do #appShell (fundo 92% preto, z-index 9000) e a regra
-     NÃO o alcança — com as Configurações abertas, o nativo toca atrás
-     delas: sai o áudio, mas não a imagem. Nunca deixe o nativo atrás
-     das Configurações, em nenhum fluxo. */
+  /* v23: com as Configurações abertas por cima, o teste do nativo saía
+     com ÁUDIO e sem IMAGEM (o #settingsView cobria a tela). Nunca deixe
+     o nativo abrir com as Configurações por cima, em nenhum fluxo.
+     v26: o vídeo agora abre na tela cheia NATIVA do plugin (Dialog, por
+     cima de tudo) — fechar as Configurações continua valendo para o
+     usuário cair de volta no app (e não nas Configurações) quando a
+     tela nativa fechar, e para o veredito do teste aparecer no lugar
+     certo. A classe np-on/npBar seguem existindo, mas a exibição do
+     vídeo NÃO depende mais delas. */
   try { if (_settingsOpen) closeSettings(); } catch (e) {}
   try {
     document.documentElement.classList.add('np-on');
@@ -2404,6 +2414,7 @@ function npHideUI() {
 }
 function npClose(saveIt) {
   npGuardClear();
+  st._pipPending = false; /* v25: fechou o nativo, cancela qualquer Janelinha pendente */
   try { if (st._npWatch) { clearInterval(st._npWatch); st._npWatch = null; } } catch (e) {}
   var wasActive = !!st._npActive;
   st._npActive = false;
@@ -2465,13 +2476,22 @@ function npPlay(it, resumeMs, first, force) {
       aspectRatio: 'FILL_SCREEN',
       autoPlay: true,
       seekTo: seekMs,
-      inlineView: true,
+      inlineView: false,
       /* v20: controlIcons {} vazio — sem ele, o plugin cai no ramo do
          setupButtons que esconde os botões sem checar se existem (NPE e o
          app fecha). Com o objeto vazio, cai no ramo que checa cada botão.
-         inlineView true (padrão do plugin): o player fica atrás da WebView
-         e a barra própria do app (npBar: fechar/velocidade) continua
-         visível; o modo Dialog esconderia a barra do app e o Voltar. */
+         v26: inlineView FALSE — o plugin abre a própria tela cheia NATIVA
+         (Dialog) POR CIMA de tudo, o modo padrão e mais usado dele. O
+         modo inline (true) punha o PlayerView ATRÁS da WebView e dependia
+         de uma cadeia de transparência (np-on → body/#appShell/WebView
+         transparentes) que no aparelho do usuário nunca se completava:
+         o motor tocava (áudio + TIMEUPDATE) mas a superfície ficava
+         invisível em TODOS os fluxos (v22-v25). Sem transparência, sem
+         invisível. Preço: a npBar do app não aparece sobre a tela nativa
+         (os controles são os do próprio plugin) e o Voltar chega como
+         KEY_EVENT (tratado no callback abaixo); o fechamento da tela
+         nativa chega como STOP_EVENT (o Dialog avisa ao ser dispensado)
+         e roda a mesma faxina do npClose. */
       controller: { streamTitle: it.name || 'Will Player TV', streamDescription: it.category || '', controlIcons: {} }
     }, function(ev) {
       if (myNp !== st.playId || !st._npActive) return;
@@ -2481,6 +2501,7 @@ function npPlay(it, resumeMs, first, force) {
         npGuardClear(); /* v22: o nativo confirmou que está tocando */
         npClearDisabled(); /* v24: tocando de verdade — a trava preventiva da guarda cai */
         st._npStarted = 1;
+        try { pipMaybeEnter(); } catch (e) {} /* v25: Janelinha pedida via HTML5 → entra no PiP ao confirmar */
         st._npPosMs = +ev.position;
         if (isV && st._npPosMs - (st._npLastSave || 0) >= 10000) {
           st._npLastSave = st._npPosMs;
@@ -2489,8 +2510,8 @@ function npPlay(it, resumeMs, first, force) {
       }
       if (ev.eventType === 'STATE_CHANGED_EVENT') {
         if (ev.duration) st._npDurMs = +ev.duration;
-        if (ev.playbackState === 'STATE_READY') st._npStarted = 1;
-        if (ev.playbackState === 'STATE_ENDED') { if (isV) clearResumeFor(it); npClose(false); onVodEnded(it, 'native'); }
+        if (ev.playbackState === 'STATE_READY') { st._npStarted = 1; try { pipMaybeEnter(); } catch (e) {} }
+        if (ev.playbackState === 'STATE_ENDED') { if (isV) { it._resumeAt = 0; clearResumeFor(it); } npClose(false); onVodEnded(it, 'native'); }
       }
       if (ev.eventType === 'TIMELINE_EVENT' && ev.periodDuration0) st._npDurMs = +ev.periodDuration0;
       if (ev.eventType === 'PLAYER_ERROR_EVENT') {
@@ -2498,6 +2519,14 @@ function npPlay(it, resumeMs, first, force) {
         npClose(false); if (first) npHtml5Fallback(it); else npFallback(it);
       }
       if (ev.eventType === 'STOP_EVENT') { npClose(true); }
+      /* v26: na tela cheia nativa (Dialog), o Voltar do controle/teclado
+         NÃO chega à WebView — o Dialog do plugin segura a tecla e a
+         repassa ao JS como KEY_EVENT. Sem tratar isto, o usuário ficava
+         preso no player nativo. Voltar (só o ACTION_DOWN) = fechar com a
+         faxina do npClose: salva o resume, limpa _npActive/guarda e chama
+         o close() do plugin (o STOP_EVENT do fechamento encontra tudo
+         já limpo — o npClose é idempotente). */
+      if (ev.eventType === 'KEY_EVENT' && ev.eventKeycode === 'KEYCODE_BACK' && ev.eventAction === 'ACTION_DOWN') { npClose(true); }
     }, function() { if (myNp !== st.playId) return; npClose(false); if (first) npHtml5Fallback(it); else npFallback(it); });
   } catch (e) { npClose(false); return false; }
   /* vigia do player nativo: tocando mas sem imagem (videoWidth 0) = falha */
@@ -2535,7 +2564,11 @@ function npPlay(it, resumeMs, first, force) {
    tinha <allow-intent href="intent:*" /> — o WebView do Cordova engolia a
    navegação intent: em silêncio. Com a regra, o intent abre o seletor do
    sistema (VLC, MX Player...). O '#' da URL é cortado: ele terminaria o
-   intent antes do #Intent e o endereço chegaria cortado. */
+   intent antes do #Intent e o endereço chegaria cortado.
+   v26: a NAVEGAÇÃO para intent: foi aposentada (derrubava o app no
+   WebViewClient nativo mesmo com o aviso na tela — ver o ext()). Quem
+   abre o externo hoje é a ação openExternal do plugin (Java). Esta
+   função fica só como referência/validação do formato antigo. */
 function buildExtIntent(url) {
   if (!url || !/^https?:\/\//i.test(url)) return null;
   var clean = String(url).split('#')[0];
@@ -3836,39 +3869,85 @@ function getJsonFast(u, cb) {
 
 /* ---- temporadas de séries: busca única, pré-carregamento e cache local ---- */
 var _serPend = {}; /* id da série -> [callbacks] esperando a mesma busca */
-function serCacheLoad() {
+/* v25: cache de temporadas POR SÉRIE. O formato antigo era um bloco só
+   com UM relógio global: vencia tudo de uma vez (7 dias desde o último
+   salvamento de qualquer série), valia por servidor sem olhar o usuário
+   (a URL do episódio carrega usuário/senha de quem buscou!) e a abertura
+   da série nem sempre aproveitava. Agora cada série tem seu carimbo:
+   fresca por 6h; vencida, a tela abre NA HORA com o cache e a busca nova
+   corre em segundo plano (serRefreshBg), trocando a lista quando chega —
+   sem spinner e sem esperar a rede. Com mais de 7 dias, descarta. */
+var SER_TTL = 6 * 3600 * 1000;
+var SER_MAX = 7 * 24 * 3600 * 1000;
+var SER_MAX_ITEMS = 24;
+function serCacheRaw() {
   try {
     var c = JSON.parse(Mem.g('wp_serc') || 'null');
-    if (c && c.ts && (Date.now() - c.ts < 7 * 24 * 3600 * 1000) && c.items && c.h === (st.creds && st.creds.h)) return c.items;
+    if (c && c.items) {
+      if (c.v === 2) return c;
+      /* formato antigo (até a v24): relógio global + slim por 'x_<id>' */
+      var out = { v: 2, ts: c.ts || 0, items: {} };
+      var ks = Object.keys(c.items);
+      for (var i = 0; i < ks.length; i++) out.items[ks[i]] = { ts: c.ts || 0, h: c.h || '', u: '', slim: c.items[ks[i]] };
+      return out;
+    }
   } catch (e) {}
-  return {};
+  return { v: 2, ts: 0, items: {} };
 }
-function serCacheSave(id, seasons) {
+function serCacheEntries() {
+  var raw = serCacheRaw(), now = Date.now(), out = {};
+  if (raw.ts && (now - raw.ts > SER_MAX)) return out; /* o bloco inteiro apodreceu */
+  var host = st.creds && st.creds.h, user = st.creds && st.creds.u, ks = Object.keys(raw.items || {});
+  for (var i = 0; i < ks.length; i++) {
+    var e = raw.items[ks[i]];
+    if (!e || !e.slim) continue;
+    if (e.u) { if (e.h !== host || e.u !== user) continue; } /* conta exata */
+    else if (e.h !== host) continue; /* legado: só o servidor */
+    if (e.ts && (now - e.ts > SER_MAX)) continue;
+    out[ks[i]] = e;
+  }
+  return out;
+}
+function serCacheLoad() {
+  var ent = serCacheEntries(), out = {}, ks = Object.keys(ent);
+  for (var i = 0; i < ks.length; i++) out[ks[i]] = ent[ks[i]].slim;
+  return out;
+}
+function serCacheSave(id, seasons, tsOpt) {
   try {
-    var items = serCacheLoad(), slim = {}, ks = Object.keys(seasons || {});
+    if (!st.creds) return;
+    var raw = serCacheRaw(), slim = {}, ks = Object.keys(seasons || {});
     for (var i = 0; i < ks.length; i++) {
       var eps = seasons[ks[i]] || [], arr = [];
       for (var j = 0; j < eps.length; j++) arr.push({ name: eps[j].name, url: eps[j].url });
       slim[ks[i]] = arr;
     }
-    items['x_' + id] = slim;
-    var keys = Object.keys(items);
-    while (keys.length > 12) { delete items[keys[0]]; keys.shift(); }
-    Mem.s('wp_serc', JSON.stringify({ ts: Date.now(), h: st.creds.h, items: items }));
+    raw.items['x_' + id] = { ts: tsOpt || Date.now(), h: st.creds.h, u: st.creds.u, slim: slim };
+    var now = Date.now(), keys = Object.keys(raw.items);
+    for (var a = 0; a < keys.length; a++) { var en = raw.items[keys[a]]; if (en && en.ts && (now - en.ts > SER_MAX)) delete raw.items[keys[a]]; }
+    keys = Object.keys(raw.items);
+    while (keys.length > SER_MAX_ITEMS) {
+      var oldest = keys[0];
+      for (var b = 1; b < keys.length; b++) if ((raw.items[keys[b]].ts || 0) < (raw.items[oldest].ts || 0)) oldest = keys[b];
+      delete raw.items[oldest];
+      keys = Object.keys(raw.items);
+    }
+    raw.ts = now;
+    Mem.s('wp_serc', JSON.stringify(raw));
   } catch (e) {}
 }
 function serCacheApply() {
-  var items = serCacheLoad(), keys = Object.keys(items);
+  var ent = serCacheEntries(), keys = Object.keys(ent);
   for (var i = 0; i < keys.length; i++) {
     var s = st.series && st.series[keys[i]];
     if (!s || s.seasons) continue;
-    var slim = items[keys[i]], ss = {}, ks = Object.keys(slim || {});
+    var slim = ent[keys[i]].slim, ss = {}, ks = Object.keys(slim || {});
     for (var k = 0; k < ks.length; k++) {
       var arr = [];
       for (var j = 0; j < (slim[ks[k]] || []).length; j++) arr.push({ type: 'episode', name: slim[ks[k]][j].name, logo: s.logo, category: s.name, plot: s.plot, url: slim[ks[k]][j].url });
       ss[ks[k]] = arr;
     }
-    if (ks.length) s.seasons = ss;
+    if (ks.length) { s.seasons = ss; s._seasTs = ent[keys[i]].ts || 0; } /* v25: a abertura decide por este carimbo se precisa atualizar ao fundo */
   }
 }
 /* v24: busca dedicada do get_series_info. A resposta pode ser ENORME (série
@@ -3896,7 +3975,14 @@ function fetchSeriesJson(url, attempt, cb) {
 }
 function fetchSeriesInfo(s, cb, force, noCache) {
   if (!s || !s.api || !st.creds) { if (cb) cb(false); return; }
-  if (s.seasons && !force) { if (!noCache) { try { serCacheSave(s.id, s.seasons); } catch (e) {} } if (cb) cb(true); return; }
+  if (s.seasons && !force) {
+    if (cb) cb(true); /* abre NA HORA com o que já tem (memória/cache) */
+    /* v25: vencido (mais de 6h desde a busca), atualiza em segundo plano —
+       a tela não espera; quando a busca volta, a lista troca sozinha se o
+       usuário ainda estiver nesta série. Fresco: nenhuma requisição. */
+    if (!(s._seasTs && (Date.now() - s._seasTs < SER_TTL))) serRefreshBg(s);
+    return;
+  }
   var key = 'x_' + s.id;
   if (_serPend[key]) { if (cb) _serPend[key].push(cb); return; }
   _serPend[key] = cb ? [cb] : [];
@@ -3932,11 +4018,28 @@ function fetchSeriesInfo(s, cb, force, noCache) {
         }
       }
       s.seasons = ss;
+      s._seasTs = Date.now(); /* v25: carimbo da busca — vale para o TTL de 6h do cache */
       if (Object.keys(ss).length && !noCache) serCacheSave(s.id, ss);
       ok = true;
     }
     for (var k = 0; k < cbs.length; k++) { try { cbs[k](ok); } catch (e) {} }
   });
+}
+/* v25: atualização em segundo plano das temporadas vencidas. Não liga
+   spinner, não mostra erro: se a rede falhar, o cache continua valendo e
+   a próxima abertura tenta de novo. Se der certo e o usuário ainda
+   estiver nesta série, a lista de episódios troca na hora (mantendo a
+   temporada escolhida, se ela ainda existir). */
+function serRefreshBg(s) {
+  if (!s || s._serBg) return;
+  s._serBg = true;
+  fetchSeriesInfo(s, function(ok) {
+    s._serBg = false;
+    if (ok && st.selSer === s && s.seasons) {
+      if (st.selSea && !s.seasons[st.selSea]) st.selSea = null;
+      try { renEpisodes(); } catch (e) {}
+    }
+  }, true);
 }
 function prefetchSeries() {
   if (!st.creds) return;
@@ -4585,8 +4688,16 @@ function play(it, ls, fs, fe, fromNp) {
   else { $('fsT').textContent = it.name; }
 
   /* Continuar assistindo: posição salva em SEGUNDOS (it._resumeAt); o
-     npPlay recebe em MILISSEGUNDOS — por isso o * 1000 abaixo. */
-  var resumeAt = (it && typeof it._resumeAt === 'number' && it._resumeAt > 0) ? it._resumeAt : 0;
+     npPlay recebe em MILISSEGUNDOS — por isso o * 1000 abaixo.
+     v25 (auditoria): o play() só usava o it._resumeAt — que só o
+     resumePlay e o Cast pré-carregavam. Reabrir o filme pelo "Assistir"
+     ou o episódio pela lista NÃO consultava o wp_resume e começava do
+     zero, embora a posição estivesse salva. Agora a entrada salva é a
+     fonte da verdade em qualquer abertura (o _resumeAt continua como
+     reserva para quem o preencheu na hora). */
+  var resumeAt = 0;
+  if (isV) { var _re = resumeEntryFor(it); if (_re && _re.pos > 0) resumeAt = _re.pos; }
+  if (!resumeAt && it && typeof it._resumeAt === 'number' && it._resumeAt > 0) resumeAt = it._resumeAt;
   /* v20: HTML5 PRIMEIRO (padrão) — a v19 fechava o app ao tentar assistir:
      um crash NATIVO no plugin não pode ser pego por try/catch em JS, ele
      mata o aplicativo inteiro. A v17 (só HTML5) funcionava. O ExoPlayer só
@@ -4602,6 +4713,27 @@ function play(it, ls, fs, fe, fromNp) {
     try { upFav(); } catch (e) {}
     if (npPlay(it, resumeAt * 1000, true)) return;
     it._npSkipped = 1; /* o show() falhou na hora: segue o HTML5 */
+  }
+
+  /* v26: filme/episódio que SÓ o player nativo toca (vodNativeFirst) com
+     a guarda anti-crash tendo DESLIGADO o nativo: a oferta de destravar
+     aparece no PRIMEIRO toque em Assistir. Antes, o play() pulava o
+     nativo em silêncio (npAvailable falso) e queimava o ciclo inteiro de
+     motores HTML5 — que falham por construção nesses formatos — até o
+     showSlow mostrar a mesma oferta dezenas de segundos depois; o
+     usuário via "carregando" sem fim. O "Tentar de novo" do overlay é a
+     tentativa manual (ovRetryPlay lê st._npOffer → npPlay com force). */
+  if (!fe && !fromNp && !it._npSkipped && vodNativeFirst(it) && npPluginPresent() && npDisabled()) {
+    st._npOffer = it;
+    var ovB3 = activeOv(), ovT3 = activeOvM(), ovS3 = activeOvS();
+    if (ovT3) ovT3.textContent = it.name;
+    if (ovS3) ovS3.textContent = 'Este vídeo precisa do player nativo, que está desligado. Toque em "Tentar de novo" para tentar com ele.';
+    if (ovB3) ovB3.classList.remove('hide');
+    setPill('err', 'INSTÁVEL');
+    showOvActions(); hideOvExtLink();
+    try { upFav(); } catch (e) {}
+    logAppError('vod_native_locked', it.name, 'filme so abre no player nativo; guarda desligou o nativo; oferta mostrada no primeiro toque');
+    return;
   }
 
   /* v24: filme/episódio em formato que a WebView não decodifica (.mkv, .avi,
@@ -4674,7 +4806,7 @@ function play(it, ls, fs, fe, fromNp) {
   };
   v.onended = function() {
     if (myPlay !== st.playId) return;
-    if (isV) { clearResumeFor(it); onVodEnded(it, 'html5'); }
+    if (isV) { it._resumeAt = 0; clearResumeFor(it); onVodEnded(it, 'html5'); } /* v25: terminou → nada de retomar posição velha numa reabertura */
   };
 
   /* Filmes/séries (.mp4) de servidor lento demoram mais para começar a carregar do que um canal ao vivo:
@@ -5924,7 +6056,7 @@ function loadSeriesEpisodes(s) {
     st.serLoading = false;
     if (!ok) { st.serError = true; $('dSyn').textContent = 'Não foi possível carregar os episódios desta série. Confira a internet e toque em "Tentar de novo".'; renEpisodes(); return; }
     st.serError = false;
-    try { if (s.seasons) serCacheSave(s.id, s.seasons); } catch (e) {}
+    try { if (s.seasons) serCacheSave(s.id, s.seasons, s._seasTs || 0); } catch (e) {} /* v25: salva com o carimbo da BUSCA, não o da abertura — o TTL conta da rede */
     $('dCover').src = safeImgSrc(s.logo);
     attachImgFallback($('dCover'), s.name);
     $('dSyn').textContent = s.plot || 'Escolha uma temporada e toque no episódio.';
@@ -6507,37 +6639,30 @@ on('lEn', 'click', function() {
 
 on('fRl', 'click', function() { if (st.pl) play(st.pl, st.cl, true); });
 
-var _extTryT = null;
 function ext() {
   var t = st.cur || st.pl;
   if (!t || !t.url) return;
-  var intent = buildExtIntent(t.url);
-  if (!intent) { toast('Este item não tem endereço para abrir fora do aplicativo.'); return; }
+  if (!/^https?:\/\//i.test(t.url)) { toast('Este item não tem endereço para abrir fora do aplicativo.'); return; }
   if (!/Android/i.test(navigator.userAgent)) { toast('Abrir em player externo só funciona no aplicativo Android.'); return; }
-  /* v24: rede de segurança do player externo. Disparar o intent é "cego":
-     se o aparelho não tem nenhum player que aceite (ou recusa o intent), o
-     WebView pode fechar o app ou ficar mudo — foi o que o usuário viu uma
-     vez ("coloquei pra tocar no externo, ele fechou"). Agora: se o player
-     externo abrir, o app vai para segundo plano (pause/visibilitychange) e
-     nada acontece; se ~1,8s depois o app CONTINUA em primeiro plano, é
-     porque nada abriu — e ele avisa em vez de fechar/morrer em silêncio. */
-  var opened = false;
-  function cleanup() {
-    try { document.removeEventListener('visibilitychange', onVis); } catch (e) {}
-    try { document.removeEventListener('pause', markOpened); } catch (e) {}
-    if (_extTryT) { clearTimeout(_extTryT); _extTryT = null; }
+  /* v26: NADA de navegar a WebView para a URL intent:. Na v24 o aviso
+     "nenhum player externo" aparecia (a rede de segurança do JS
+     funcionava), mas o app FECHAVA logo em seguida mesmo assim — a
+     navegação intent: é processada pelo WebViewClient NATIVO e derruba
+     o app fora do alcance de qualquer try/catch em JS. Agora quem abre
+     o player externo é o Java do plugin (ação openExternal: Intent
+     ACTION_VIEW video/* com try/catch de ActivityNotFoundException):
+     sucesso = o player abriu (o app vai para segundo plano); erro =
+     este aviso aqui, e o app NÃO fecha. Sem o plugin/ação, só o aviso —
+     a WebView não navega para intent: em hipótese nenhuma. O '#' da
+     URL é cortado como antes (fragmento não faz parte do stream). */
+  var cleanUrl = String(t.url).split('#')[0];
+  if (window.ExoPlayer && typeof window.ExoPlayer.openExternal === 'function') {
+    try {
+      window.ExoPlayer.openExternal(cleanUrl, function() { /* player externo abriu */ }, function() { toast('Nenhum player externo encontrado neste aparelho.'); });
+    } catch (e) { toast('Nenhum player externo encontrado neste aparelho.'); }
+    return;
   }
-  function markOpened() { opened = true; cleanup(); }
-  function onVis() { if (document.hidden) markOpened(); }
-  try { document.addEventListener('visibilitychange', onVis); } catch (e) {}
-  try { document.addEventListener('pause', markOpened); } catch (e) {}
-  if (_extTryT) clearTimeout(_extTryT);
-  _extTryT = setTimeout(function() {
-    _extTryT = null;
-    cleanup();
-    if (!opened && !document.hidden) toast('Nenhum player externo encontrado neste aparelho.');
-  }, 1800);
-  try { location.href = intent; } catch (e) { cleanup(); toast('Nenhum player externo encontrado neste aparelho.'); }
+  toast('Nenhum player externo encontrado neste aparelho.');
 }
 on('lEx', 'click', ext); on('dExt', 'click', ext); on('vExt2', 'click', ext); on('fEx', 'click', ext);
 on('ovRetry', 'click', ovRetryPlay); on('ovVodRetry', 'click', ovRetryPlay);
@@ -7407,22 +7532,74 @@ function npPip(quiet) {
     window.ExoPlayer.createPIPMode(function(res) {
       var okP = false, msg = '';
       try { var r = (typeof res === 'string') ? JSON.parse(res) : res; okP = !!(r && (r.success === true || r.success === 'true')); msg = (r && r.message) || ''; } catch (e) {}
-      if (!okP && !quiet) toast('A janelinha não abriu' + (msg ? ': ' + msg : ' neste aparelho.'));
+      if (!okP) { if (!quiet) toast('A janelinha não abriu' + (msg ? ': ' + msg : ' neste aparelho.')); return; }
+      /* v25: o fork antigo respondia success:true sem o Android ter
+         aceitado a janelinha — o usuário via "nada acontecer". O fork novo
+         já usa o retorno real do enterPictureInPictureMode; por cima
+         disso, confere com isPipMode se a janelinha FICOU aberta mesmo. */
+      if (!quiet && window.ExoPlayer.isPipMode) {
+        setTimeout(function() {
+          if (!st._npActive) return;
+          try {
+            window.ExoPlayer.isPipMode(function(r2) {
+              var inP = false;
+              try { var q = (typeof r2 === 'string') ? JSON.parse(r2) : r2; inP = !!(q && (q.success === true || q.success === 'true')); } catch (e) {}
+              if (!inP) toast('A janelinha não ficou aberta neste aparelho.');
+            }, function() {});
+          } catch (e) {}
+        }, 800);
+      }
     }, function(err) { if (!quiet) toast('A janelinha não abriu neste aparelho.'); });
     return true;
   } catch (e) { if (!quiet) toast('A janelinha não abriu neste aparelho.'); return false; }
 }
+/* v25: Janelinha pelo player nativo — a rota CONFIÁVEL dentro do app.
+   Na WebView do Cordova o PiP do HTML5 não existe (requestPictureInPicture
+   não é implementado e document.pictureInPictureEnabled vem false): o
+   botão morria no aviso "este aparelho não oferece PiP no HTML5" e a
+   janelinha nunca abria, embora o aparelho tivesse o recurso. Agora,
+   sem PiP no HTML5, o stream atual (canal, filme ou episódio) passa para
+   o ExoPlayer retomando a posição e, assim que o nativo confirma que
+   está tocando (TIMEUPDATE/STATE_READY no npPlay), a janelinha entra por
+   ele (st._pipPending + pipMaybeEnter). Se o nativo não existir ou
+   recusar, o usuário vê o motivo exato — o botão nunca fica mudo. */
+function pipViaNative() {
+  var it = st.pl || st.cur;
+  if (!it || !it.url || it._radio) { toast('Abra um canal ou vídeo para usar a janelinha.'); return false; }
+  if (!npPluginPresent()) { toast('A janelinha não está disponível neste aparelho: o player nativo não foi carregado.'); return false; }
+  var pos = 0;
+  try { var v = activeVid(); if (v && it.type !== 'live') pos = Math.floor((v.currentTime || 0) * 1000); } catch (e) {}
+  if (!pos && it.type !== 'live') { var _re = resumeEntryFor(it); if (_re && _re.pos > 0) pos = _re.pos * 1000; }
+  st._pipPending = true;
+  /* force=true: pedido manual do usuário — igual ao "Tentar de novo" da
+     v24, ignora a trava da guarda anti-crash (que se rearma no show()). */
+  var okNp = npPlay(it, pos, false, true);
+  if (!okNp) { st._pipPending = false; toast('A janelinha não abriu: o player nativo não aceitou este vídeo.'); return false; }
+  toast('Abrindo a janelinha...');
+  setTimeout(function() { st._pipPending = false; }, 20000); /* não fica pendurado se o nativo não confirmar */
+  return true;
+}
+function pipMaybeEnter() {
+  if (!st._pipPending || !st._npActive) return;
+  st._pipPending = false;
+  npPip(false);
+}
 function togglePip() {
   try {
     if (st._npActive) { return npPip(false); }
-    var v = activeVid(); if (!v) return false;
     if (document.pictureInPictureElement) { document.exitPictureInPicture(); return true; }
-    if (!v.requestPictureInPicture) { toast('Este aparelho não oferece a janelinha (PiP) no player HTML5.'); return false; }
-    if (!document.pictureInPictureEnabled) { toast('A janelinha (PiP) está desativada neste aparelho/navegador.'); return false; }
-    var p = v.requestPictureInPicture();
-    if (p && p.catch) p.catch(function(err) { toast('Não foi possível abrir a janelinha' + (err && err.name ? ' (' + err.name + ')' : '') + '.'); });
-    return true;
-  } catch (e) { toast('Não foi possível abrir a janelinha.'); return false; }
+    var v = activeVid();
+    /* HTML5 com PiP de verdade (navegador/Chrome): usa o do próprio vídeo. */
+    if (v && v.requestPictureInPicture && document.pictureInPictureEnabled) {
+      var p = v.requestPictureInPicture();
+      if (p && p.catch) p.catch(function(err) { pipViaNative(); });
+      return true;
+    }
+    /* WebView do Cordova: sem PiP no HTML5 → vai pelo player nativo. */
+    return pipViaNative();
+  } catch (e) {
+    try { return pipViaNative(); } catch (e2) { toast('Não foi possível abrir a janelinha.'); return false; }
+  }
 }
 /* v20: entra na janelinha sozinho ao sair do app (sem toast, sem sair do PiP
    se já estiver nele, e sem abrir se o vídeo estiver pausado/parado). */
@@ -8200,8 +8377,10 @@ on('bSpeedTest', 'click', runSpeedTest);
 /* v21: diagnóstico do player nativo (ExoPlayer) em Configurações > Testes.
    O usuário toca e vê NA TELA o resultado: plugin não encontrado (quando
    window.ExoPlayer não existe), abriu e tocou, ou o erro exato do plugin.
-   Usa um HLS público de teste (Mux) e a mesma chamada do npPlay
-   (inlineView + controlIcons {}), com a barra do app (npBar) para fechar. */
+   Usa um HLS público de teste (Mux) e EXATAMENTE a mesma chamada do
+   npPlay (inlineView:false + controlIcons {}): a tela cheia NATIVA do
+   plugin, por cima de tudo — é esse o modo que o uso real roda desde a
+   v26, então o teste prova o caminho de verdade. */
 var _npTestTimer = null;
 function npTestMsg(msg) { var el = $('npTestResult'); if (el) el.textContent = msg; }
 function testNativePlayer() {
@@ -8217,14 +8396,15 @@ function testNativePlayer() {
   npTestMsg('⏳ Abrindo o player nativo com um vídeo de teste...');
   var fake = { type: 'live', name: 'Teste do player nativo', category: 'Diagnóstico', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' };
   st._npActive = true; st._npItem = fake; st._npPosMs = 0; st._npDurMs = 0;
-  /* v23: o teste roda DE DENTRO das Configurações — e o #settingsView
-     (overlay fixo, 92% preto) cobre o vídeo do nativo, que fica atrás
-     da WebView: no aparelho saía o ÁUDIO sem a IMAGEM. Fecha as
-     Configurações ANTES do show(): o vídeo de teste aparece em tela
-     cheia, só com a npBar por cima, igual ao uso real. Ao fechar o
-     player, o npClose (modo teste) reabre as Configurações em Testes
-     com o veredito final. */
-  _npTestMode = true; _npTestVerdict = '';
+  /* v23: o teste roda DE DENTRO das Configurações — fecha as
+     Configurações ANTES do show() para, ao fechar o player, o usuário
+     cair de volta nelas (modo teste do npClose reabre em Testes com o
+     veredito final).
+     v26: o vídeo de teste abre na tela cheia NATIVA do plugin
+     (inlineView:false, igual ao npPlay) — por cima de tudo, sem depender
+     de transparência nenhuma. O veredito inicial cobre o caso de o
+     usuário apertar Voltar antes de o vídeo confirmar. */
+  _npTestMode = true; _npTestVerdict = '⚠️ O teste foi encerrado antes de o vídeo confirmar.';
   try { closeSettings(); } catch (e) {}
   npShowUI(fake);
   try { toast('Testando o player nativo...'); } catch (e) {}
@@ -8232,7 +8412,7 @@ function testNativePlayer() {
   var done = false;
   function finish(msg) { if (done) return; done = true; if (_npTestTimer) { clearTimeout(_npTestTimer); _npTestTimer = null; } _npTestVerdict = msg; npTestMsg(msg); }
   if (_npTestTimer) clearTimeout(_npTestTimer);
-  _npTestTimer = setTimeout(function() { if (st._npActive) finish('⚠️ O player nativo abriu, mas não respondeu em 15s. Feche o teste no ✕ Fechar e tente de novo.'); }, 15000);
+  _npTestTimer = setTimeout(function() { if (st._npActive) finish('⚠️ O player nativo abriu, mas não respondeu em 15s. Aperte Voltar e tente de novo.'); }, 15000);
   try {
     window.ExoPlayer.show({
       url: fake.url,
@@ -8240,7 +8420,7 @@ function testNativePlayer() {
       aspectRatio: 'FILL_SCREEN',
       autoPlay: true,
       seekTo: 0,
-      inlineView: true,
+      inlineView: false,
       controller: { streamTitle: 'Teste do player nativo', streamDescription: 'Will Player TV', controlIcons: {} }
     }, function(ev) {
       try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
@@ -8251,14 +8431,20 @@ function testNativePlayer() {
         npGuardClear();
         var wasDis = npDisabled();
         if (wasDis) { try { Mem.rm('wp_np_disabled'); } catch (e) {} try { updNpDisabledNote(); } catch (e) {} }
-        if (wasDis) finish('✅ Player nativo OK — reativado. O vídeo de teste está tocando neste aparelho. Feche no ✕ Fechar.');
-        else if (ev.eventType === 'TIMEUPDATE_EVENT') finish('✅ O player nativo está TOCANDO o vídeo de teste. O ExoPlayer funciona neste aparelho. Feche no ✕ Fechar.');
-        else finish('✅ O player nativo ABRIU e está pronto (STATE_READY). O ExoPlayer funciona neste aparelho. Feche no ✕ Fechar.');
+        if (wasDis) finish('✅ Player nativo OK — reativado. O vídeo de teste está tocando neste aparelho. Aperte Voltar para fechar o teste.');
+        else if (ev.eventType === 'TIMEUPDATE_EVENT') finish('✅ O player nativo está TOCANDO o vídeo de teste. O ExoPlayer funciona neste aparelho. Aperte Voltar para fechar o teste.');
+        else finish('✅ O player nativo ABRIU e está pronto (STATE_READY). O ExoPlayer funciona neste aparelho. Aperte Voltar para fechar o teste.');
       }
       else if (ev.eventType === 'PLAYER_ERROR_EVENT') {
         try { logAppError('native_test', 'show', String((ev.errorType || '') + ' ' + (ev.errorMessage || '')).slice(0, 200)); } catch (e) {}
         npClose(false);
         finish('❌ O player nativo abriu, mas deu erro ao tocar o vídeo de teste: ' + (ev.errorType || '') + ' ' + (ev.errorMessage || '') + '. O HTML5 continua como player principal.');
+      }
+      else if (ev.eventType === 'STOP_EVENT' || (ev.eventType === 'KEY_EVENT' && ev.eventKeycode === 'KEYCODE_BACK' && ev.eventAction === 'ACTION_DOWN')) {
+        /* v26: o usuário fechou a tela nativa do teste (Voltar ou o X do
+           plugin): o npClose em modo teste volta às Configurações >
+           Testes e mostra o veredito guardado (sucesso, se já tocou). */
+        npClose(true);
       }
     }, function(err) {
       try { logAppError('native_test', 'show-callback', String(err || '').slice(0, 200)); } catch (e) {}
