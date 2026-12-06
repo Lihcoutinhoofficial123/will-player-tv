@@ -22,6 +22,18 @@
     <allow-intent href="intent:*" />
     <allow-navigation href="*" />
 
+    <!-- v26: visibilidade de pacotes no Android 11+ — sem declarar esta
+         consulta, o Android pode não "enxergar" os players de vídeo
+         instalados (VLC, MX Player...) e a ação openExternal do plugin
+         (Intent ACTION_VIEW video/*, aberta pelo Java) cairia em
+         ActivityNotFoundException mesmo com player instalado. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="video/*" />
+        </intent>
+    </queries>
+
     <!-- Permite reprodução de vídeos HTTP (sem S) no Android moderno -->
     <preference name="MixedContentMode" value="0" />
     <preference name="AndroidInsecureFileModeEnabled" value="true" />
@@ -36,9 +48,16 @@
             <application android:usesCleartextTraffic="true" />
         </edit-config>
         <!-- v20: janelinha flutuante (PiP) ao sair do app — sem isto o Android
-             não deixa a atividade entrar em Picture-in-Picture -->
+             não deixa a atividade entrar em Picture-in-Picture.
+             v25: configChanges explícito e completo na mesma activity. Ao
+             entrar/sair do PiP a configuração muda (orientation, screenSize,
+             smallestScreenSize, screenLayout) — qualquer mudança FORA desta
+             lista recria a activity, recarrega a WebView e a janelinha morre
+             na hora ("não fica"). O APK da v22 já trazia supportsPictureInPicture
+             e o miolo da lista (conferido no manifesto compilado); agora a
+             lista inteira fica declarada aqui, deterministicamente. -->
         <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application/activity">
-            <activity android:supportsPictureInPicture="true" />
+            <activity android:supportsPictureInPicture="true" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density" />
         </edit-config>
     </platform>
 </widget>
