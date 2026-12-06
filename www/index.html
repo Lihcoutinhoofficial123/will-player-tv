@@ -2333,6 +2333,16 @@ function npDisabled() { try { return Mem.g('wp_np_disabled', '0') === '1'; } cat
 function npGuardSet(name) { _npGuardOn = true; try { Mem.s('wp_np_guard', JSON.stringify({ t: Date.now(), name: String(name || '') })); } catch (e) {} }
 function npGuardClear() { if (!_npGuardOn) return; _npGuardOn = false; try { Mem.rm('wp_np_guard'); } catch (e) {} }
 function npAvailable() { try { return npPluginPresent() && !npDisabled(); } catch (e) { return false; } }
+/* v24: o nativo tocou de verdade (confirmado) — a trava da guarda era só
+   preventiva; se ele estava desligado e mesmo assim tocou (tentativa manual
+   do usuário), a trava cai, senão o aparelho ficaria sem nativo para sempre. */
+function npClearDisabled() { if (!npDisabled()) return; try { Mem.rm('wp_np_disabled'); } catch (e) {} try { updNpDisabledNote(); } catch (e) {} }
+/* v24: formatos que o elemento de vídeo da WebView NÃO decodifica (Matroska,
+   AVI, WMV, FLV, MPEG-PS...): todos os motores HTML5 falham por construção
+   nesses arquivos — quem toca é o ExoPlayer. Filme/episódio nesses formatos
+   vai DIRETO ao nativo, sem queimar o ciclo de motores antes. */
+var NP_FIRST_EXT = /\.(mkv|avi|wmv|flv|mpg|mpeg|m2ts|mts|vob|rm|rmvb|asf|divx|f4v)(\?|#|$)/i;
+function vodNativeFirst(it) { if (!it || it.type === 'live' || !it.url) return false; return NP_FIRST_EXT.test(String(it.url)); }
 function updNpDisabledNote() { var el = $('npDisabledNote'); if (el) { if (npDisabled()) el.classList.remove('hide'); else el.classList.add('hide'); } }
 function npBootGuardCheck() {
   var crashed = false, gname = '';
@@ -2357,6 +2367,12 @@ function tryNp(it, resumeMs) { if (!it || it._npTried || !npAvailable()) return 
    tocando; qualquer toque na área da WebView a traz de volta (o ✕ Fechar
    também é alcançável pelo Voltar, que fecha o nativo). */
 var _npBarTimer = null;
+/* v23: modo teste do player nativo — ligado só durante o teste manual
+   (Configurações > Testes). Ao fechar o player de teste, o npClose
+   reabre as Configurações na seção de Testes e mostra o veredito
+   guardado em _npTestVerdict (o npTestResult fica invisível durante
+   o teste, com as Configurações fechadas). */
+var _npTestMode = false, _npTestVerdict = '';
 function pokeNpBar() {
   var b = $('npBar'); if (!b || !st._npActive) return;
   b.classList.remove('hide');
@@ -2365,6 +2381,13 @@ function pokeNpBar() {
 }
 try { document.addEventListener('pointerdown', function() { if (st._npActive) pokeNpBar(); }, true); } catch (e) {}
 function npShowUI(it) {
+  /* v23: o vídeo do nativo fica ATRÁS da WebView e só aparece porque a
+     regra .np-on deixa o app transparente. O #settingsView é um overlay
+     fixo IRMÃO do #appShell (fundo 92% preto, z-index 9000) e a regra
+     NÃO o alcança — com as Configurações abertas, o nativo toca atrás
+     delas: sai o áudio, mas não a imagem. Nunca deixe o nativo atrás
+     das Configurações, em nenhum fluxo. */
+  try { if (_settingsOpen) closeSettings(); } catch (e) {}
   try {
     document.documentElement.classList.add('np-on');
     var b = $('npBar'); if (b) b.classList.remove('hide');
@@ -2390,6 +2413,14 @@ function npClose(saveIt) {
   try { if (window.ExoPlayer && window.ExoPlayer.close) window.ExoPlayer.close(); } catch (e) {}
   npHideUI();
   st._npItem = null;
+  /* v23: fechou o player do TESTE manual (pelo ✕ da npBar ou pelos
+     caminhos de erro do teste) → volta para Configurações > Testes e
+     mostra o veredito final guardado. Fora do modo teste, nada muda. */
+  if (_npTestMode) {
+    _npTestMode = false;
+    try { openSettings(); openSetSec('setSecSpeed'); } catch (e) {}
+    try { if (_npTestVerdict) npTestMsg(_npTestVerdict); } catch (e) {}
+  }
 }
 /* v18.2: o nativo era o PRIMEIRO e falhou — volta sozinho para o HTML5
    (que tenta hls → ts → native). Só uma vez por toque (_npSkipped).
@@ -2409,8 +2440,11 @@ function npFallback(it) {
     hideOvActions(); showOvExtLink(); exitNativeVideoFs();
   } catch (e) {}
 }
-function npPlay(it, resumeMs, first) {
-  if (!npAvailable() || !it || !it.url) return false;
+function npPlay(it, resumeMs, first, force) {
+  /* v24: force = tentativa manual do usuário (botão "Tentar de novo" na oferta
+     do showSlow): ignora a trava da guarda, mas a guarda é gravada de novo
+     antes do show() — se o app fechar, a trava volta a valer na abertura. */
+  if ((!npAvailable() && !(force && npPluginPresent())) || !it || !it.url) return false;
   try { stop(); } catch (e) {}
   st.playId = (st.playId || 0) + 1;
   var myNp = st.playId;
@@ -2445,6 +2479,7 @@ function npPlay(it, resumeMs, first) {
       if (!ev) return;
       if (ev.eventType === 'TIMEUPDATE_EVENT' && ev.position != null) {
         npGuardClear(); /* v22: o nativo confirmou que está tocando */
+        npClearDisabled(); /* v24: tocando de verdade — a trava preventiva da guarda cai */
         st._npStarted = 1;
         st._npPosMs = +ev.position;
         if (isV && st._npPosMs - (st._npLastSave || 0) >= 10000) {
@@ -2475,7 +2510,7 @@ function npPlay(it, resumeMs, first) {
           try { s = (typeof s === 'string') ? JSON.parse(s) : s; } catch (e) { return; }
           if (!s) return;
           if (s.duration) st._npDurMs = +s.duration;
-          if (s.playbackState === 'STATE_READY') { npGuardClear(); st._npStarted = 1; } /* v22: nativo pronto/tocando */
+          if (s.playbackState === 'STATE_READY') { npGuardClear(); npClearDisabled(); st._npStarted = 1; } /* v22: nativo pronto/tocando */
           /* v22: vigia de partida — o plugin aceitou o show() mas nunca
              começou (sem READY/TIMEUPDATE e sem erro): sem isto o usuário
              ficava na tela preta para sempre. ~20s sem começar = desiste
@@ -3836,6 +3871,29 @@ function serCacheApply() {
     if (ks.length) s.seasons = ss;
   }
 }
+/* v24: busca dedicada do get_series_info. A resposta pode ser ENORME (série
+   com muitas temporadas/episódios) e o getJsonFast desistia em 8s: série
+   grande nunca carregava, ou demorava demais. Escada de tentativas:
+   1) direto com 30s; 2) nova tentativa automática no direto (falha de
+   servidor/rede); 3) o proxy de teste, só quando o direto está BLOQUEADO
+   (caso de testar no navegador: página https, servidor bloqueado — no APK
+   o direto responde e o proxy nem é tentado). */
+function fetchSeriesJson(url, attempt, cb) {
+  var viaProxy = attempt >= 2;
+  var target = viaProxy ? 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url) : url;
+  getTxt(target, function(t) {
+    var d = null;
+    if (t) {
+      var clean = String(t).replace(/^\uFEFF/, '').trim();
+      try { d = JSON.parse(clean); } catch (e) {
+        var m = clean.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+        if (m) { try { d = JSON.parse(m[1]); } catch (e2) {} }
+      }
+    }
+    if (d || attempt >= 2) { cb(d); return; }
+    setTimeout(function() { fetchSeriesJson(url, attempt + 1, cb); }, 1200);
+  }, false, viaProxy, viaProxy ? 20000 : 30000);
+}
 function fetchSeriesInfo(s, cb, force, noCache) {
   if (!s || !s.api || !st.creds) { if (cb) cb(false); return; }
   if (s.seasons && !force) { if (!noCache) { try { serCacheSave(s.id, s.seasons); } catch (e) {} } if (cb) cb(true); return; }
@@ -3843,7 +3901,7 @@ function fetchSeriesInfo(s, cb, force, noCache) {
   if (_serPend[key]) { if (cb) _serPend[key].push(cb); return; }
   _serPend[key] = cb ? [cb] : [];
   var url = st.creds.h + '/player_api.php?username=' + encodeURIComponent(st.creds.u) + '&password=' + encodeURIComponent(st.creds.p) + '&action=get_series_info&series_id=' + encodeURIComponent(s.id);
-  getJsonFast(url, function(d) {
+  fetchSeriesJson(url, 0, function(d) {
     var cbs = _serPend[key] || []; delete _serPend[key];
     var ok = false;
     if (d && (d.episodes || d.info)) {
@@ -3852,12 +3910,25 @@ function fetchSeriesInfo(s, cb, force, noCache) {
       if (d.episodes) {
         var ks = Object.keys(d.episodes);
         for (var i = 0; i < ks.length; i++) {
-          var n = ks[i], rawEps = d.episodes[n] || [], mapped = [];
+          var n = ks[i], raw = d.episodes[n], rawEps = [];
+          /* v24: variações reais dos painéis — a temporada pode vir como
+             OBJETO de episódios ({"0": {...}, "1": {...}}) em vez de lista;
+             sem normalizar, o loop não rodava e a temporada nascia vazia */
+          if (Array.isArray(raw)) rawEps = raw;
+          else if (raw && typeof raw === 'object') { var rk = Object.keys(raw); for (var q = 0; q < rk.length; q++) if (raw[rk[q]]) rawEps.push(raw[rk[q]]); }
+          var mapped = [];
           for (var j = 0; j < rawEps.length; j++) {
             var ep = rawEps[j];
-            mapped.push({ type: 'episode', name: 'T' + n + 'E' + ep.episode_num + ' - ' + (ep.title || s.name), logo: s.logo, category: s.name, plot: (ep.info && ep.info.plot) || s.plot, url: st.creds.h + '/series/' + st.creds.u + '/' + st.creds.p + '/' + ep.id + '.' + (ep.container_extension || 'mp4') });
+            if (!ep) continue;
+            var epId = ep.id || ep.episode_id || ep.stream_id;
+            if (!epId) continue;
+            var epNum = parseInt(ep.episode_num, 10);
+            if (!(epNum > 0)) epNum = j + 1;
+            var epExt = String(ep.container_extension || 'mp4').replace(/^\.+/, '') || 'mp4';
+            mapped.push({ type: 'episode', _n: epNum, name: 'T' + n + 'E' + epNum + ' - ' + (ep.title || s.name), logo: s.logo, category: s.name, plot: (ep.info && ep.info.plot) || s.plot, url: st.creds.h + '/series/' + st.creds.u + '/' + st.creds.p + '/' + epId + '.' + epExt });
           }
-          ss[n] = mapped;
+          mapped.sort(function(a, b) { return (a._n || 0) - (b._n || 0); });
+          if (mapped.length) ss[n] = mapped;
         }
       }
       s.seasons = ss;
@@ -3920,6 +3991,15 @@ function exitNativeVideoFs() {
 function ovRetryPlay() {
   var it = st.pl || st.cur;
   if (!it || !it.url) { toast('Nenhum canal para tentar de novo.'); return; }
+  /* v24: oferta do player nativo (showSlow, quando a guarda o desligou): o
+     "Tentar de novo" é a tentativa MANUAL no nativo — com a guarda gravada
+     de novo antes do show(); se ele tocar, a trava cai (npClearDisabled). */
+  if (st._npOffer === it && npPluginPresent()) {
+    st._npOffer = null;
+    it._npTried = 0;
+    var rAt = (typeof it._resumeAt === 'number' && it._resumeAt > 0) ? it._resumeAt : 0;
+    if (npPlay(it, rAt * 1000, false, true)) return;
+  }
   var order = ['hls', 'ts', 'native'], next = null, last = st._lastEg;
   if (last) { var i = order.indexOf(last); if (i >= 0) next = order[(i + 1) % order.length]; }
   it._tries = 0;
@@ -4461,7 +4541,28 @@ function play(it, ls, fs, fe, fromNp) {
   var myPlay = st.playId;
   var tries = it._tries || 0;
   /* TV convencional: no máximo 2 trocas de motor por canal - depois para de tentar e avisa, em vez de ficar entrando e saindo */
-  function showSlow(failType) { if (tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } setPill('err', 'INSTÁVEL'); ovS.textContent = 'Canal instável no momento. Toque em outro canal.'; ovB.classList.remove('hide'); if (failType) logAppError(failType, it.name, 'sem resposta em todos os motores'); showOvExtLink(); exitNativeVideoFs(); }
+  function showSlow(failType) {
+    if (tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; }
+    /* v24: se o nativo só não foi tentado porque a GUARDA o desligou (o app
+       fechou uma vez com ele subindo), o "Tentar de novo" vira a tentativa
+       manual no nativo (ovRetryPlay lê st._npOffer). Sem isso, um filme que
+       só o ExoPlayer toca ficava preso para sempre no "instável", sem
+       explicação e sem saída. */
+    if (npPluginPresent() && npDisabled()) {
+      st._npOffer = it;
+      setPill('err', 'INSTÁVEL');
+      ovS.textContent = 'Este vídeo precisa do player nativo, que está desligado. Toque em "Tentar de novo" para tentar com ele.';
+      ovB.classList.remove('hide');
+      showOvActions(); hideOvExtLink();
+      if (failType) logAppError(failType, it.name, 'nativo desligado pela guarda; oferta de tentativa manual mostrada');
+      return;
+    }
+    setPill('err', 'INSTÁVEL');
+    ovS.textContent = it.type === 'live' ? 'Canal instável no momento. Toque em outro canal.' : 'Este vídeo não respondeu em nenhum player. Toque em "Tentar de novo" ou abra em outro player.';
+    ovB.classList.remove('hide');
+    if (failType) logAppError(failType, it.name, 'sem resposta em todos os motores');
+    showOvExtLink(); exitNativeVideoFs();
+  }
   /* próximo motor na ordem hls -> ts -> native; null quando não há mais motor */
   function nextEgAfter(cur) { if (cur === 'hls') return 'ts'; if (cur === 'ts') return 'native'; return null; }
   function retry(nextEg) {
@@ -4496,6 +4597,21 @@ function play(it, ls, fs, fe, fromNp) {
      falhar depois (erro, sem começar, sem imagem), o npHtml5Fallback volta
      sozinho para o HTML5. Sem plugin, segue o HTML5 normal, como antes. */
   if (npFirstOn() && !fe && !fromNp && !it._npSkipped && npAvailable()) {
+    it._npTried = 1; /* nativo já tentado neste toque: o showSlow não tenta de novo */
+    it._npFs = !!fs;
+    try { upFav(); } catch (e) {}
+    if (npPlay(it, resumeAt * 1000, true)) return;
+    it._npSkipped = 1; /* o show() falhou na hora: segue o HTML5 */
+  }
+
+  /* v24: filme/episódio em formato que a WebView não decodifica (.mkv, .avi,
+     .wmv, .flv...): vai DIRETO ao ExoPlayer. Antes, esses arquivos queimavam
+     todo o ciclo de motores HTML5 (elemento → hls → ts) — que falham por
+     construção em arquivo que não é playlist nem TS — e o filme ficava preso
+     no "carregando / tentar de novo" sem nunca tocar. Se o show() falhar na
+     hora, segue o HTML5 abaixo; se o nativo falhar depois, o npHtml5Fallback
+     (first=true) volta para o HTML5 sozinho. */
+  if (!fe && !fromNp && !it._npSkipped && vodNativeFirst(it) && npAvailable()) {
     it._npTried = 1; /* nativo já tentado neste toque: o showSlow não tenta de novo */
     it._npFs = !!fs;
     try { upFav(); } catch (e) {}
@@ -4614,6 +4730,9 @@ function play(it, ls, fs, fe, fromNp) {
       if (!d || !d.fatal || myPlay !== st.playId || !st.hls) return;
       /* erro de mídia: recupera sem reiniciar tudo; erro de rede: troca o motor (no máximo 2 vezes) */
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { try { st.hls.recoverMediaError(); return; } catch (e) {} }
+      /* v24: hls.js com URL de ARQUIVO (não é .m3u8) é motor condenado — o
+         próximo passo é o ExoPlayer, não outro motor HTML5 */
+      if (isV && !/\.m3u8/i.test(it.url) && tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; }
       if (!retry('ts')) showSlow(noStartT);
     });
   } else if (eg === 'ts' && window.mpegts && mpegts.isSupported()) {
@@ -4621,7 +4740,7 @@ function play(it, ls, fs, fe, fromNp) {
       { type: 'mpegts', isLive: it.type === 'live', url: it.url },
       { enableWorker: true, stashInitialSize: 128 * 1024, liveBufferLatencyChasing: it.type === 'live', liveBufferLatencyMaxLatency: 1.5, liveBufferLatencyMinLatency: 0.3, autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 8, autoCleanupMinBackwardDuration: 3 }
     );
-    try { st.ts.on(mpegts.Events.ERROR, function() { if (myPlay !== st.playId) return; if (!retry('native')) showSlow(noStartT); }); } catch (e) {}
+    try { st.ts.on(mpegts.Events.ERROR, function() { if (myPlay !== st.playId) return; if (isV && tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } if (!retry('native')) showSlow(noStartT); }); } catch (e) {}
     st.ts.attachMediaElement(v);
     st.ts.load();
     var p2 = st.ts.play();
@@ -4631,8 +4750,11 @@ function play(it, ls, fs, fe, fromNp) {
     /* carrega de forma explícita: o stop() anterior chama v.load() para zerar o elemento,
        e sem este load() o novo src pode não começar a carregar no WebView (filme fica no "Iniciando...") */
     try { v.load(); } catch (e) {}
-    /* se o vídeo .mp4 não carregar (link quebrado, servidor fora), tenta outro motor na hora em vez de ficar 5s no "Iniciando..." */
-    v.onerror = function() { if (myPlay !== st.playId) return; if (!retry('hls')) showSlow(noStartT); };
+    /* se o vídeo não carregar (link quebrado, servidor fora), reage na hora em vez de ficar no "Iniciando..." */
+    /* v24: erro do elemento num ARQUIVO de vídeo (filme/episódio): hls/ts não
+       tocam arquivo progressivo — o próximo passo é o ExoPlayer, não outro
+       motor condenado. Ao vivo segue o ciclo de sempre. */
+    v.onerror = function() { if (myPlay !== st.playId) return; if (isV && tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } if (!retry('hls')) showSlow(noStartT); };
     var p3 = v.play();
     if (p3 && p3.catch) p3.catch(function() { setPill('warn', 'TOQUE PLAY'); ovS.textContent = 'Toque em Play ou Externo'; ovB.classList.remove('hide'); showOvActions(); });
   }
@@ -4660,7 +4782,7 @@ function play(it, ls, fs, fe, fromNp) {
         ovS.textContent = (it.type === 'live' ? 'Canal não começou a tocar. ' : 'Vídeo não começou a tocar. ') + 'Tentando outro modo...';
         setPill('warn', 'SEM RESPOSTA');
         hideOvActions(); hideOvExtLink();
-        setTimeout(function() { if (myPlay !== st.playId) return; if (!retry(eg === 'hls' ? 'ts' : 'native')) showSlow(noStartT); }, 800);
+        setTimeout(function() { if (myPlay !== st.playId) return; if (isV && eg !== 'hls' && tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } if (!retry(eg === 'hls' ? 'ts' : 'native')) showSlow(noStartT); }, 800);
       }
       return;
     }
@@ -5780,24 +5902,36 @@ function openSeries(s) {
   updateResumeBtn();
   loadMovieExtras(s, 'tv');
   st.serLoading = true;
+  st.serError = false;
   renEpisodes(); /* limpa as temporadas da série anterior na hora, sem esperar a rede */
   if (s.api && st.creds) {
-    fetchSeriesInfo(s, function(ok) {
-      if (st.selSer !== s) return; /* já trocou de série: ignora a resposta atrasada */
-      st.serLoading = false;
-      if (!ok) { $('dSyn').textContent = 'Não foi possível carregar os episódios. Volte e abra a série de novo.'; renEpisodes(); return; }
-      try { if (s.seasons) serCacheSave(s.id, s.seasons); } catch (e) {}
-      $('dCover').src = safeImgSrc(s.logo);
-      attachImgFallback($('dCover'), s.name);
-      $('dSyn').textContent = s.plot || 'Escolha uma temporada e toque no episódio.';
-      renderCastRow(s);
-      renderRelated(s);
-      renEpisodes();
-    });
+    loadSeriesEpisodes(s);
   } else {
     st.serLoading = false;
     renEpisodes();
   }
+}
+
+/* v24: carrega os episódios da série aberta (usado pela abertura e pelo
+   botão "Tentar de novo" da própria tela quando a busca falha). */
+function loadSeriesEpisodes(s) {
+  if (!s || !s.api || !st.creds) return;
+  st.serLoading = true;
+  st.serError = false;
+  renEpisodes();
+  fetchSeriesInfo(s, function(ok) {
+    if (st.selSer !== s) return; /* já trocou de série: ignora a resposta atrasada */
+    st.serLoading = false;
+    if (!ok) { st.serError = true; $('dSyn').textContent = 'Não foi possível carregar os episódios desta série. Confira a internet e toque em "Tentar de novo".'; renEpisodes(); return; }
+    st.serError = false;
+    try { if (s.seasons) serCacheSave(s.id, s.seasons); } catch (e) {}
+    $('dCover').src = safeImgSrc(s.logo);
+    attachImgFallback($('dCover'), s.name);
+    $('dSyn').textContent = s.plot || 'Escolha uma temporada e toque no episódio.';
+    renderCastRow(s);
+    renderRelated(s);
+    renEpisodes();
+  });
 }
 
 function renEpisodes() {
@@ -5807,7 +5941,28 @@ function renEpisodes() {
   var s = st.selSer;
   if (!s) return;
   var ns = Object.keys(s.seasons || {}).sort(function(a, b) { return Number(a) - Number(b); });
-  if (!ns.length) { el.innerHTML = '<div class="empty">' + (st.serLoading ? 'Carregando episódios...' : 'Sem episódios disponíveis.') + '</div>'; return; }
+  if (!ns.length) {
+    if (st.serLoading) { el.innerHTML = '<div class="empty">Carregando episódios...</div>'; return; }
+    /* v24: falha ao carregar tem saída na própria tela — o botão refaz a
+       busca (antes era preciso voltar e abrir a série de novo, e a busca
+       nova falhava do mesmo jeito, sem o usuário saber o porquê) */
+    if (st.serError && s.api && st.creds) {
+      el.innerHTML = '';
+      var emsg = document.createElement('div');
+      emsg.className = 'empty';
+      emsg.textContent = 'Os episódios não carregaram.';
+      el.appendChild(emsg);
+      var erb = document.createElement('button');
+      erb.type = 'button';
+      erb.className = 'btn red';
+      erb.textContent = '🔄 Tentar de novo';
+      erb.onclick = function() { loadSeriesEpisodes(s); };
+      el.appendChild(erb);
+      return;
+    }
+    el.innerHTML = '<div class="empty">Sem episódios disponíveis.</div>';
+    return;
+  }
   if (!st.selSea || !s.seasons[st.selSea]) st.selSea = ns[0];
   for (var i = 0; i < ns.length; i++) {
     (function(n) {
@@ -6352,13 +6507,37 @@ on('lEn', 'click', function() {
 
 on('fRl', 'click', function() { if (st.pl) play(st.pl, st.cl, true); });
 
+var _extTryT = null;
 function ext() {
   var t = st.cur || st.pl;
   if (!t || !t.url) return;
   var intent = buildExtIntent(t.url);
   if (!intent) { toast('Este item não tem endereço para abrir fora do aplicativo.'); return; }
-  if (/Android/i.test(navigator.userAgent)) location.href = intent;
-  else toast('Abrir em player externo só funciona no aplicativo Android.');
+  if (!/Android/i.test(navigator.userAgent)) { toast('Abrir em player externo só funciona no aplicativo Android.'); return; }
+  /* v24: rede de segurança do player externo. Disparar o intent é "cego":
+     se o aparelho não tem nenhum player que aceite (ou recusa o intent), o
+     WebView pode fechar o app ou ficar mudo — foi o que o usuário viu uma
+     vez ("coloquei pra tocar no externo, ele fechou"). Agora: se o player
+     externo abrir, o app vai para segundo plano (pause/visibilitychange) e
+     nada acontece; se ~1,8s depois o app CONTINUA em primeiro plano, é
+     porque nada abriu — e ele avisa em vez de fechar/morrer em silêncio. */
+  var opened = false;
+  function cleanup() {
+    try { document.removeEventListener('visibilitychange', onVis); } catch (e) {}
+    try { document.removeEventListener('pause', markOpened); } catch (e) {}
+    if (_extTryT) { clearTimeout(_extTryT); _extTryT = null; }
+  }
+  function markOpened() { opened = true; cleanup(); }
+  function onVis() { if (document.hidden) markOpened(); }
+  try { document.addEventListener('visibilitychange', onVis); } catch (e) {}
+  try { document.addEventListener('pause', markOpened); } catch (e) {}
+  if (_extTryT) clearTimeout(_extTryT);
+  _extTryT = setTimeout(function() {
+    _extTryT = null;
+    cleanup();
+    if (!opened && !document.hidden) toast('Nenhum player externo encontrado neste aparelho.');
+  }, 1800);
+  try { location.href = intent; } catch (e) { cleanup(); toast('Nenhum player externo encontrado neste aparelho.'); }
 }
 on('lEx', 'click', ext); on('dExt', 'click', ext); on('vExt2', 'click', ext); on('fEx', 'click', ext);
 on('ovRetry', 'click', ovRetryPlay); on('ovVodRetry', 'click', ovRetryPlay);
@@ -8038,10 +8217,20 @@ function testNativePlayer() {
   npTestMsg('⏳ Abrindo o player nativo com um vídeo de teste...');
   var fake = { type: 'live', name: 'Teste do player nativo', category: 'Diagnóstico', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' };
   st._npActive = true; st._npItem = fake; st._npPosMs = 0; st._npDurMs = 0;
+  /* v23: o teste roda DE DENTRO das Configurações — e o #settingsView
+     (overlay fixo, 92% preto) cobre o vídeo do nativo, que fica atrás
+     da WebView: no aparelho saía o ÁUDIO sem a IMAGEM. Fecha as
+     Configurações ANTES do show(): o vídeo de teste aparece em tela
+     cheia, só com a npBar por cima, igual ao uso real. Ao fechar o
+     player, o npClose (modo teste) reabre as Configurações em Testes
+     com o veredito final. */
+  _npTestMode = true; _npTestVerdict = '';
+  try { closeSettings(); } catch (e) {}
   npShowUI(fake);
+  try { toast('Testando o player nativo...'); } catch (e) {}
   npGuardSet('Teste do player nativo'); /* v22: se o app fechar no teste, a guarda dispara na próxima abertura */
   var done = false;
-  function finish(msg) { if (done) return; done = true; if (_npTestTimer) { clearTimeout(_npTestTimer); _npTestTimer = null; } npTestMsg(msg); }
+  function finish(msg) { if (done) return; done = true; if (_npTestTimer) { clearTimeout(_npTestTimer); _npTestTimer = null; } _npTestVerdict = msg; npTestMsg(msg); }
   if (_npTestTimer) clearTimeout(_npTestTimer);
   _npTestTimer = setTimeout(function() { if (st._npActive) finish('⚠️ O player nativo abriu, mas não respondeu em 15s. Feche o teste no ✕ Fechar e tente de novo.'); }, 15000);
   try {
