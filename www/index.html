@@ -964,7 +964,7 @@ video {
    fixas de tela cheia (o mesmo padrão do settingsView), elas abrem por
    cima de tudo e rolam por dentro. O futebolView NÃO entra aqui: ele vive
    dentro do #appView e já abre certo em fluxo. */
-#epgView, #radioView, #recView, #dlView, #mvView, #manageView { position: fixed; inset: 0; z-index: 8500; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; }
+#epgView, #radioView, #recView, #dlView, #mvView, #manageView, #diagView { position: fixed; inset: 0; z-index: 8500; background: var(--bg); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; }
 .fut-tabs { display:flex; gap:8px; }
 .fut-tab.active { background:var(--rd); border-color:var(--rd); color:#fff; }
 .fut-chips { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; }
@@ -2077,8 +2077,50 @@ function diagLog(tag, msg) {
     if (dv && pre && !dv.classList.contains('hide')) pre.textContent = arr.join('\n');
   } catch (e) {}
 }
-function openDiagLog() { var pre = $('diagText'); if (pre) { var a = diagLines(); pre.textContent = a.length ? a.join('\n') : '(log vazio)'; } showExtra('diagView'); }
+function openDiagLog() {
+  /* v29: DUAS correções do relato "o botão está praticamente inativo"
+     (v28): (1) a tela do log é aberta DE DENTRO das Configurações —
+     overlay com z-index 9000, POR CIMA das telas extras (8500): sem
+     fechar as Configurações antes, a tela do log abria ATRÁS delas e
+     nada aparecia; (2) a lista é RE-LIDA do localStorage e redesenhada
+     a CADA abertura (nada de render único da inicialização) e já
+     rolada para o fim, onde ficam os erros mais recentes. */
+  try { closeSettings(); } catch (e) {}
+  var pre = $('diagText');
+  if (pre) { var a = diagLines(); pre.textContent = a.length ? a.join('\n') : '(log vazio)'; }
+  showExtra('diagView');
+  try { var dv = $('diagView'); if (dv) dv.scrollTop = dv.scrollHeight; } catch (e) {}
+}
 function clearDiagLog() { try { Mem.s(DIAG_KEY, '[]'); } catch (e) {} var pre = $('diagText'); if (pre) pre.textContent = '(log vazio)'; toast('Log limpo.'); }
+/* v29: COLETOR GLOBAL — exigência do usuário: TODO erro do aplicativo
+   tem que gerar registro no log da tela, não só os caminhos que já
+   chamavam diagLog. Qualquer exceção não tratada em qualquer tela
+   (window.onerror) e qualquer promessa rejeitada sem catch
+   (unhandledrejection) viram linha 'ERRO' no anel. O diagLog é todo
+   protegido por try/catch por dentro, então o coletor não corre risco
+   de erro em cascata; e o handler devolve false para não mudar o
+   comportamento padrão do navegador/WebView. */
+function diagGlobalError(msg, where) {
+  try { diagLog('ERRO', String(msg == null || msg === '' ? 'erro sem mensagem' : msg) + (where ? ' (' + where + ')' : '')); } catch (e) {}
+}
+try {
+  window.onerror = function(msg, src, line) {
+    try {
+      var w = '';
+      if (src) { w = String(src).split('/').pop() + (line ? ':' + line : ''); }
+      diagGlobalError(msg, w);
+    } catch (e) {}
+    return false;
+  };
+} catch (e) {}
+try {
+  window.addEventListener('unhandledrejection', function(ev) {
+    try {
+      var r = ev ? ev.reason : null;
+      diagGlobalError('promessa rejeitada sem tratamento: ' + String((r && r.message) || r || 'sem detalhe'), '');
+    } catch (e) {}
+  });
+} catch (e) {}
 function diagCopyFallback(txt) {
   try {
     var ta = document.createElement('textarea');
@@ -2662,12 +2704,12 @@ function npPlay(it, resumeMs, first, force) {
              do nativo e cai para o HTML5 (ou para o aviso de sem imagem). */
           if (!st._npStarted) {
             st._npWait = (st._npWait || 0) + 1;
-            if (st._npWait >= 10) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_start' : 'vod_no_start', it.name, 'player nativo nao comecou em 20s'); if (first) npHtml5Fallback(it); else npFallback(it, 'o player nativo não começou a tocar em 20s'); }
+            if (st._npWait >= 10) { npClose(false); try { diagLog('NATIVO', 'o player nativo não começou em 20s (sem READY/TIMEUPDATE e sem erro) — ' + diagItemLabel(it)); } catch (e) {} logAppError(it.type === 'live' ? 'channel_no_start' : 'vod_no_start', it.name, 'player nativo nao comecou em 20s'); if (first) npHtml5Fallback(it); else npFallback(it, 'o player nativo não começou a tocar em 20s'); }
             return;
           }
           if (s.playbackState === 'STATE_READY' && s.videoWidth === 0 && !it._radio) {
             st._npNoVid = (st._npNoVid || 0) + 1;
-            if (st._npNoVid >= 3) { npClose(false); logAppError(it.type === 'live' ? 'channel_no_image' : 'vod_no_image', it.name, 'sem imagem no player nativo'); if (first) npHtml5Fallback(it); else npFallback(it, 'o player nativo tocou sem imagem (o aparelho não decodificou o vídeo)'); }
+            if (st._npNoVid >= 3) { npClose(false); try { diagLog('NATIVO', 'o player nativo tocou SEM IMAGEM (largura de vídeo 0) — ' + diagItemLabel(it)); } catch (e) {} logAppError(it.type === 'live' ? 'channel_no_image' : 'vod_no_image', it.name, 'sem imagem no player nativo'); if (first) npHtml5Fallback(it); else npFallback(it, 'o player nativo tocou sem imagem (o aparelho não decodificou o vídeo)'); }
           } else st._npNoVid = 0;
         }, function() {});
       } catch (e) {}
@@ -4773,6 +4815,7 @@ function play(it, ls, fs, fe, fromNp) {
       ovS.textContent = 'Este vídeo precisa do player nativo, que está desligado. Toque em "Tentar de novo" para tentar com ele.';
       ovB.classList.remove('hide');
       showOvActions(); hideOvExtLink();
+      try { diagLog('PLAYER', 'precisa do player nativo, mas a guarda o desligou — oferta de tentativa manual mostrada — ' + diagItemLabel(it)); } catch (e) {}
       if (failType) logAppError(failType, it.name, 'nativo desligado pela guarda; oferta de tentativa manual mostrada');
       return;
     }
@@ -4849,6 +4892,7 @@ function play(it, ls, fs, fe, fromNp) {
     setPill('err', 'INSTÁVEL');
     showOvActions(); hideOvExtLink();
     try { upFav(); } catch (e) {}
+    try { diagLog('PLAYER', 'só abre no player nativo e a guarda o desligou — oferta mostrada no primeiro toque — ' + diagItemLabel(it)); } catch (e) {}
     logAppError('vod_native_locked', it.name, 'filme so abre no player nativo; guarda desligou o nativo; oferta mostrada no primeiro toque');
     return;
   }
@@ -5063,6 +5107,7 @@ function play(it, ls, fs, fe, fromNp) {
           ovB.classList.remove('hide'); ovT.textContent = it.name;
           ovS.textContent = 'Sem imagem neste aplicativo. Tente abrir em outro player.';
           setPill('warn', 'SEM IMAGEM');
+          try { diagLog('PLAYER', 'sem imagem em todos os motores — ' + diagItemLabel(it)); } catch (e) {}
           logAppError(noImgT, it.name, 'sem imagem em todos os motores');
           hideOvActions(); showOvExtLink(); exitNativeVideoFs();
         }
