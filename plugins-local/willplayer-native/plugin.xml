@@ -50,6 +50,10 @@
         <config-file target="res/xml/config.xml" parent="/*">
             <feature name="ExoPlayer">
                 <param name="android-package" value="com.willplayer.nativeplayer.WillNativePlugin"/>
+                <!-- v32 (item 3): o plugin sobe junto com a WebView para
+                     aplicar o User-Agent de player nela em runtime
+                     (o OverrideUserAgent do config.xml nao pegou). -->
+                <param name="onload" value="true"/>
             </feature>
         </config-file>
 
