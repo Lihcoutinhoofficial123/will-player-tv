@@ -10,7 +10,11 @@
 
     <content src="index.html" />
     <icon src="icon.png" />
-    <plugin name="cordova-plugin-media3" spec="./plugins-local/cordova-plugin-media3" />
+    <!-- v27: player nativo PROPRIO (willplayer-native) — Activity de tela
+         cheia com Media3 ExoPlayer, no lugar do fork cordova-plugin-media3
+         (baseado em Dialog: crash v19/v21, so audio v22-v24, abre-e-fecha
+         v26). A pasta do fork continua no disco, so desreferenciada. -->
+    <plugin name="willplayer-native" spec="./plugins-local/willplayer-native" />
     <plugin name="cordova-plugin-chromecast" spec="https://github.com/Videodock/cordova-plugin-chromecast.git#a096638acdc77044b8214cf180c1f091dd48ddb9" />
     <plugin name="cordova-plugin-file" spec="^8.1.0" />
     <plugin name="mediarouter-pin" spec="./plugins-local/mediarouter-pin" />

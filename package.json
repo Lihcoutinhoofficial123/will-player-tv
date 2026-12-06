@@ -13,14 +13,14 @@
   "author": "Apache Cordova Team",
   "license": "Apache-2.0",
   "dependencies": {
-    "cordova-plugin-media3": "file:plugins-local/cordova-plugin-media3",
+    "willplayer-native": "file:plugins-local/willplayer-native",
     "cordova-plugin-chromecast": "git+https://github.com/Videodock/cordova-plugin-chromecast.git#a096638acdc77044b8214cf180c1f091dd48ddb9",
     "cordova-plugin-file": "^8.1.0",
     "mediarouter-pin": "file:plugins-local/mediarouter-pin"
   },
   "cordova": {
     "plugins": {
-      "cordova-plugin-media3": {},
+      "willplayer-native": {},
       "cordova-plugin-chromecast": {},
       "cordova-plugin-file": {},
       "mediarouter-pin": {}
