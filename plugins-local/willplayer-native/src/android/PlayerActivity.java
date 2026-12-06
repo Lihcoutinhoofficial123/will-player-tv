@@ -3,6 +3,7 @@ package com.willplayer.nativeplayer;
 import android.app.Activity;
 import android.app.AppOpsManager;
 import android.app.PictureInPictureParams;
+import android.net.Uri;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -29,6 +30,7 @@ import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
@@ -323,6 +325,10 @@ public class PlayerActivity extends Activity {
 
             @Override
             public void onVideoSizeChanged(VideoSize videoSize) {
+                /* v30: assim que o tamanho REAL do vídeo chega, reafirma
+                   o FIT — a proporção certa entra de uma vez, sem o
+                   esticar-passageiro do estado inicial. */
+                try { if (playerView != null) playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT); } catch (Throwable ignored) {}
                 updateSnapshot();
             }
 
@@ -355,20 +361,36 @@ public class PlayerActivity extends Activity {
         boolean autoPlay = intent.getBooleanExtra(EXTRA_AUTO_PLAY, true);
         setResizeMode(intent.getStringExtra(EXTRA_ASPECT));
 
-        /* v28: fabrica HTTP do stream —
-           - User-Agent comum de navegador (STREAM_USER_AGENT): painel
-             Xtream nao recusa por UA desconhecido;
-           - setAllowCrossProtocolRedirects(true): servidores Xtream
-             respondem 302 trocando http<->https e de host; SEM isto o
-             Media3 para no redirect (o HTML5 segue) — era uma das
-             causas de "o HTML5 toca e o nativo nao";
-           - timeouts curtos para a falha aparecer rapido no overlay
-             em vez de uma tela preta longa. */
-        DataSource.Factory dataSourceFactory = new DefaultHttpDataSource.Factory()
-                .setUserAgent(STREAM_USER_AGENT)
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(15000)
-                .setReadTimeoutMs(30000);
+        /* v30: a fonte de dados depende do ESQUEMA do endereco. Arquivo
+           LOCAL (file/content — gravacao feita no app, download salvo
+           no aparelho) NAO pode passar pela fabrica HTTP: o
+           DefaultHttpDataSource tentava abrir o file:// como se fosse
+           HTTP e o player morria com "FileURLConnection cannot be cast
+           to HttpURLConnection" (log da v29) — a gravacao nunca tocava.
+           Para file/content, a fabrica padrao do Media3 (arquivo local
+           / ContentResolver). Para http/https, a fabrica HTTP abaixo. */
+        String scheme = null;
+        try { scheme = Uri.parse(url).getScheme(); } catch (Throwable ignored) {}
+        boolean isHttp = scheme == null || "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+        DataSource.Factory dataSourceFactory;
+        if (isHttp) {
+            /* v28: fabrica HTTP do stream —
+               - User-Agent comum de navegador (STREAM_USER_AGENT): painel
+                 Xtream nao recusa por UA desconhecido;
+               - setAllowCrossProtocolRedirects(true): servidores Xtream
+                 respondem 302 trocando http<->https e de host; SEM isto o
+                 Media3 para no redirect (o HTML5 segue) — era uma das
+                 causas de "o HTML5 toca e o nativo nao";
+               - timeouts curtos para a falha aparecer rapido no overlay
+                 em vez de uma tela preta longa. */
+            dataSourceFactory = new DefaultHttpDataSource.Factory()
+                    .setUserAgent(STREAM_USER_AGENT)
+                    .setAllowCrossProtocolRedirects(true)
+                    .setConnectTimeoutMs(15000)
+                    .setReadTimeoutMs(30000);
+        } else {
+            dataSourceFactory = new DefaultDataSource.Factory(this);
+        }
 
         MediaItem.Builder itemBuilder = new MediaItem.Builder().setUri(url);
         String mime = mimeTypeFor(url);
@@ -406,22 +428,15 @@ public class PlayerActivity extends Activity {
         return null; // .ts/.mkv/.mp4 etc.: a fabrica padrao resolve pelo extrator
     }
 
+    /* v30: o resize fica TRAVADO em FIT (manter a proporcao do video),
+       qualquer que seja o pedido do JS: o FILL estica o video para
+       encher a tela — era a "tela esticada na vertical" que o usuario
+       viu 2-3 vezes em episodios antes de se corrigir sozinha. O JS da
+       v30 tambem so pede FIT; esta trava e a garantia no nativo. */
     public void setResizeMode(String aspectRatio) {
         try {
             if (playerView == null) return;
-            int mode = AspectRatioFrameLayout.RESIZE_MODE_FIT;
-            if (aspectRatio != null) {
-                if (aspectRatio.equals("FILL_SCREEN") || aspectRatio.equals("FILL")) {
-                    mode = AspectRatioFrameLayout.RESIZE_MODE_FILL;
-                } else if (aspectRatio.equals("ZOOM")) {
-                    mode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM;
-                } else if (aspectRatio.equals("FIXED_WIDTH")) {
-                    mode = AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH;
-                } else if (aspectRatio.equals("FIXED_HEIGHT")) {
-                    mode = AspectRatioFrameLayout.RESIZE_MODE_FIXED_HEIGHT;
-                }
-            }
-            playerView.setResizeMode(mode);
+            playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
         } catch (Throwable ignored) {}
     }
 
