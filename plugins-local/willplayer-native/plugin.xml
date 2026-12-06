@@ -35,6 +35,18 @@
              pelo DefaultRenderersFactory em modo PREFER, igual ao fork antigo. -->
         <framework src="org.jellyfin.media3:media3-ffmpeg-decoder:1.8.0+1"/>
 
+        <!-- v28: WAKE_LOCK — o ExoPlayer segura um wake lock de rede
+             enquanto toca (setWakeMode WAKE_MODE_NETWORK); SEM esta
+             permissao o acquire() do WakeLockManager lanca
+             SecurityException no comeco da reproducao e o processo morre
+             (foi o crash da v27: nativo nao abria e clicar na janelinha
+             fechava o app). O fork antigo declarava esta permissao; o
+             plugin novo nasceu sem nenhuma e o manifesto compilado da
+             v27 saiu sem ela — conferido com aapt2 dump permissions. -->
+        <config-file target="AndroidManifest.xml" parent="/manifest">
+            <uses-permission android:name="android.permission.WAKE_LOCK"/>
+        </config-file>
+
         <config-file target="res/xml/config.xml" parent="/*">
             <feature name="ExoPlayer">
                 <param name="android-package" value="com.willplayer.nativeplayer.WillNativePlugin"/>
