@@ -179,8 +179,10 @@ public class WillNativePlugin extends CordovaPlugin {
             }
             callbackContext.error("Acao desconhecida: " + action);
             return false;
-        } catch (Exception e) {
-            try { callbackContext.error(String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+        } catch (Throwable t) {
+            /* v28: nem um Error escapa do execute() — a resposta de erro
+               pelo callback e o que mantem o app vivo e informado. */
+            try { callbackContext.error(String.valueOf(t.getMessage())); } catch (Throwable ignored) {}
             return false;
         }
     }
@@ -197,7 +199,7 @@ public class WillNativePlugin extends CordovaPlugin {
         if (a == null) return;
         a.runOnUiThread(new Runnable() {
             @Override public void run() {
-                try { action.run(a); } catch (Exception ignored) {}
+                try { action.run(a); } catch (Throwable ignored) {}
             }
         });
     }
@@ -230,8 +232,8 @@ public class WillNativePlugin extends CordovaPlugin {
             @Override public void run() {
                 try {
                     cordova.getActivity().startActivity(intent);
-                } catch (Exception e) {
-                    try { callbackContext.error(String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+                } catch (Throwable t) {
+                    try { callbackContext.error(String.valueOf(t.getMessage())); } catch (Throwable ignored) {}
                 }
             }
         });
@@ -245,13 +247,19 @@ public class WillNativePlugin extends CordovaPlugin {
 
     private boolean handleCreatePip(final CallbackContext callbackContext) {
         final PlayerActivity a = PlayerSession.activity;
-        if (a == null) {
+        /* v28: sem a PlayerActivity viva em primeiro plano (o pedido veio
+           com o app principal na frente, ou a tela ja fechou), a resposta
+           e uma recusa LIMPA com o motivo — nunca uma tentativa de PiP
+           no escuro, que era o que derrubava o app ao clicar na
+           janelinha. As demais condicoes (retomada, tocando, faixa da
+           razao) quem confere e a propria PlayerActivity.createPIPMode. */
+        if (a == null || a.isFinishing()) {
             try {
                 JSONObject response = new JSONObject();
                 response.put("success", false);
-                response.put("message", "o player nativo nao esta aberto");
+                response.put("message", a == null ? "o player nativo nao esta aberto" : "o player nativo esta fechando");
                 callbackContext.success(response);
-            } catch (Exception ignored) {}
+            } catch (Throwable ignored) {}
             return true;
         }
         a.runOnUiThread(new Runnable() {
@@ -259,12 +267,12 @@ public class WillNativePlugin extends CordovaPlugin {
                 JSONObject response;
                 try {
                     response = a.createPIPMode();
-                } catch (Exception e) {
+                } catch (Throwable t) {
                     response = new JSONObject();
                     try {
                         response.put("success", false);
-                        response.put("message", String.valueOf(e.getMessage()));
-                    } catch (Exception ignored) {}
+                        response.put("message", String.valueOf(t.getMessage()));
+                    } catch (Throwable ignored) {}
                 }
                 callbackContext.success(response);
             }
@@ -288,7 +296,13 @@ public class WillNativePlugin extends CordovaPlugin {
            do JAVA — nunca navegando a WebView para uma URL intent: (na
            v24 isso derrubava o app). Sem player instalado, quem volta e
            o callback de ERRO (o JS mostra o aviso) e nenhuma excecao
-           escapa — o app NAO fecha. Mesmo comportamento da v26. */
+           escapa — o app NAO fecha. Mesmo comportamento da v26.
+           v28: o intent vai SEMPRE dentro de um createChooser — sem
+           ele, o Android entrega direto ao app PADRAO de video do
+           aparelho (no Motorola do usuario, o Google Fotos), que nao
+           toca stream e devolve "Nao e possivel reproduzir este
+           video". Com o seletor forcado, o usuario escolhe um player
+           de verdade (VLC, MX Player...) toda vez. */
         final String extUrl = data.optString(0, null);
         cordova.getActivity().runOnUiThread(new Runnable() {
             @Override public void run() {
@@ -299,7 +313,8 @@ public class WillNativePlugin extends CordovaPlugin {
                     }
                     Intent intent = new Intent(Intent.ACTION_VIEW);
                     intent.setDataAndType(Uri.parse(extUrl), "video/*");
-                    cordova.getActivity().startActivity(intent);
+                    Intent chooser = Intent.createChooser(intent, "Abrir video com");
+                    cordova.getActivity().startActivity(chooser);
                     response.put("success", true);
                     callbackContext.success(response);
                 } catch (ActivityNotFoundException e) {
