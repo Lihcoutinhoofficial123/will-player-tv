@@ -320,20 +320,19 @@ public class WillNativePlugin extends CordovaPlugin {
         }
         // O callback DESTE show e o canal de eventos do video (persistente).
         PlayerSession.eventCallback = callbackContext;
-        /* v32 (item 1): o show() pode nascer ANCORADO — o JS manda
-           returnToInline=true quando a abertura tem caixa de mini para
-           receber a sessao no Voltar (ao vivo na tela de canais; filme/
-           episodio no detalhe). A v31 ZERAVA a ancora aqui sempre:
-           a sessao que nascia na tela cheia nunca voltava para o
-           player pequeno — no Voltar a tela fechava de verdade e o
-           caminho de volta caia numa carga nova (o erro + "tentar de
-           novo" que o usuario via em alguns filmes na telinha). Com a
-           ancora, registra o anexador da view embutida igual ao
-           showInline: o Voltar da PlayerActivity vira detach puro
-           (re-parentizacao da view sobre a sessao viva, sem carga). */
-        PlayerSession.returnToInline = params.optBoolean("returnToInline", false);
+        /* v33: um show() de tela cheia e uma sessao NOVA — nao esta
+           ancorada no player pequeno (a ancora so existe via
+           showInline/toFullscreen). Restaurado da v31: a v32 passou
+           a honrar o returnToInline do show() e a registrar o
+           anexador da view embutida ja na abertura, e com essa
+           mudanca no ciclo de vida da sessao TODO stream passou a
+           morrer com 403 aos ~4s no servidor de 1 conexao do
+           usuario (na v31, o mesmo servidor tocava sessoes longas).
+           Prioridade da v33: UMA carga por abertura e o playback
+           vivo como na v31 — sessao que nasce na tela cheia, no
+           Voltar, fecha de verdade. */
+        PlayerSession.returnToInline = false;
         PlayerSession.detachToInline = false;
-        if (PlayerSession.returnToInline) registerInlineAttacher();
         PlayerSession.resetSnapshot();
         cordova.getActivity().runOnUiThread(new Runnable() {
             @Override public void run() {
@@ -427,17 +426,14 @@ public class WillNativePlugin extends CordovaPlugin {
                     boolean sameSession = false;
                     if (NativePlayerCore.hasPlayer() && url.equals(NativePlayerCore.currentUrl)) {
                         try {
-                            int ps = NativePlayerCore.player.getPlaybackState();
-                            /* v32 (item 1): sessao VIVA = READY ou
-                               BUFFERING. A conta antiga (tudo que nao
-                               fosse IDLE) tratava o STATE_ENDED como
-                               sessao viva: o attach pulava a carga e o
-                               player pequeno ficava MORTO — era um dos
-                               furos do erro/retry na telinha. ENDED e
-                               IDLE recarregam; o attach em si continua
-                               re-parentizacao pura da view. */
-                            sameSession = ps == androidx.media3.common.Player.STATE_READY
-                                    || ps == androidx.media3.common.Player.STATE_BUFFERING;
+                            /* v33: regra da v31 restaurada — sessao e
+                               "a mesma" sempre que o player nao esta
+                               IDLE. A conta da v32 (so READY/BUFFERING)
+                               fazia o attach de uma sessao ENDED
+                               REPREPARAR o stream (uma carga a mais no
+                               mesmo servidor de 1 conexao). */
+                            sameSession = NativePlayerCore.player.getPlaybackState()
+                                    != androidx.media3.common.Player.STATE_IDLE;
                         } catch (Throwable ignored) { sameSession = false; }
                     }
                     boolean needLoad = !sameSession || forceReload;
