@@ -30,6 +30,7 @@ import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlaybackException;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -61,6 +62,15 @@ import org.json.JSONObject;
  */
 public class PlayerActivity extends Activity {
 
+    /* v28: User-Agent das requisicoes de stream — um UA comum de
+       navegador Android. Paineis Xtream recusam/limitam UAs vazios ou
+       desconhecidos; o UA proprio antigo ("WillPlayerTV") era um
+       candidato a bloqueio. Vale para TODA requisicao do player (o
+       extra do JS e ignorado de proposito: o comportamento tem que ser
+       o mesmo em qualquer fluxo). */
+    private static final String STREAM_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
+
     public static final String EXTRA_URL = "wp_url";
     public static final String EXTRA_USER_AGENT = "wp_user_agent";
     public static final String EXTRA_SEEK_TO = "wp_seek_to";
@@ -73,57 +83,86 @@ public class PlayerActivity extends Activity {
     private Handler timeHandler;
     private Runnable timeRunnable;
     private boolean stopSent = false;
+    /* v28: a Activity esta retomada/em primeiro plano? O PiP so pode ser
+       pedido nesse estado — fora dele o Android lanca IllegalStateException. */
+    private boolean activityResumed = false;
 
     /* ------------------------------------------------------------------ */
     /* Ciclo de vida                                                       */
     /* ------------------------------------------------------------------ */
 
+    /* v28: NENHUMA falha de runtime aqui pode matar o processo (foi o que
+       derrubou a v27 no aparelho: excecao sem try/catch no caminho de
+       abertura do player = o app fechava inteiro). Qualquer Throwable na
+       abertura vira um PLAYER_ERROR_EVENT com a mensagem REAL (o app
+       mostra o erro no overlay e registra no log) e a tela fecha limpa
+       pelo finish() — o STOP_EVENT do onDestroy roda a faxina do JS. */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        applyFullscreen();
-
-        playerView = new PlayerView(this);
-        playerView.setUseController(true);
-        playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
-        playerView.setKeepScreenOn(true);
-        setContentView(playerView);
-
         PlayerSession.activity = this;
         PlayerSession.resetSnapshot();
+        try {
+            applyFullscreen();
 
-        buildPlayer();
-        loadFromIntent(getIntent());
-        startTimeUpdates();
+            playerView = new PlayerView(this);
+            playerView.setUseController(true);
+            playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
+            playerView.setKeepScreenOn(true);
+            setContentView(playerView);
+
+            buildPlayer();
+            loadFromIntent(getIntent());
+            startTimeUpdates();
+        } catch (Throwable t) {
+            emitErrorEvent("UNEXPECTED", "o player nativo nao conseguiu abrir: " + rootMessage(t));
+            try { finish(); } catch (Throwable ignored) {}
+        }
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        setIntent(intent);
-        stopSent = false;
-        loadFromIntent(intent);
+        try {
+            setIntent(intent);
+            stopSent = false;
+            loadFromIntent(intent);
+        } catch (Throwable t) {
+            emitErrorEvent("UNEXPECTED", "o player nativo nao conseguiu trocar o video: " + rootMessage(t));
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        activityResumed = true;
+    }
+
+    @Override
+    protected void onPause() {
+        activityResumed = false;
+        super.onPause();
     }
 
     @Override
     public void onBackPressed() {
         // Unico gesto que fecha a tela (alem do close() vindo do JS):
         // entrega a posicao final + STOP_EVENT e termina a Activity.
-        emitFinalAndStop();
-        finish();
+        try { emitFinalAndStop(); } catch (Throwable ignored) {}
+        try { finish(); } catch (Throwable ignored) {}
     }
 
     @Override
     protected void onDestroy() {
-        stopTimeUpdates();
+        try { stopTimeUpdates(); } catch (Throwable ignored) {}
         if (player != null) {
-            updateSnapshot();
-            try { player.release(); } catch (Exception ignored) {}
+            try { updateSnapshot(); } catch (Throwable ignored) {}
+            try { player.release(); } catch (Throwable ignored) {}
             player = null;
         }
         // Se a Activity morreu sem passar pelo Voltar (ex.: close() do JS
         // chamou finish() direto), o STOP_EVENT sai daqui — uma vez so.
-        emitFinalAndStop();
+        try { emitFinalAndStop(); } catch (Throwable ignored) {}
         if (PlayerSession.activity == this) PlayerSession.activity = null;
         super.onDestroy();
     }
@@ -133,9 +172,11 @@ public class PlayerActivity extends Activity {
         super.onUserLeaveHint();
         // Usuario apertou Home/recents com o video tocando: entra na
         // janelinha (se o aparelho/app permitir). Sem video tocando, nao.
-        if (player != null && player.isPlaying()) {
-            enterPipInternal();
-        }
+        try {
+            if (!isFinishing() && player != null && player.isPlaying()) {
+                enterPipInternal();
+            }
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -171,17 +212,49 @@ public class PlayerActivity extends Activity {
     /* Player                                                              */
     /* ------------------------------------------------------------------ */
 
-    private void buildPlayer() {
+    /* v28: monta o ExoPlayer. Com a extensao FFmpeg em modo PREFER
+       (decodifica AC3/E-AC3); se a extensao FALHAR ao carregar — classe
+       ou biblioteca nativa .so indisponivel neste aparelho, o que lanca
+       Exception ou ate Error (UnsatisfiedLinkError) — cai para os
+       renderers PADRAO do Media3 em vez de quebrar a abertura. */
+    private ExoPlayer buildPlayerWithRenderers(boolean ffmpegPrefer) {
         DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(this)
-                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
-        player = new ExoPlayer.Builder(this)
+                .setExtensionRendererMode(ffmpegPrefer
+                        ? DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                        : DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF);
+        return new ExoPlayer.Builder(this)
                 .setRenderersFactory(renderersFactory)
+                .setLoadControl(fastLoadControl())
                 .build();
+    }
+
+    /* v28: abertura RAPIDA do player nosso — o video comeca com ~1,5s
+       de buffer (bufferForPlaybackMs) em vez de esperar o padrao maior;
+       depois de um engasgo, retoma com 3s. Os buffers de fundo seguem
+       generosos (15s minimo / 40s maximo) para o ao vivo nao ficar
+       travando: rapidez na ABERTURA, estabilidade na reproducao. */
+    private static DefaultLoadControl fastLoadControl() {
+        return new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(15000, 40000, 1500, 3000)
+                .build();
+    }
+
+    private void buildPlayer() {
+        ExoPlayer built = null;
+        try { built = buildPlayerWithRenderers(true); } catch (Throwable t) { built = null; }
+        if (built == null) built = buildPlayerWithRenderers(false);
+        player = built;
         player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
                 .build(), true);
-        player.setWakeMode(C.WAKE_MODE_NETWORK);
+        /* v28: o wake lock de rede exige android.permission.WAKE_LOCK
+           (declarada no plugin.xml desde a v28 — sem ela, o acquire() do
+           WakeLockManager lancava SecurityException quando o video
+           comecava a tocar e o processo morria). Mesmo com a permissao,
+           a chamada fica isolada: se falhar, o video toca sem o lock
+           (a tela acesa e garantida pelas flags da janela/PlayerView). */
+        try { player.setWakeMode(C.WAKE_MODE_NETWORK); } catch (Throwable ignored) {}
         player.addListener(new Player.Listener() {
             @Override
             public void onPlaybackStateChanged(int playbackState) {
@@ -209,17 +282,37 @@ public class PlayerActivity extends Activity {
         playerView.setPlayer(player);
     }
 
+    /* v28: qualquer falha ao montar a fonte (URL estranha, fabrica de
+       midia, prepare) vira PLAYER_ERROR_EVENT com a mensagem real — o app
+       mostra o erro no overlay e fecha a tela pelo fluxo normal
+       (npClose -> close()). Nunca uma excecao solta no ciclo de vida. */
     private void loadFromIntent(Intent intent) {
+        try {
+            loadFromIntentInternal(intent);
+        } catch (Throwable t) {
+            emitErrorEvent("UNEXPECTED", "o player nativo nao conseguiu preparar o video: " + rootMessage(t));
+        }
+    }
+
+    private void loadFromIntentInternal(Intent intent) {
         if (player == null || intent == null) return;
         String url = intent.getStringExtra(EXTRA_URL);
         if (url == null || url.length() == 0) return;
-        String userAgent = intent.getStringExtra(EXTRA_USER_AGENT);
         long seekTo = intent.getLongExtra(EXTRA_SEEK_TO, 0);
         boolean autoPlay = intent.getBooleanExtra(EXTRA_AUTO_PLAY, true);
         setResizeMode(intent.getStringExtra(EXTRA_ASPECT));
 
+        /* v28: fabrica HTTP do stream —
+           - User-Agent comum de navegador (STREAM_USER_AGENT): painel
+             Xtream nao recusa por UA desconhecido;
+           - setAllowCrossProtocolRedirects(true): servidores Xtream
+             respondem 302 trocando http<->https e de host; SEM isto o
+             Media3 para no redirect (o HTML5 segue) — era uma das
+             causas de "o HTML5 toca e o nativo nao";
+           - timeouts curtos para a falha aparecer rapido no overlay
+             em vez de uma tela preta longa. */
         DataSource.Factory dataSourceFactory = new DefaultHttpDataSource.Factory()
-                .setUserAgent(userAgent != null && userAgent.length() > 0 ? userAgent : "WillPlayerTV")
+                .setUserAgent(STREAM_USER_AGENT)
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(30000);
@@ -229,8 +322,18 @@ public class PlayerActivity extends Activity {
         if (mime != null) itemBuilder.setMimeType(mime);
         MediaItem mediaItem = itemBuilder.build();
 
+        /* Sem extensao reconhecivel na URL, mimeTypeFor devolve null e a
+           DefaultMediaSourceFactory cai na fonte progressiva, que
+           fareja o container pelos bytes (sniffing padrao do
+           DefaultExtractorsFactory) — o video toca mesmo assim. */
         DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(this)
                 .setDataSourceFactory(dataSourceFactory);
+        /* v28: troca de filme/canal DENTRO da mesma tela: stop() ANTES
+           de trocar a fonte — libera a fonte anterior e ENCERRA a
+           conexao HTTP dela. Painel Xtream costuma aceitar 1 conexao
+           por usuario: abrir o stream novo com o antigo ainda aberto
+           recebia recusa do servidor. */
+        try { player.stop(); } catch (Throwable ignored) {}
         player.setMediaSource(mediaSourceFactory.createMediaSource(mediaItem));
         player.prepare();
         if (seekTo > 0) player.seekTo(seekTo);
@@ -251,84 +354,94 @@ public class PlayerActivity extends Activity {
     }
 
     public void setResizeMode(String aspectRatio) {
-        if (playerView == null) return;
-        int mode = AspectRatioFrameLayout.RESIZE_MODE_FIT;
-        if (aspectRatio != null) {
-            if (aspectRatio.equals("FILL_SCREEN") || aspectRatio.equals("FILL")) {
-                mode = AspectRatioFrameLayout.RESIZE_MODE_FILL;
-            } else if (aspectRatio.equals("ZOOM")) {
-                mode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM;
-            } else if (aspectRatio.equals("FIXED_WIDTH")) {
-                mode = AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH;
-            } else if (aspectRatio.equals("FIXED_HEIGHT")) {
-                mode = AspectRatioFrameLayout.RESIZE_MODE_FIXED_HEIGHT;
+        try {
+            if (playerView == null) return;
+            int mode = AspectRatioFrameLayout.RESIZE_MODE_FIT;
+            if (aspectRatio != null) {
+                if (aspectRatio.equals("FILL_SCREEN") || aspectRatio.equals("FILL")) {
+                    mode = AspectRatioFrameLayout.RESIZE_MODE_FILL;
+                } else if (aspectRatio.equals("ZOOM")) {
+                    mode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM;
+                } else if (aspectRatio.equals("FIXED_WIDTH")) {
+                    mode = AspectRatioFrameLayout.RESIZE_MODE_FIXED_WIDTH;
+                } else if (aspectRatio.equals("FIXED_HEIGHT")) {
+                    mode = AspectRatioFrameLayout.RESIZE_MODE_FIXED_HEIGHT;
+                }
             }
-        }
-        playerView.setResizeMode(mode);
+            playerView.setResizeMode(mode);
+        } catch (Throwable ignored) {}
     }
 
     /* ------------------------------------------------------------------ */
     /* Controles chamados pelo plugin (via PlayerSession.activity)         */
     /* ------------------------------------------------------------------ */
 
+    /* v28: todos os controles chamados pelo plugin rodam blindados —
+       uma falha num seek/troca de faixa nao pode derrubar o processo. */
     public void closeFromJs() {
-        emitFinalAndStop();
-        finish();
+        try { emitFinalAndStop(); } catch (Throwable ignored) {}
+        try { finish(); } catch (Throwable ignored) {}
     }
 
-    public void play() { if (player != null) player.play(); }
-    public void pause() { if (player != null) player.pause(); }
+    public void play() { try { if (player != null) player.play(); } catch (Throwable ignored) {} }
+    public void pause() { try { if (player != null) player.pause(); } catch (Throwable ignored) {} }
 
     public void playPause() {
-        if (player == null) return;
-        if (player.isPlaying()) player.pause(); else player.play();
+        try {
+            if (player == null) return;
+            if (player.isPlaying()) player.pause(); else player.play();
+        } catch (Throwable ignored) {}
     }
 
     public void stopPlayback() {
-        if (player != null) player.stop();
+        try { if (player != null) player.stop(); } catch (Throwable ignored) {}
     }
 
     public void seekTo(long ms) {
-        if (player != null) player.seekTo(Math.max(0, ms));
+        try { if (player != null) player.seekTo(Math.max(0, ms)); } catch (Throwable ignored) {}
     }
 
     public void seekBy(long ms) {
-        if (player != null) player.seekTo(Math.max(0, player.getCurrentPosition() + ms));
+        try { if (player != null) player.seekTo(Math.max(0, player.getCurrentPosition() + ms)); } catch (Throwable ignored) {}
     }
 
     public void setPlaybackSpeed(float speed) {
-        if (player != null && speed > 0) player.setPlaybackSpeed(speed);
+        try { if (player != null && speed > 0) player.setPlaybackSpeed(speed); } catch (Throwable ignored) {}
     }
 
-    public void showController() { if (playerView != null) playerView.showController(); }
-    public void hideController() { if (playerView != null) playerView.hideController(); }
+    public void showController() { try { if (playerView != null) playerView.showController(); } catch (Throwable ignored) {} }
+    public void hideController() { try { if (playerView != null) playerView.hideController(); } catch (Throwable ignored) {} }
 
     public void subTitleOff() {
-        if (player == null) return;
-        TrackSelectionParameters params = player.getTrackSelectionParameters().buildUpon()
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                .build();
-        player.setTrackSelectionParameters(params);
+        try {
+            if (player == null) return;
+            TrackSelectionParameters params = player.getTrackSelectionParameters().buildUpon()
+                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                    .build();
+            player.setTrackSelectionParameters(params);
+        } catch (Throwable ignored) {}
     }
 
     public void selectTrack(int trackType, int index) {
-        if (player == null || index < 0) return;
-        Tracks tracks = player.getCurrentTracks();
-        int seen = -1;
-        TrackSelectionParameters.Builder builder = player.getTrackSelectionParameters().buildUpon();
-        if (trackType == C.TRACK_TYPE_TEXT) builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false);
-        for (Tracks.Group group : tracks.getGroups()) {
-            if (group.getType() != trackType) continue;
-            for (int i = 0; i < group.length; i++) {
-                seen++;
-                if (seen == index) {
-                    builder.setOverrideForType(new TrackSelectionOverride(
-                            group.getMediaTrackGroup(),
-                            java.util.Collections.singletonList(i)));
+        try {
+            if (player == null || index < 0) return;
+            Tracks tracks = player.getCurrentTracks();
+            int seen = -1;
+            TrackSelectionParameters.Builder builder = player.getTrackSelectionParameters().buildUpon();
+            if (trackType == C.TRACK_TYPE_TEXT) builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false);
+            for (Tracks.Group group : tracks.getGroups()) {
+                if (group.getType() != trackType) continue;
+                for (int i = 0; i < group.length; i++) {
+                    seen++;
+                    if (seen == index) {
+                        builder.setOverrideForType(new TrackSelectionOverride(
+                                group.getMediaTrackGroup(),
+                                java.util.Collections.singletonList(i)));
+                    }
                 }
             }
-        }
-        if (seen >= index) player.setTrackSelectionParameters(builder.build());
+            if (seen >= index) player.setTrackSelectionParameters(builder.build());
+        } catch (Throwable ignored) {}
     }
 
     /* ------------------------------------------------------------------ */
@@ -358,22 +471,49 @@ public class PlayerActivity extends Activity {
         return true; // sem como conferir, tenta e usa o retorno real da chamada
     }
 
+    /* v28: a razao de aspecto do PiP fica SEMPRE dentro da faixa que o
+       Android aceita [0.41841, 2.39000] — fora dela o
+       PictureInPictureParams lanca IllegalArgumentException. Video
+       desconhecido/zero -> 16:9; video mais "em pe" que o piso -> o piso
+       (100/238, um respiro acima do limite exato); mais "deitado" que o
+       teto -> o teto (238/100). */
     private Rational pipAspectRatio() {
         int w = PlayerSession.videoWidth, h = PlayerSession.videoHeight;
         if (w > 0 && h > 0) {
             double r = (double) w / (double) h;
-            if (r >= 0.41841 && r <= 2.39000) return new Rational(w, h);
+            if (r > 2.39000) return new Rational(238, 100);
+            if (r < 0.41841) return new Rational(100, 238);
+            return new Rational(w, h);
         }
         return new Rational(16, 9);
     }
 
-    /** Retorna {success, message} — o MESMO formato que o app ja le. */
+    /** Retorna {success, message} — o MESMO formato que o app ja le.
+     *  v28: NUNCA lanca — qualquer condicao errada vira uma recusa limpa
+     *  com o motivo (era assim que o clique na janelinha fechava o app:
+     *  o pedido chegava com a tela fora de primeiro plano ou o video
+     *  ainda nao tocando e a excecao do Android nao tinha rede). */
     public JSONObject createPIPMode() {
         JSONObject response = new JSONObject();
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 response.put("success", false);
                 response.put("message", "este Android nao tem janelinha (PiP exige Android 8+)");
+                return response;
+            }
+            if (isInPip()) {
+                response.put("success", true);
+                response.put("message", "PIP mode is active");
+                return response;
+            }
+            if (isFinishing() || !activityResumed) {
+                response.put("success", false);
+                response.put("message", "o player nativo nao esta em primeiro plano agora");
+                return response;
+            }
+            if (player == null || !player.isPlaying()) {
+                response.put("success", false);
+                response.put("message", "o video ainda nao comecou a tocar");
                 return response;
             }
             if (!isPipSupported()) {
@@ -389,11 +529,11 @@ public class PlayerActivity extends Activity {
             boolean ok = enterPipInternal();
             response.put("success", ok);
             response.put("message", ok ? "PIP mode is active" : "o Android recusou a janelinha agora");
-        } catch (Exception e) {
+        } catch (Throwable t) {
             try {
                 response.put("success", false);
-                response.put("message", "Failed to createPIPMode: " + e.getMessage());
-            } catch (Exception ignored) {}
+                response.put("message", "Failed to createPIPMode: " + t.getMessage());
+            } catch (Throwable ignored) {}
         }
         return response;
     }
@@ -401,11 +541,12 @@ public class PlayerActivity extends Activity {
     private boolean enterPipInternal() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
         try {
+            if (isFinishing()) return false;
             PictureInPictureParams params = new PictureInPictureParams.Builder()
                     .setAspectRatio(pipAspectRatio())
                     .build();
             return enterPictureInPictureMode(params);
-        } catch (Exception e) {
+        } catch (Throwable t) {
             return false;
         }
     }
@@ -435,7 +576,32 @@ public class PlayerActivity extends Activity {
             VideoSize vs = player.getVideoSize();
             PlayerSession.videoWidth = vs.width;
             PlayerSession.videoHeight = vs.height;
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /* v28: mensagem da causa-raiz de um Throwable (a mais util para o
+       usuario e para o log de erros do app). */
+    private static String rootMessage(Throwable t) {
+        Throwable root = t;
+        while (root != null && root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        String m = root != null ? root.getMessage() : null;
+        if (m == null || m.length() == 0) m = root != null ? root.getClass().getSimpleName() : "erro desconhecido";
+        return m;
+    }
+
+    /* v28: emite um PLAYER_ERROR_EVENT fora do listener do player (ex.:
+       a abertura da tela falhou) — o app trata igual ao erro de
+       reproducao: logAppError + overlay com o texto real + Tentar de novo. */
+    private void emitErrorEvent(String errorType, String message) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("eventType", "PLAYER_ERROR_EVENT");
+            o.put("errorType", errorType != null ? errorType : "UNEXPECTED");
+            o.put("errorMessage", message != null ? message : "erro desconhecido");
+            PlayerSession.emit(o);
+        } catch (Throwable ignored) {}
     }
 
     private JSONObject stateEvent() {
