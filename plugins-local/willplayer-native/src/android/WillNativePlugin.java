@@ -14,7 +14,9 @@ import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.PlayerView;
 
 import org.apache.cordova.CallbackContext;
+import org.apache.cordova.CordovaInterface;
 import org.apache.cordova.CordovaPlugin;
+import org.apache.cordova.CordovaWebView;
 import org.apache.cordova.PluginResult;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -45,6 +47,41 @@ public class WillNativePlugin extends CordovaPlugin {
     private static FrameLayout inlineContainer;
     private static PlayerView inlineView;
     private static boolean inlineAttached = false;
+
+    /* v32 (item 3): o OverrideUserAgent do config.xml NAO pegou — o
+       log da v31 gravou o User-Agent padrao da WebView
+       ("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36
+       Chrome/126... Mobile Safari"), nao o UA de player que o
+       ExoPlayer usa nas requisicoes. Aqui o plugin aplica o MESMO UA
+       (NativePlayerCore.STREAM_USER_AGENT) direto nas configuracoes da
+       WebView do Cordova, na subida do plugin (onload=true no
+       plugin.xml). A prova e a linha de diagnostico que o app grava na
+       abertura ("User-Agent da WebView: " + navigator.userAgent): se
+       ela continuar mostrando o UA padrao, o navigator.userAgent nao
+       reflete o ajuste neste aparelho e o relato da entrega diz isso
+       com honestidade (a correcao de velocidade e o item 2, nao este). */
+    @Override
+    public void initialize(CordovaInterface cordova, CordovaWebView webView) {
+        super.initialize(cordova, webView);
+        applyWebViewUserAgent(webView);
+    }
+
+    private void applyWebViewUserAgent(CordovaWebView webView) {
+        try {
+            if (webView == null) return;
+            final View view = webView.getView();
+            if (!(view instanceof android.webkit.WebView)) return;
+            final android.webkit.WebView wv = (android.webkit.WebView) view;
+            Runnable r = new Runnable() {
+                @Override public void run() {
+                    try { wv.getSettings().setUserAgentString(NativePlayerCore.STREAM_USER_AGENT); }
+                    catch (Throwable ignored) {}
+                }
+            };
+            Activity act = cordova != null ? cordova.getActivity() : null;
+            if (act != null) act.runOnUiThread(r); else r.run();
+        } catch (Throwable ignored) {}
+    }
 
     @Override
     public boolean execute(String action, JSONArray data, CallbackContext callbackContext) {
@@ -283,11 +320,20 @@ public class WillNativePlugin extends CordovaPlugin {
         }
         // O callback DESTE show e o canal de eventos do video (persistente).
         PlayerSession.eventCallback = callbackContext;
-        /* v31: um show() de tela cheia e uma sessao NOVA — nao esta
-           ancorada no player pequeno (a ancora so existe via
-           showInline/toFullscreen). */
-        PlayerSession.returnToInline = false;
+        /* v32 (item 1): o show() pode nascer ANCORADO — o JS manda
+           returnToInline=true quando a abertura tem caixa de mini para
+           receber a sessao no Voltar (ao vivo na tela de canais; filme/
+           episodio no detalhe). A v31 ZERAVA a ancora aqui sempre:
+           a sessao que nascia na tela cheia nunca voltava para o
+           player pequeno — no Voltar a tela fechava de verdade e o
+           caminho de volta caia numa carga nova (o erro + "tentar de
+           novo" que o usuario via em alguns filmes na telinha). Com a
+           ancora, registra o anexador da view embutida igual ao
+           showInline: o Voltar da PlayerActivity vira detach puro
+           (re-parentizacao da view sobre a sessao viva, sem carga). */
+        PlayerSession.returnToInline = params.optBoolean("returnToInline", false);
         PlayerSession.detachToInline = false;
+        if (PlayerSession.returnToInline) registerInlineAttacher();
         PlayerSession.resetSnapshot();
         cordova.getActivity().runOnUiThread(new Runnable() {
             @Override public void run() {
@@ -381,8 +427,17 @@ public class WillNativePlugin extends CordovaPlugin {
                     boolean sameSession = false;
                     if (NativePlayerCore.hasPlayer() && url.equals(NativePlayerCore.currentUrl)) {
                         try {
-                            sameSession = NativePlayerCore.player.getPlaybackState()
-                                    != androidx.media3.common.Player.STATE_IDLE;
+                            int ps = NativePlayerCore.player.getPlaybackState();
+                            /* v32 (item 1): sessao VIVA = READY ou
+                               BUFFERING. A conta antiga (tudo que nao
+                               fosse IDLE) tratava o STATE_ENDED como
+                               sessao viva: o attach pulava a carga e o
+                               player pequeno ficava MORTO — era um dos
+                               furos do erro/retry na telinha. ENDED e
+                               IDLE recarregam; o attach em si continua
+                               re-parentizacao pura da view. */
+                            sameSession = ps == androidx.media3.common.Player.STATE_READY
+                                    || ps == androidx.media3.common.Player.STATE_BUFFERING;
                         } catch (Throwable ignored) { sameSession = false; }
                     }
                     boolean needLoad = !sameSession || forceReload;

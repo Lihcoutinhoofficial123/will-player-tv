@@ -198,6 +198,18 @@ public class PlayerActivity extends Activity {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
         // Na janelinha os controles somem (o sistema mostra os dele).
         if (playerView != null) playerView.setUseController(!isInPictureInPictureMode);
+        /* v32 (item 6): avisa o JS da transicao — o log de diagnostico
+           registra entrou (mode "pip") e expandiu de volta (mode
+           "pip-exit"). O fechamento no X NAO passa por aqui com false:
+           a Activity e destruida direto e o JS fica sabendo pelo
+           STOP_EVENT (com a flag de PiP ligada, ele registra o
+           fechamento da janelinha). */
+        try {
+            JSONObject o = new JSONObject();
+            o.put("eventType", "MODE_EVENT");
+            o.put("mode", isInPictureInPictureMode ? "pip" : "pip-exit");
+            PlayerSession.emit(o);
+        } catch (Throwable ignored) {}
     }
 
     /* O "chrome" da janela (tela cheia / esconder as barras do sistema)
@@ -421,6 +433,9 @@ public class PlayerActivity extends Activity {
                 return response;
             }
             boolean ok = enterPipInternal();
+            /* v32 (item 6): entrou na janelinha por dentro do app —
+               entrega a tela ao sistema (ver handScreenToSystem). */
+            if (ok) handScreenToSystem();
             response.put("success", ok);
             response.put("message", ok ? "PIP mode is active" : "o Android recusou a janelinha agora");
         } catch (Throwable t) {
@@ -443,6 +458,34 @@ public class PlayerActivity extends Activity {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /* v32 (item 6): a causa do "tudo preto atras da janelinha".
+       A PlayerActivity vive na MESMA task da MainActivity. Entrando no
+       PiP pelo BOTAO do app (createPIPMode), a task do app CONTINUA em
+       primeiro plano: a Activity sai para a pilha fixada e o sistema
+       mostra atras dela a proxima da task — a MainActivity, cuja
+       WebView esta no estado de tela cheia do player (a caixa .fs
+       cobre a tela inteira, PRETA e vazia: quem toca e o player
+       nativo, o <video> do HTML5 esta sem stream). Resultado: a
+       janelinha flutuando sobre um fundo preto do proprio app.
+       Padrao YouTube: entrou na janelinha por dentro do app, a tela e
+       ENTREGUE AO SISTEMA — a tela inicial (launcher) vem para a
+       frente e a janelinha flutua sobre ela (ou sobre o app que o
+       usuario abrir). Tocar na janelinha/expandir traz esta Activity
+       de volta em tela cheia; fechar no X destrói a Activity (o
+       STOP_EVENT encerra a sessao no JS) com o launcher atras — nada
+       de tela preta presa.
+       Quem entra pelo onUserLeaveHint (botao Home/recentes) NAO passa
+       por aqui: nesse caminho o sistema ja esta tirando a task da
+       frente, e forçar a Home lutaria com a troca de app do usuario. */
+    private void handScreenToSystem() {
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            home.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(home);
+        } catch (Throwable ignored) {}
     }
 
     public boolean isInPip() {
