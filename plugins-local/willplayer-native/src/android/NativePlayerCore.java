@@ -206,6 +206,19 @@ public class NativePlayerCore {
         p.setPlayWhenReady(autoPlay);
         currentUrl = url;
         updateSnapshot();
+        /* v33 (diagnostico): CADA preparo de stream emite um
+           LOAD_EVENT — o JS o grava no log da tela (linha "CARGA")
+           com a superficie onde a carga aconteceu. E a prova
+           contavel, no proximo log do usuario, de quantas cargas
+           cada abertura faz (a regressao da v32 era a suspeita de
+           carga/conexao dupla derrubando o stream aos ~4s). */
+        try {
+            JSONObject lev = new JSONObject();
+            lev.put("eventType", "LOAD_EVENT");
+            lev.put("url", url);
+            lev.put("surface", (ctx instanceof PlayerActivity) ? "tela cheia" : "player pequeno");
+            PlayerSession.emit(lev);
+        } catch (Throwable ignored) {}
     }
 
     /** Ajuda o Media3 a escolher a fonte certa mesmo quando a URL do
