@@ -48,7 +48,27 @@ import org.json.JSONObject;
  * houver caixa de mini atrás, nasce naquela hora via ação
  * attachInline do plugin (detachToInlineNow) — o recurso é o mesmo
  * para o usuário, mas durante a reprodução nada do mundo inline
- * existe ou age sobre o player (ver onBackPressed).
+ * existe ou age sobre o player (ver handleBackPressed).
+ *
+ * v36: a consulta do Voltar NUNCA disparava no aparelho (log da v35:
+ * toda sessão nascida em show() terminava em "tela fechada" sem uma
+ * linha da consulta). A causa é o PRIMEIRO elo: o app roda com
+ * targetSdk 36 e, no Android 15+, o Voltar preditivo é o padrão para
+ * target 35+ — o sistema NÃO chama mais o onBackPressed() legado
+ * (nem entrega KEYCODE_BACK à Activity); sem um OnBackInvokedCallback
+ * registrado, o callback padrão do sistema simplesmente FECHA a
+ * Activity, e o STOP_EVENT que o JS via era o do onDestroy nesse
+ * fechamento seco. Os três ramos do Voltar (PiP, detach de quem
+ * nasceu no mini, consulta de quem nasceu na cheia) viviam dentro do
+ * onBackPressed — mortos. A lógica agora mora em handleBackPressed()
+ * e é registrada TAMBÉM no OnBackInvokedDispatcher (API 33+): onde o
+ * preditivo está ativo, dispara o callback; nos demais aparelhos
+ * (Android 13/14 sem opt-in, onde o callback registrado nem é
+ * despachado), dispara o onBackPressed() legado. Exatamente um
+ * caminho por aparelho, a mesma decisão. A MainActivity do Cordova
+ * nunca sofreu disso por ser AppCompat/ComponentActivity (o
+ * dispatcher novo é roteado ao tratamento legado) — era por isso que
+ * o Voltar DENTRO do app sempre funcionou no mesmo aparelho.
  *
  * Blindagens herdadas (v28/v29): nenhuma falha de runtime no caminho
  * de abertura pode matar o processo — qualquer Throwable vira um
@@ -79,6 +99,12 @@ public class PlayerActivity extends Activity {
        da v32 foi abolida — ver WillNativePlugin.handleShow). */
     private boolean backDecisionPending = false;
     private static final long BACK_DECISION_GRACE_MS = 700;
+    /* v36: o OnBackInvokedCallback registrado no onCreate (API 33+).
+       Guardado como Object de propósito: o tipo android.window.*
+       nem existe abaixo da API 33 e o campo não pode forçar a
+       resolução dele em aparelho antigo — quem toca no valor real
+       vive só dentro dos trechos protegidos por SDK_INT >= 33. */
+    private Object backInvokedCallback;
     /* A Activity está retomada/em primeiro plano? O PiP só pode ser
        pedido nesse estado — fora dele o Android lança
        IllegalStateException. */
@@ -92,6 +118,7 @@ public class PlayerActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         PlayerSession.activity = this;
+        registerBackCallback();
         try {
             playerView = new PlayerView(this);
             playerView.setUseController(true);
@@ -151,8 +178,40 @@ public class PlayerActivity extends Activity {
         super.onPause();
     }
 
+    /* v36: registra a lógica do Voltar no OnBackInvokedDispatcher
+       (API 33+). É ESTE registro que devolve o Voltar à vida nos
+       aparelhos com o gesto preditivo ativo (Android 15+ com target
+       35+: o onBackPressed() legado não é mais chamado e, sem
+       callback, o sistema fecha a Activity por conta própria — foi o
+       que matou a consulta do Voltar e o detach pós-PiP no log da
+       v35). Abaixo da API 33 (ou onde o preditivo não está ativo), o
+       callback registrado simplesmente nunca é despachado e quem
+       vale é o onBackPressed() — os dois chamam handleBackPressed(),
+       então a decisão é uma só. */
+    private void registerBackCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        try {
+            android.window.OnBackInvokedCallback cb = new android.window.OnBackInvokedCallback() {
+                @Override public void onBackInvoked() { handleBackPressed(); }
+            };
+            backInvokedCallback = cb;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+        } catch (Throwable ignored) {
+            /* sem o registro, o onBackPressed() legado segue valendo
+               nos aparelhos em que o sistema ainda o chama */
+        }
+    }
+
     @Override
     public void onBackPressed() {
+        handleBackPressed();
+    }
+
+    /* A lógica do Voltar em si — UMA só, chamada pelo onBackPressed()
+       legado e pelo OnBackInvokedCallback (v36). Exatamente um dos
+       dois dispara por aparelho. */
+    private void handleBackPressed() {
         /* Na janelinha (PiP), o Voltar encerra como sempre, sem
            consulta — comportamento herdado, intocado. */
         if (isInPip()) {
@@ -212,6 +271,14 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onDestroy() {
         backDecisionPending = false; /* v34: a consulta do Voltar morre com a tela */
+        /* v36: desfaz o registro do Voltar preditivo (API 33+). */
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
+            try {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                        (android.window.OnBackInvokedCallback) backInvokedCallback);
+            } catch (Throwable ignored) {}
+            backInvokedCallback = null;
+        }
         /* Desanexa a NOSSA view — o player NÃO é liberado aqui quando a
            sessão continua (detach) nem quando outra view assume. */
         try {
