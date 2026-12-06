@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        id="willplayer-native"
+        version="1.0.0">
+
+    <name>WillNativePlayer</name>
+    <description>Player nativo do Will Player TV: uma Activity de tela cheia (PlayerActivity) com Media3 ExoPlayer + PlayerView por cima do app. Fecha so com Voltar ou pelo close() do JS. Substitui o fork cordova-plugin-media3 (baseado em Dialog, que falhou no aparelho: crash, so audio e abre-e-fecha sozinho).</description>
+    <keywords>ecosystem:cordova,cordova-android,exoplayer,media3,video,player</keywords>
+    <license>Apache 2.0</license>
+
+    <engines>
+        <engine name="cordova-android" version=">=4.0.0"/>
+    </engines>
+
+    <!-- O app chama window.ExoPlayer: este modulo assume esse nome global,
+         com exatamente os mesmos metodos/eventos do plugin antigo. -->
+    <js-module src="www/willnative.js" name="WillNativePlayer">
+        <clobbers target="ExoPlayer"/>
+    </js-module>
+
+    <platform name="android">
+        <!-- Mesma versao do Media3 que o fork antigo resolvia no build (1.8.0),
+             declarada do mesmo jeito (<framework> com coordenada Maven). -->
+        <framework src="androidx.media3:media3-exoplayer:1.8.0"/>
+        <framework src="androidx.media3:media3-exoplayer-hls:1.8.0"/>
+        <framework src="androidx.media3:media3-exoplayer-dash:1.8.0"/>
+        <framework src="androidx.media3:media3-exoplayer-smoothstreaming:1.8.0"/>
+        <framework src="androidx.media3:media3-ui:1.8.0"/>
+        <framework src="androidx.media3:media3-common:1.8.0"/>
+        <framework src="androidx.media3:media3-datasource:1.8.0"/>
+        <framework src="androidx.media3:media3-extractor:1.8.0"/>
+        <framework src="androidx.media3:media3-decoder:1.8.0"/>
+        <!-- Decodificador de audio FFmpeg (AC3/E-AC3 de canais IPTV), carregado
+             pelo DefaultRenderersFactory em modo PREFER, igual ao fork antigo. -->
+        <framework src="org.jellyfin.media3:media3-ffmpeg-decoder:1.8.0+1"/>
+
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="ExoPlayer">
+                <param name="android-package" value="com.willplayer.nativeplayer.WillNativePlugin"/>
+            </feature>
+        </config-file>
+
+        <!-- A tela do player e uma ACTIVITY de verdade (nao Dialog): declarada
+             aqui no manifesto com PiP e configChanges proprios — entrar/sair da
+             janelinha nao recria a tela nem derruba o video. -->
+        <config-file target="AndroidManifest.xml" parent="/manifest/application">
+            <activity android:name="com.willplayer.nativeplayer.PlayerActivity"
+                android:exported="false"
+                android:launchMode="singleTop"
+                android:supportsPictureInPicture="true"
+                android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+                android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+            </activity>
+        </config-file>
+
+        <source-file src="src/android/WillNativePlugin.java" target-dir="src/com/willplayer/nativeplayer"/>
+        <source-file src="src/android/PlayerActivity.java" target-dir="src/com/willplayer/nativeplayer"/>
+        <source-file src="src/android/PlayerSession.java" target-dir="src/com/willplayer/nativeplayer"/>
+    </platform>
+</plugin>
