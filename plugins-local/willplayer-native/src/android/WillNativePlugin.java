@@ -421,6 +421,9 @@ public class WillNativePlugin extends CordovaPlugin {
         final boolean autoPlay = params.optBoolean("autoPlay", true);
         final boolean forceReload = params.optBoolean("forceReload", false);
         final JSONObject rect = params.optJSONObject("rect");
+        /* v40: a política de encaixe nasce com a sessão embutida —
+           'fill' = a superfície COBRE a caixa (ver PlayerSession). */
+        PlayerSession.inlineFitFill = "fill".equals(params.optString("fit", ""));
         PlayerSession.returnToInline = params.optBoolean("returnToInline", false);
         PlayerSession.eventCallback = callbackContext;
         registerInlineAttacher();
@@ -491,6 +494,11 @@ public class WillNativePlugin extends CordovaPlugin {
                 ((ViewGroup) inlineContainer.getParent()).removeView(inlineContainer);
             }
             inlineContainer = new FrameLayout(act);
+            /* v40: no modo COBRIR a view embutida é MAIOR que a caixa
+               num dos eixos — quem corta o excesso é o próprio
+               contêiner (clipChildren é o padrão do ViewGroup; fica
+               explícito aqui para a geometria não depender de padrão). */
+            inlineContainer.setClipChildren(true);
             /* v38: o contêiner absorve os toques que sobram na caixa
                (as faixas do letterbox, fora da view já encaixada) —
                antes quem absorvia era a própria PlayerView em
@@ -574,6 +582,13 @@ public class WillNativePlugin extends CordovaPlugin {
        sobre o <video> da tela de canais. Largura/altura 0 = esconder
        sem encerrar a sessao. */
     private void applyInlineRect(JSONObject rect) {
+        /* v40: a flag 'fit' pode vir em qualquer retângulo (o do
+           showInline e o de cada setInlineRect da sincronia) — a
+           política da sessão é atualizada ANTES de qualquer retorno,
+           para o encaixe calculado logo abaixo já valer por ela. */
+        if (rect != null && rect.has("fit")) {
+            PlayerSession.inlineFitFill = "fill".equals(rect.optString("fit", ""));
+        }
         if (inlineContainer == null) return;
         Activity act = cordova.getActivity();
         int w = dpToPx(act, rect.optDouble("width", 0));
@@ -656,6 +671,9 @@ public class WillNativePlugin extends CordovaPlugin {
     private boolean handleAttachInline(JSONArray data, final CallbackContext callbackContext) throws JSONException {
         JSONObject params = data.optJSONObject(0);
         final String url = params != null ? params.optString("url", "") : "";
+        /* v40: o pouso também carrega a política de encaixe — a sessão
+           que volta ao pequeno continua COBRINDO a caixa. */
+        final String fit = params != null ? params.optString("fit", "") : "";
         cordova.getActivity().runOnUiThread(new Runnable() {
             @Override public void run() {
                 final PlayerActivity a = PlayerSession.activity;
@@ -684,6 +702,7 @@ public class WillNativePlugin extends CordovaPlugin {
                 /* E a mesma sessao (regra da v31: player nao-IDLE,
                    ENDED incluido, URL igual quando informada): registra
                    o anexador AGORA e fecha a tela em modo detach. */
+                PlayerSession.inlineFitFill = "fill".equals(fit); /* v40 */
                 registerInlineAttacher();
                 PlayerSession.returnToInline = true;
                 try { a.detachToInlineNow(); } catch (Throwable ignored) {}

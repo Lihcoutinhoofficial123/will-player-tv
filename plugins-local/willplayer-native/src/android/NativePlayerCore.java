@@ -186,7 +186,20 @@ public class NativePlayerCore {
        as faixas pretas são o fundo da própria caixa (preto, como o
        placeholder). Sem tamanho de vídeo conhecido, a view ocupa a
        caixa inteira. Chamado de duas pontas: applyInlineRect do
-       plugin (a caixa mudou) e onVideoSizeChanged (o vídeo mudou). */
+       plugin (a caixa mudou) e onVideoSizeChanged (o vídeo mudou).
+
+       v40: a conta acima é o modo FIT. Com PlayerSession.
+       inlineFitFill ligado (a flag 'fill' que o JS manda nas
+       chamadas embutidas), a conta é a INVERSA (COBRIR): a view é
+       dimensionada para COBRIR a caixa — maior que ela no eixo que
+       sobra — e o contêiner corta o excesso (clipChildren). Motivo:
+       com as caixas agora em 16:9 de verdade (CSS aspect-ratio no
+       #vbox/#vboxVod), o FIT deixava a superfície menor que a caixa
+       para qualquer feed fora de 16:9 (e a caixa antiga, de altura
+       fixa, nem 16:9 era) — o usuário via o fundo do app em volta
+       do vídeo no player pequeno, no Ao Vivo e no detalhe. COBRIR
+       é o comportamento dos players de referência e o pedido dele
+       para TODO player pequeno; a tela cheia segue no FIT. */
     public static void fitInlineView(PlayerView view, int boxW, int boxH) {
         if (view == null) return;
         if (boxW <= 0 || boxH <= 0) {
@@ -209,17 +222,41 @@ public class NativePlayerCore {
                         double t = dispW; dispW = dispH; dispH = t;
                     }
                     double aspect = dispW / dispH;
-                    if ((double) boxW / (double) boxH > aspect) {
-                        targetH = boxH;
-                        targetW = (int) Math.round(boxH * aspect);
+                    if (PlayerSession.inlineFitFill) {
+                        /* v40 COBRIR (fill/crop): a conta INVERTIDA do
+                           FIT — a view fica MAIOR que a caixa no eixo
+                           que sobra e o contêiner corta o excesso
+                           (clipChildren), centrada como sempre. A
+                           caixa é coberta inteira, sem faixa nenhuma:
+                           é o que os outros players fazem no player
+                           pequeno e o que o usuário pediu ("cobrir
+                           certinho") para a prévia do Ao Vivo E para
+                           o mini do detalhe. */
+                        if ((double) boxW / (double) boxH > aspect) {
+                            targetW = boxW;
+                            targetH = (int) Math.round(boxW / aspect);
+                        } else {
+                            targetH = boxH;
+                            targetW = (int) Math.round(boxH * aspect);
+                        }
+                        if (targetW < boxW) targetW = boxW;
+                        if (targetH < boxH) targetH = boxH;
                     } else {
-                        targetW = boxW;
-                        targetH = (int) Math.round(boxW / aspect);
+                        /* FIT clássico (v38): a view cabe INTEIRA na
+                           caixa, centrada, com letterbox — nunca passa
+                           da caixa em nenhum eixo. */
+                        if ((double) boxW / (double) boxH > aspect) {
+                            targetH = boxH;
+                            targetW = (int) Math.round(boxH * aspect);
+                        } else {
+                            targetW = boxW;
+                            targetH = (int) Math.round(boxW / aspect);
+                        }
+                        if (targetW > boxW) targetW = boxW;
+                        if (targetH > boxH) targetH = boxH;
                     }
                     if (targetW < 1) targetW = 1;
                     if (targetH < 1) targetH = 1;
-                    if (targetW > boxW) targetW = boxW;
-                    if (targetH > boxH) targetH = boxH;
                 }
             }
         } catch (Throwable ignored) {

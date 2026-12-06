@@ -37,6 +37,18 @@ public class PlayerSession {
        o FIT do Media3. Quem anexa registra; quem desanexa limpa. */
     public static volatile PlayerView inlineView;
 
+    /* v40: a política de encaixe da view embutida é COBRIR a caixa
+       (fill/crop), não o letterbox FIT da v38 — pedido do usuário:
+       TODO player pequeno (a prévia do Ao Vivo e o mini do detalhe,
+       filmes e episódios) cobre a moldura 16:9 inteira, cortando o
+       excesso, como nos outros players. Quem manda é o JS, na flag
+       'fit' das chamadas embutidas (showInline / setInlineRect /
+       attachInline); o plugin grava aqui e o NativePlayerCore.
+       fitInlineView escolhe a conta por esta flag. Sem a flag (ou
+       com 'fit'), vale o FIT clássico da v38. A tela cheia NÃO lê
+       esta flag: segue no FIT de sempre. */
+    public static volatile boolean inlineFitFill = false;
+
     /* v31: a sessão está ancorada no player pequeno — o Voltar da tela
        cheia devolve a sessão para a view embutida em vez de encerrar. */
     public static volatile boolean returnToInline = false;
