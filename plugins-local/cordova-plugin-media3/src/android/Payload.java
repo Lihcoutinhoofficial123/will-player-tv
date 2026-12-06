@@ -1,5 +1,6 @@
 /*
  The MIT License (MIT)
+
  Copyright (c) 2017 Nedim Cholich
 
  Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -144,7 +145,7 @@ public class Payload {
             Timeline.Window window = new Timeline.Window();
             timeline.getWindow(firstWindow, window);
             map.put("positionInFirstPeriod", Long.toString(window.getPositionInFirstPeriodMs()));
-        }
+        }        
         addPlayerState(map, player);
         return new JSONObject(map);
     }
@@ -246,8 +247,8 @@ public class Payload {
                     // Log.e(Player.TAG, "Error adding tracks info", e);
                 }
 
-            }
-            else {
+            } 
+            else {    
                 for (Tracks.Group group : currentTracks.getGroups()) {
                     for (int i = 0; i < group.length; i++) {
                         Format format = group.getTrackFormat(i);
@@ -264,7 +265,7 @@ public class Payload {
                             // e.printStackTrace();
                             // Log.e(Player.TAG, "Error adding trackObj info", e);
                         }
-
+        
                         switch (group.getType()) {
                             case C.TRACK_TYPE_AUDIO:
                                 audioArray.put(trackObj);
@@ -273,7 +274,7 @@ public class Payload {
                                 // if (format.sampleMimeType == "application/vobsub") {
                                 //     continue;
                                 // }
-
+                                
                                 if (format.language == null) {
                                     continue;
                                 }
@@ -291,8 +292,8 @@ public class Payload {
                     // e.printStackTrace();
                     // Log.e(Player.TAG, "Error adding tracks info", e);
                 }
-
-                map.put("tracks", result.toString());
+        
+                map.put("tracks", result.toString());            
             }
         }
     }
@@ -325,7 +326,7 @@ public class Payload {
 
     //     for (Tracks.Group group : currentTracks.getGroups()) {
     //         int trackType = group.getType();
-
+        
     //         if (trackType == C.TRACK_TYPE_AUDIO) {
     //             for (int i = 0; i < group.length; i++) {
     //                 Format format = group.getTrackFormat(i);
@@ -333,7 +334,7 @@ public class Payload {
     //                 map.put("Audios" + i, "Audio: " + format.language + " | " + format.sampleRate + "Hz");
     //             }
     //         }
-
+        
     //         if (trackType == C.TRACK_TYPE_TEXT) {
     //             for (int i = 0; i < group.length; i++) {
     //                 Format format = group.getTrackFormat(i);

@@ -243,7 +243,9 @@ public class Player {
             } else if (!config.isAudioOnly()) {
                 createDialog();
             }
-            preparePlayer(Uri.parse(config.getUri()));
+            preparePlayer(config.getUri());
+
+            /* Will Player TV (fork v20): janelinha automática ao sair do app. */
             setAutoEnterPip(true);
 
             if (config.useInlineView()) {
@@ -436,8 +438,8 @@ public class Player {
 
     private MediaSource getMediaSource(Uri uri, DefaultBandwidthMeter bandwidthMeter) {
         String userAgent = Util.getUserAgent(this.activity, config.getUserAgent());
-        int connectTimeout = (int) config.getConnectTimeout();
-        int readTimeout = (int) config.getReadTimeout();
+        int connectTimeout = config.getConnectTimeout();
+        int readTimeout = config.getReadTimeout();
 
         HttpDataSource.Factory httpDataSourceFactory = new DefaultHttpDataSource.Factory()
                 .setUserAgent(userAgent)
@@ -508,36 +510,42 @@ public class Player {
 
     public void close() {
         Log.i(TAG, "closing stream");
+        /* Will Player TV (fork v20): sem vídeo tocando, sair do app não abre a janelinha. */
         setAutoEnterPip(false);
-        Object parent = this.webView.getView().getParent();
-        FrameLayout wrapperFrameLayout = parent instanceof FrameLayout ? (FrameLayout) parent : null;
-        audioManager.abandonAudioFocus(audioFocusChangeListener);
-        if (exoPlayer != null) {
-            exoPlayer.setPlayWhenReady(false);
-            exoPlayer.stop();
-            exoPlayer.release();
-            exoPlayer = null;
-        }
-        if (this.dialog != null) {
-            dialog.dismiss();
-        }
-
-        if (parentLayout != null) {
-            parentLayout.removeView(exoView);
-        }
-
-        if (backgroundLinearLayout != null) {
-            backgroundLinearLayout.removeAllViews();
-            if (wrapperFrameLayout != null) {
-                wrapperFrameLayout.removeView(backgroundLinearLayout);
+        try {
+            /* Will Player TV (fork v20): o pai da WebView pode não ser um
+               FrameLayout (ou ser nulo) — o cast sem checar dava
+               ClassCastException/NPE no close(), que o show() chama antes de
+               criar um player novo. */
+            ViewParent webParent = this.webView.getView().getParent();
+            FrameLayout wrapperFrameLayout = (webParent instanceof FrameLayout) ? (FrameLayout) webParent : null;
+            audioManager.abandonAudioFocus(audioFocusChangeListener);
+            if (exoPlayer != null) {
+                exoPlayer.setPlayWhenReady(false);
+                exoPlayer.stop();
+                exoPlayer.release();
+                exoPlayer = null;
+            }
+            if (this.dialog != null) {
+                dialog.dismiss();
             }
 
-            // ViewGroup parent = (ViewGroup) backgroundLinearLayout.getParent();
-            // if (parent != null) {
-            //     parent.removeView(backgroundLinearLayout);
-            // }
-            // backgroundLinearLayout.removeAllViews();
-            // backgroundLinearLayout = null;
+            if (parentLayout != null) {
+                parentLayout.removeView(exoView);
+            }
+
+            if (backgroundLinearLayout != null) {
+                backgroundLinearLayout.removeAllViews();
+                if (wrapperFrameLayout != null) {
+                    wrapperFrameLayout.removeView(backgroundLinearLayout);
+                } else {
+                    ViewGroup bgParent = (ViewGroup) backgroundLinearLayout.getParent();
+                    if (bgParent != null) bgParent.removeView(backgroundLinearLayout);
+                }
+                backgroundLinearLayout = null;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "close failed: " + e.getMessage());
         }
     }
 
@@ -648,26 +656,37 @@ public class Player {
     }
 
     public void createTransparentPlayer() {
-        webView.getView().setBackgroundColor(Color.TRANSPARENT);
+        /* Will Player TV (fork v20): o cast do pai da WebView para FrameLayout
+           sem checar + o addView sem checar se a view já tem pai davam
+           ClassCastException / IllegalStateException e fechavam o app. Agora
+           tudo é checado e qualquer falha vira só um log (o player de vídeo
+           continua tentando tocar; o erro chega ao JS pelo callback). */
+        try {
+            webView.getView().setBackgroundColor(Color.TRANSPARENT);
 
-        FrameLayout mainLayout = LayoutProvider.getMainLayout(this.activity);
-        exoView = LayoutProvider.getExoPlayerView(this.activity, config);
-        exoView.setControllerVisibilityListener(playbackControlVisibilityListener);
-        mainLayout.addView(exoView);
+            FrameLayout mainLayout = LayoutProvider.getMainLayout(this.activity);
+            exoView = LayoutProvider.getExoPlayerView(this.activity, config);
+            exoView.setControllerVisibilityListener(playbackControlVisibilityListener);
+            mainLayout.addView(exoView);
 
-        backgroundLinearLayout = LayoutProvider.getBackgroundLinearLayout(this.activity);
-        backgroundLinearLayout.addView(mainLayout);
+            backgroundLinearLayout = LayoutProvider.getBackgroundLinearLayout(this.activity);
+            backgroundLinearLayout.addView(mainLayout);
 
-        Object parent = this.webView.getView().getParent();
-        if (parent instanceof FrameLayout) {
-            FrameLayout wrapperFrameLayout = (FrameLayout) parent;
-            if (backgroundLinearLayout.getParent() == null) {
-                wrapperFrameLayout.addView(backgroundLinearLayout, 0);
+            ViewParent webParent = this.webView.getView().getParent();
+            if (webParent instanceof FrameLayout) {
+                FrameLayout wrapperFrameLayout = (FrameLayout) webParent;
+                if (backgroundLinearLayout.getParent() == null) {
+                    wrapperFrameLayout.addView(backgroundLinearLayout, 0);
+                }
+            } else {
+                Log.e(TAG, "WebView parent is not a FrameLayout, cannot attach inline player");
             }
-        }
 
-        exoView.requestFocus();
-        exoView.setOnTouchListener(onTouchListener);
+            exoView.requestFocus();
+            exoView.setOnTouchListener(onTouchListener);
+        } catch (Exception e) {
+            Log.e(TAG, "createTransparentPlayer failed: " + e.getMessage());
+        }
     }
 
     // Enable audio by track index
@@ -954,6 +973,26 @@ public class Player {
         return response;
     }
 
+    /* Will Player TV (fork v20): auto-enter do PiP — a partir do Android 12
+       (API 31), com setAutoEnterEnabled(true) o sistema coloca a atividade
+       na janelinha SOZINHO quando o usuário aperta Home / troca de app, sem
+       precisar chamar enterPictureInPictureMode no momento da saída (que
+       muitas vezes chega tarde demais, quando a atividade já está pausando).
+       Ligado quando o player nativo começa a tocar e desligado no close(),
+       para a janelinha só aparecer enquanto há vídeo tocando. */
+    public void setAutoEnterPip(boolean enabled) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { // API 31+
+                PictureInPictureParams.Builder b = new PictureInPictureParams.Builder();
+                b.setAspectRatio(new Rational(16, 9));
+                b.setAutoEnterEnabled(enabled);
+                this.activity.setPictureInPictureParams(b.build());
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "setAutoEnterPip falhou: " + e.getMessage());
+        }
+    }
+
     public JSONObject createPIPMode() {
         JSONObject response = new JSONObject();
 
@@ -1016,14 +1055,6 @@ public class Player {
         }
 
         return response;
-    }
-
-    public void setAutoEnterPip(boolean enabled) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { // Auto PiP requires API level 31+
-            PictureInPictureParams.Builder pipParamsBuilder = new PictureInPictureParams.Builder();
-            pipParamsBuilder.setAutoEnterEnabled(enabled);
-            this.activity.setPictureInPictureParams(pipParamsBuilder.build());
-        }
     }
 
     private int getResizeModeFromString(String aspectRatio) {
@@ -1131,7 +1162,7 @@ public class Player {
             // Map<String, String> map = new HashMap<String, String>();
             // map.put("message", "Timer stopped");
             // JSONObject message = new JSONObject(map);
-            // new CallbackResponse(Player.this.callbackContext).send(PluginResult.Status.OK, message, false);
+            // new CallbackResponse(Player.this.callbackContext).send(PluginResult.Status.OK, message, true);
         }
     }
 

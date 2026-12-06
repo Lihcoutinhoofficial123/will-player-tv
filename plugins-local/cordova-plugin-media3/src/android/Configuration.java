@@ -1,5 +1,6 @@
 /*
  The MIT License (MIT)
+
  Copyright (c) 2017 Nedim Cholich
 
  Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -33,16 +34,16 @@ public class Configuration {
         this.config = config;
     }
 
-    public String getUri() {
-        return config.optString("url", "");
+    public final Uri getUri() {
+        return Uri.parse(config.optString("url", ""));
     }
 
-    public JSONObject getDimensions() {
+    public final JSONObject getDimensions() {
         return config.optJSONObject("dimensions");
     }
 
     public String getUserAgent() {
-        return config.optString("userAgent", "ExoPlayerPlugin");
+        return this.config.optString("userAgent", "ExoPlayerPlugin");
     }
 
     public boolean isAspectRatioFillScreen() {
@@ -65,39 +66,39 @@ public class Configuration {
         return config.optLong("seekTo", -1);
     }
 
-    public JSONObject getController() {
+    public final JSONObject getController() {
         return config.optJSONObject("controller");
     }
 
-    public long getHideTimeout() {
-        return config.optLong("hideTimeout", 5000);
+    public int getHideTimeout() {
+        return config.optInt("hideTimeout", 5000); // Default 5 sec.
     }
 
-    public long getForwardTimeMs() {
-        return config.optLong("forwardTime", 10000);
+    public int getForwardTimeMs() {
+        return config.optInt("forwardTime", 60000); // Default 1 min.
     }
 
-    public long getRewindTimeMs() {
-        return config.optLong("rewindTime", 10000);
+    public int getRewindTimeMs() {
+        return config.optInt("rewindTime", 60000); // Default 1 min.
     }
 
     public String getSubtitleUrl() {
         return config.optString("subtitleUrl", null);
     }
 
-    public long getConnectTimeout() {
-        return config.optLong("connectTimeout", 8000);
+    public int getConnectTimeout() {
+        return config.optInt("connectTimeout", 10000); // Default 10 sec.
     }
 
-    public long getReadTimeout() {
-        return config.optLong("readTimeout", 8000);
+    public int getReadTimeout() {
+        return config.optInt("readTimeout", 10000); // Default 10 sec.
     }
 
     public int getRetryCount() {
-        return config.optInt("retryCount", 0);
+        return config.optInt("retryCount", 10);
     }
 
     public boolean getShowBuffering() {
-        return config.optBoolean("showBuffering", true);
+        return config.optBoolean("showBuffering");
     }
 }
