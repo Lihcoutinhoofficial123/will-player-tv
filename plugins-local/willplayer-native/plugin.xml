@@ -69,5 +69,6 @@
         <source-file src="src/android/WillNativePlugin.java" target-dir="src/com/willplayer/nativeplayer"/>
         <source-file src="src/android/PlayerActivity.java" target-dir="src/com/willplayer/nativeplayer"/>
         <source-file src="src/android/PlayerSession.java" target-dir="src/com/willplayer/nativeplayer"/>
+        <source-file src="src/android/NativePlayerCore.java" target-dir="src/com/willplayer/nativeplayer"/>
     </platform>
 </plugin>
