@@ -96,6 +96,8 @@ public class WillNativePlugin extends CordovaPlugin {
                 return handleHideInline(callbackContext);
             } else if (action.equals("toFullscreen")) {
                 return handleToFullscreen(callbackContext);
+            } else if (action.equals("attachInline")) {
+                return handleAttachInline(data, callbackContext);
             } else if (action.equals("close")) {
                 return handleClose(callbackContext);
             } else if (action.equals("getState")) {
@@ -320,19 +322,28 @@ public class WillNativePlugin extends CordovaPlugin {
         }
         // O callback DESTE show e o canal de eventos do video (persistente).
         PlayerSession.eventCallback = callbackContext;
-        /* v33: um show() de tela cheia e uma sessao NOVA — nao esta
-           ancorada no player pequeno (a ancora so existe via
-           showInline/toFullscreen). Restaurado da v31: a v32 passou
-           a honrar o returnToInline do show() e a registrar o
-           anexador da view embutida ja na abertura, e com essa
-           mudanca no ciclo de vida da sessao TODO stream passou a
-           morrer com 403 aos ~4s no servidor de 1 conexao do
-           usuario (na v31, o mesmo servidor tocava sessoes longas).
-           Prioridade da v33: UMA carga por abertura e o playback
-           vivo como na v31 — sessao que nasce na tela cheia, no
-           Voltar, fecha de verdade. */
+        /* v34: um show() de tela cheia e uma sessao NOVA e NAO esta
+           ancorada no player pequeno — ponto. A v32 honrava o
+           returnToInline do show() e registrava o anexador da view
+           embutida JA NA ABERTURA; com essa mudanca de ciclo de vida,
+           TODO stream passou a morrer com SOURCE 403 aos ~4s no
+           servidor de 1 conexao do usuario (na v31, que nunca
+           ancorava a abertura, o mesmo servidor tocava sessoes
+           longas). A auditoria da v34 nao achou UMA linha do
+           mecanismo disparando carga/conexao extra — o anexador em si
+           e um Runnable inerte, so executado no onDestroy em modo
+           detach — entao o contorno e ESTRUTURAL: na abertura nao se
+           registra anexador nenhum e nenhum estado ancorado nasce
+           (nem o parametro e lido); a continuacao no player pequeno
+           virou PREGUICOSA (lazy): so no momento do Voltar, se o JS
+           decidir que ha caixa de mini atras, ele chama a acao
+           attachInline, que registra o anexador NAQUELA hora e manda
+           a Activity fechar em modo detach — sobre o player vivo,
+           sem carga nova (ver handleAttachInline). Durante a sessao
+           de tela cheia, rede e ciclo de vida sao os da v31. */
         PlayerSession.returnToInline = false;
         PlayerSession.detachToInline = false;
+        PlayerSession.inlineAttacher = null;
         PlayerSession.resetSnapshot();
         cordova.getActivity().runOnUiThread(new Runnable() {
             @Override public void run() {
@@ -426,12 +437,14 @@ public class WillNativePlugin extends CordovaPlugin {
                     boolean sameSession = false;
                     if (NativePlayerCore.hasPlayer() && url.equals(NativePlayerCore.currentUrl)) {
                         try {
-                            /* v33: regra da v31 restaurada — sessao e
+                            /* v34: regra da v31 restaurada — sessao e
                                "a mesma" sempre que o player nao esta
                                IDLE. A conta da v32 (so READY/BUFFERING)
                                fazia o attach de uma sessao ENDED
                                REPREPARAR o stream (uma carga a mais no
-                               mesmo servidor de 1 conexao). */
+                               mesmo servidor de 1 conexao). E a mesma
+                               regra que o attachInline (o attach
+                               preguicoso do Voltar) aplica. */
                             sameSession = NativePlayerCore.player.getPlaybackState()
                                     != androidx.media3.common.Player.STATE_IDLE;
                         } catch (Throwable ignored) { sameSession = false; }
@@ -573,6 +586,58 @@ public class WillNativePlugin extends CordovaPlugin {
     private boolean handleHideInline(final CallbackContext callbackContext) {
         cordova.getActivity().runOnUiThread(new Runnable() {
             @Override public void run() { detachInlineView(); }
+        });
+        callbackContext.success();
+        return true;
+    }
+
+    /* v34: ATTACH PREGUICOSO (lazy) — a continuacao da sessao de tela
+       cheia no player pequeno, pedida pelo JS SOMENTE no momento do
+       Voltar (a PlayerActivity consulta o app via MODE_EVENT 'back'
+       antes de fechar; ver PlayerActivity.onBackPressed).
+       Na v32 a ancora nascia na ABERTURA (handleShow registrava o
+       anexador e ligava returnToInline) e todo stream morreu com 403
+       aos ~4s; na v34 a abertura e identica a da v31 (nenhum anexador,
+       nenhum estado ancorado) e TUDO acontece aqui, uma unica vez,
+       com a sessao ja viva:
+         1. confere que e a MESMA sessao (a regra da v31: player
+            existe, a URL confere e o estado nao e IDLE — ENDED
+            incluido, sem repreparar nada);
+         2. registra o anexador AGORA e marca o retorno ao pequeno;
+         3. manda a PlayerActivity fechar em modo detach
+            (detachToInlineNow) — o onDestroy dela roda o anexador,
+            que pousa a view embutida sobre o player VIVO.
+       NENHUMA carga acontece neste caminho: NativePlayerCore.load()
+       nao e chamado, nenhuma conexao nova abre. Se a sessao nao for
+       a mesma (player parado/liberado, URL trocada), responde ERRO e
+       o JS cai no close() de sempre. */
+    private boolean handleAttachInline(JSONArray data, final CallbackContext callbackContext) throws JSONException {
+        JSONObject params = data.optJSONObject(0);
+        final String url = params != null ? params.optString("url", "") : "";
+        final PlayerActivity a = PlayerSession.activity;
+        if (a == null || a.isFinishing() || !NativePlayerCore.hasPlayer()) {
+            callbackContext.error("attachInline: sem sessao de tela cheia viva");
+            return true;
+        }
+        boolean sameSession = false;
+        try {
+            sameSession = NativePlayerCore.player.getPlaybackState()
+                    != androidx.media3.common.Player.STATE_IDLE;
+            if (sameSession && url != null && url.length() > 0
+                    && !url.equals(NativePlayerCore.currentUrl)) {
+                sameSession = false;
+            }
+        } catch (Throwable ignored) { sameSession = false; }
+        if (!sameSession) {
+            callbackContext.error("attachInline: a sessao nao e a mesma — nada a anexar");
+            return true;
+        }
+        registerInlineAttacher();
+        PlayerSession.returnToInline = true;
+        a.runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try { a.detachToInlineNow(); } catch (Throwable ignored) {}
+            }
         });
         callbackContext.success();
         return true;

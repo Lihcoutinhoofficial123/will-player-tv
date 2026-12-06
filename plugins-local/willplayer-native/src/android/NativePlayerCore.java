@@ -206,12 +206,12 @@ public class NativePlayerCore {
         p.setPlayWhenReady(autoPlay);
         currentUrl = url;
         updateSnapshot();
-        /* v33 (diagnostico): CADA preparo de stream emite um
-           LOAD_EVENT — o JS o grava no log da tela (linha "CARGA")
-           com a superficie onde a carga aconteceu. E a prova
-           contavel, no proximo log do usuario, de quantas cargas
-           cada abertura faz (a regressao da v32 era a suspeita de
-           carga/conexao dupla derrubando o stream aos ~4s). */
+        /* v34 (diagnostico herdado da v33): CADA preparo de stream
+           emite um LOAD_EVENT — o JS o grava no log da tela (linha
+           "CARGA") com a superficie onde a carga aconteceu. E a prova
+           contavel, no proximo log do usuario, de quantas cargas cada
+           abertura faz — e de que o attach preguicoso do Voltar
+           (attachInline) faz ZERO cargas novas. */
         try {
             JSONObject lev = new JSONObject();
             lev.put("eventType", "LOAD_EVENT");

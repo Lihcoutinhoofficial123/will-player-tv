@@ -9,6 +9,8 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Rational;
 import android.view.View;
 import android.view.WindowInsets;
@@ -40,6 +42,14 @@ import org.json.JSONObject;
  * sem conexão nova com o servidor. Sem âncora, o comportamento é o de
  * sempre: Voltar/close() encerra, emite o STOP_EVENT e libera o player.
  *
+ * v34: a âncora NÃO nasce mais na abertura. Sessão nascida na tela
+ * cheia abre sem anexador e sem estado ancorado (como a v31); no
+ * Voltar, esta tela CONSULTA o JS (MODE_EVENT 'back') e a âncora, se
+ * houver caixa de mini atrás, nasce naquela hora via ação
+ * attachInline do plugin (detachToInlineNow) — o recurso é o mesmo
+ * para o usuário, mas durante a reprodução nada do mundo inline
+ * existe ou age sobre o player (ver onBackPressed).
+ *
  * Blindagens herdadas (v28/v29): nenhuma falha de runtime no caminho
  * de abertura pode matar o processo — qualquer Throwable vira um
  * PLAYER_ERROR_EVENT com a mensagem real e a tela fecha limpa; o modo
@@ -59,6 +69,16 @@ public class PlayerActivity extends Activity {
 
     private PlayerView playerView;
     private boolean stopSent = false;
+    /* v34: o Voltar de uma sessao que NASCEU na tela cheia nao decide
+       mais nada sozinho: a Activity avisa o JS (MODE_EVENT 'back') e
+       espera a decisao dele por esta janela curta — attach preguicoso
+       (detachToInlineNow, chamado pelo plugin) ou close() de verdade.
+       Se ninguem responder na janela, fecha de verdade. A flag so
+       existe durante a consulta: durante a reproducao, NADA de
+       estado ancorado/inline vive nesta tela (a ancora pre-registrada
+       da v32 foi abolida — ver WillNativePlugin.handleShow). */
+    private boolean backDecisionPending = false;
+    private static final long BACK_DECISION_GRACE_MS = 700;
     /* A Activity está retomada/em primeiro plano? O PiP só pode ser
        pedido nesse estado — fora dele o Android lança
        IllegalStateException. */
@@ -133,20 +153,65 @@ public class PlayerActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        /* v31: sessão ancorada no player pequeno → o Voltar devolve a
-           sessão para a view embutida (detach: sem STOP, sem liberar o
-           player). Fora da âncora, o Voltar encerra como sempre. */
-        if (PlayerSession.returnToInline && !isInPip()) {
+        /* Na janelinha (PiP), o Voltar encerra como sempre, sem
+           consulta — comportamento herdado, intocado. */
+        if (isInPip()) {
+            try { emitFinalAndStop(); } catch (Throwable ignored) {}
+            try { finish(); } catch (Throwable ignored) {}
+            return;
+        }
+        /* Sessao que NASCEU no player pequeno (a ancora original da
+           v31, criada pelo showInline/toFullscreen): o Voltar devolve
+           a sessao para a view embutida direto (detach: sem STOP, sem
+           liberar o player) — caminho da v31, intocado. */
+        if (PlayerSession.returnToInline) {
             PlayerSession.detachToInline = true;
             try { finish(); } catch (Throwable ignored) {}
             return;
         }
-        try { emitFinalAndStop(); } catch (Throwable ignored) {}
+        /* v34: sessao que nasceu na TELA CHEIA — o Voltar consulta o
+           JS ANTES de fechar. Na abertura NAO foi registrado anexador
+           nenhum nem estado ancorado (a ancora da v32 nascia no show()
+           e todo stream passou a morrer com 403 aos ~4s; a da v34 e
+           PREGUICOSA). Quem conhece o contexto da tela atras e o JS:
+           havendo caixa de mini, ele responde chamando a acao
+           attachInline do plugin (que registra o anexador NA HORA e
+           chama detachToInlineNow); nao havendo, ele chama o close()
+           de sempre. Sem resposta dentro da janela de graca, fecha de
+           verdade aqui — o Voltar nunca fica preso. */
+        if (backDecisionPending) return;
+        backDecisionPending = true;
+        try {
+            JSONObject o = new JSONObject();
+            o.put("eventType", "MODE_EVENT");
+            o.put("mode", "back");
+            PlayerSession.emit(o);
+        } catch (Throwable ignored) {}
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override public void run() {
+                if (!backDecisionPending || isFinishing()) return;
+                backDecisionPending = false;
+                try { emitFinalAndStop(); } catch (Throwable ignored) {}
+                try { finish(); } catch (Throwable ignored) {}
+            }
+        }, BACK_DECISION_GRACE_MS);
+    }
+
+    /* v34: chamado pelo plugin (acao attachInline) quando o JS decide,
+       NO MOMENTO do Voltar, que a sessao continua no player pequeno.
+       E o MESMO fechamento em modo detach da v31 (o onDestroy nao
+       emite STOP nem libera o player; o anexador registrado pelo
+       plugin pousa a view embutida sobre a sessao viva) — a unica
+       diferenca e QUANDO a ancora nasce: so agora, nunca na abertura. */
+    public void detachToInlineNow() {
+        backDecisionPending = false;
+        PlayerSession.detachToInline = true;
         try { finish(); } catch (Throwable ignored) {}
     }
 
     @Override
     protected void onDestroy() {
+        backDecisionPending = false; /* v34: a consulta do Voltar morre com a tela */
         /* Desanexa a NOSSA view — o player NÃO é liberado aqui quando a
            sessão continua (detach) nem quando outra view assume. */
         try {
@@ -303,6 +368,7 @@ public class PlayerActivity extends Activity {
 
     public void closeFromJs() {
         /* Fechamento vindo do JS é SEMPRE de verdade — nunca detach. */
+        backDecisionPending = false; /* v34: respondeu a consulta do Voltar — a graca nao fecha de novo */
         PlayerSession.returnToInline = false;
         PlayerSession.detachToInline = false;
         try { emitFinalAndStop(); } catch (Throwable ignored) {}
