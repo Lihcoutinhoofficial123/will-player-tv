@@ -49,7 +49,7 @@ public class PlayerSession {
             PluginResult result = new PluginResult(PluginResult.Status.OK, payload);
             result.setKeepCallback(true);
             cb.sendPluginResult(result);
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
             // O JS pode ter recarregado a WebView; o proximo show() registra
             // um callback novo. Nada a fazer aqui.
         }
