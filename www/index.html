@@ -222,7 +222,7 @@ header {
 }
 
 .b-title {
-  font-size: 1.05rem;
+  font-size: 1.35rem; /* v31: a marca principal GRANDE no cabeçalho (pedido do usuário) */
   font-weight: 900;
   text-transform: uppercase;
   line-height: 1.1;
@@ -1324,7 +1324,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
       <div class="set-sec hide" id="setSecTheme">
         <div class="set-sec-t" data-i18n="theme">Tema</div>
         <div class="set-opts" id="setThemeOpts">
-          <button type="button" class="btn set-opt" data-theme="will"><span class="dot" style="background:#e50914"></span>Will</button>
+          <button type="button" class="btn set-opt" data-theme="will"><span class="dot" style="background:#e50914"></span>X Pro</button>
           <button type="button" class="btn set-opt" data-theme="netflix"><span class="dot" style="background:#e50914"></span>Netflix</button>
           <button type="button" class="btn set-opt" data-theme="prime"><span class="dot" style="background:#00a8e1"></span>Prime Video</button>
           <button type="button" class="btn set-opt" data-theme="disney"><span class="dot" style="background:#0063e5"></span>Disney+</button>
@@ -1480,10 +1480,10 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         <defs><linearGradient id="wpGrad" x1="0" y1="0" x2="48" y2="48"><stop offset="0" stop-color="#ff1e29"/><stop offset="1" stop-color="#8f060d"/></linearGradient></defs>
         <rect width="48" height="48" rx="12" fill="url(#wpGrad)"/>
         <path d="M19 15 L34 24 L19 33 Z" fill="#fff"/>
-        <text x="24" y="44" font-family="Arial" font-weight="900" font-size="9" fill="#fff" text-anchor="middle" letter-spacing="1">WILL</text>
+        <text x="24" y="44" font-family="Arial" font-weight="900" font-size="8" fill="#fff" text-anchor="middle" letter-spacing="0.5">X PRO</text>
       </svg>
       <div>
-        <div class="b-title">Will <span>Player TV</span></div>
+        <div class="b-title">X <span>PRO</span></div>
         <div class="b-sub">@willian0921</div>
       </div>
     </div>
@@ -1642,7 +1642,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
         <span id="loginStatusTxt">Digite seus dados para entrar.</span>
       </div>
       <div class="login-foot">
-        <div class="logo-tilt"><div class="brand-mark-3d login-logo-foot" id="loginFootLogo"><span class="l-red">Will</span> <span class="w-white">Player TV</span></div></div>
+        <div class="logo-tilt"><div class="brand-mark-3d login-logo-foot" id="loginFootLogo"><span class="l-red">X</span> <span class="w-white">PRO</span></div></div>
         <div class="login-foot-sub">Insta: @willian0921</div>
       </div>
     </div>
@@ -1650,7 +1650,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
 
   <div id="homeHub" class="home-3d hide">
     <div class="home-top-banner">
-      <div class="brand-mark-3d"><span class="l-red">Will</span> <span class="w-white">Player TV</span></div>
+      <div class="brand-mark-3d"><span class="l-red">X</span> <span class="w-white">PRO</span></div>
     </div>
     <div class="nf-topnav">
       <button type="button" class="btn red" id="nfNavHome" data-i18n="navHome">⊞ Início</button>
@@ -1767,7 +1767,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
             <div class="radio-panel hide" id="radioPanel"><div style="font-size:2.2rem">🎵</div><div class="ptitle" id="radioPanelName">Rádio</div><div class="psyn">Tocando só o áudio — pode apagar a tela.</div><button type="button" class="btn" id="radioPanelPp">⏯ Play/Pause</button></div>
             <div class="stats-line hide" id="netStats">📊 —</div>
             <div class="ov" id="ov">
-              <small>WILL PLAYER TV • @willian0921</small>
+              <small>X PRO • @willian0921</small>
               <strong id="ovM">Pronto para reproduzir</strong>
               <span id="ovS">Toque em uma categoria e escolha o canal</span>
               <div class="ov-acts hide" id="ovActs">
@@ -1874,7 +1874,7 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
           <video id="vidVod" controls playsinline webkit-playsinline preload="none"></video>
           <div class="stats-line hide" id="netStatsVod">📊 —</div>
           <div class="ov" id="ovVod">
-            <small>WILL PLAYER TV • @willian0921</small>
+            <small>X PRO • @willian0921</small>
             <strong id="ovVodM">Player VOD</strong>
             <span id="ovVodS">Abrindo mídia...</span>
             <div class="ov-acts hide" id="ovVodActs">
@@ -2572,7 +2572,7 @@ function npBootGuardCheck() {
     setTimeout(function() { try { toast('O player nativo fechou o app no seu aparelho e foi desligado sozinho. Seus canais e filmes seguem no player normal.'); } catch (e) {} }, 1500);
   }
 }
-function tryNp(it, resumeMs) { if (!it || it._npTried || !npAvailable()) return false; it._npTried = 1; return npPlay(it, resumeMs); }
+function tryNp(it, resumeMs) { if (!it || it._npTried || !npAvailable()) return false; it._npTried = 1; return npPlaySmart(it, resumeMs, !!st.fs, false); } /* v31: tryNp passa pelo npPlaySmart — na tela de canais, o último recurso de um canal ao vivo é o player pequeno embutido, não a tela cheia */
 
 /* ===== v30: reconexão automática com URL fresca (o 403 do log) =====
    No aparelho do usuário (log da v29), episódios COMEÇAVAM no nativo
@@ -2611,6 +2611,59 @@ function streamIdFromUrl(u) {
   } catch (e) { return ''; }
 }
 var AUTO_RETRY_DELAYS = [2500, 6000, 12000];
+/* ===== v31: memória de motor por servidor + cooldown de conexão =====
+   (log real da v30, servidor vokis.online: o HLS levava HTTP 403 já no
+   MANIFESTO em TODOS os itens e só o player nativo tocava — mas o app
+   perdia ~20s ciclando HLS→TS→NATIVE a cada abertura. E o filme
+   "- 180" tocou ~4s, o servidor cortou com 403 e a repreparação
+   imediata tomou outro 403: painel Xtream costuma aceitar 1 conexão
+   por usuário e a anterior ainda não tinha liberado a vaga.) */
+function hostKeyOf(url) {
+  try { var m = String(url || '').match(/^https?:\/\/([^\/:?#]+(?::[0-9]+)?)/i); return m ? m[1].toLowerCase() : ''; } catch (e) { return ''; }
+}
+function nativeHostsMap() { try { var o = JSON.parse(Mem.g('wp_nhosts', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+function isNativeHost(url) { var hk = hostKeyOf(url); if (!hk) return false; return !!nativeHostsMap()[hk]; }
+function markNativeHost(url) {
+  var hk = hostKeyOf(url); if (!hk) return;
+  var map = nativeHostsMap();
+  if (map[hk]) return;
+  map[hk] = Date.now();
+  try { Mem.s('wp_nhosts', JSON.stringify(map)); } catch (e) {}
+  try { diagLog('PLAYER', 'servidor ' + hk + ' respondeu 403 no manifesto HLS — marcado: as próximas aberturas nele vão DIRETO ao player nativo'); } catch (e) {}
+}
+function unmarkNativeHost(url) {
+  var hk = hostKeyOf(url); if (!hk) return;
+  var map = nativeHostsMap();
+  if (!map[hk]) return;
+  delete map[hk];
+  try { Mem.s('wp_nhosts', JSON.stringify(map)); } catch (e) {}
+  try { diagLog('PLAYER', 'servidor ' + hk + ' voltou a tocar no HLS — memória de nativo-direto removida'); } catch (e) {}
+}
+/* Cooldown de conexão: instante do último fechamento de sessão por
+   host. A reconexão automática e o repreparo do nativo respeitam um
+   intervalo mínimo de ~4s a partir dele (a vaga do painel precisa
+   liberar antes da próxima conexão no mesmo servidor). */
+var CONN_COOLDOWN_MS = 4000;
+var _sessClosedAt = {};
+function noteStreamClosed(it) { try { var hk = hostKeyOf(it && it.url); if (!hk) return; var now = Date.now(); /* dentro da janela do cooldown, um novo teardown NÃO empurra o relógio: quem manda é o PRIMEIRO fechamento (foi ali que a sessão acabou e a vaga começou a liberar) — sem isso, o stop() de cada reabertura da reconexão automática renovaria os ~4s para sempre e a rodada seguinte nunca chegaria no horário do backoff */ if (_sessClosedAt[hk] && now - _sessClosedAt[hk] < CONN_COOLDOWN_MS) return; _sessClosedAt[hk] = now; } catch (e) {} }
+function connCooldownLeft(it) { try { var hk = hostKeyOf(it && it.url); if (!hk || !_sessClosedAt[hk]) return 0; var left = CONN_COOLDOWN_MS - (Date.now() - _sessClosedAt[hk]); return left > 0 ? left : 0; } catch (e) { return 0; } }
+/* v31: o orçamento de rodadas só renova com reprodução CONTÍNUA de
+   verdade (>= 15s sem nenhuma falha no meio). Um relance de
+   TIMEUPDATE/'playing' seguido do corte do servidor NÃO renova — era
+   isso que reiniciava o contador no meio da sequência de falhas no
+   log da v30 (o "1/3" aparecia 4+ vezes na mesma abertura). */
+function noteSustainedPlay() {
+  try {
+    var now = Date.now();
+    if (!st._playingSince) { st._playingSince = now; return; }
+    if (st._budgetRenewedFor === (st._openIdNow || 0)) return;
+    if (now - st._playingSince >= 15000) {
+      st._autoRounds = 0;
+      st._budgetRenewedFor = st._openIdNow || 0;
+      try { diagLog('PLAYER', 'reprodução contínua confirmada (15s+) — orçamento de reconexão automática renovado'); } catch (e) {}
+    }
+  } catch (e) {}
+}
 function autoRetryClearTimer() { if (st._autoTimer) { try { clearTimeout(st._autoTimer); } catch (e) {} st._autoTimer = null; } }
 function cancelAutoRetry() { autoRetryClearTimer(); st._autoRounds = 0; }
 /* Agenda a próxima rodada automática. Devolve false quando o orçamento
@@ -2618,10 +2671,22 @@ function cancelAutoRetry() { autoRetryClearTimer(); st._autoRounds = 0; }
 function scheduleAutoRetry(it, why) {
   if (!it || !it.url || isLocalUrl(it.url)) return false;
   if (st.pl !== it && st.cur !== it) return false;
+  /* v31: o contador pertence a ESTA abertura do usuário (it._openId,
+     carimbado no play). Abertura nova = contador novo; dentro da mesma
+     abertura ele conta 1, 2, 3 e para — nunca recomeça no meio. */
+  if (st._autoOpenId !== (it._openId || 0)) { st._autoOpenId = it._openId || 0; st._autoRounds = 0; }
+  /* já existe uma rodada agendada para esta abertura (dois caminhos de
+     falha viram a mesma queda): não conta a mesma rodada duas vezes */
+  if (st._autoTimer) return true;
   var rounds = st._autoRounds || 0;
   if (rounds >= AUTO_RETRY_DELAYS.length) return false;
   st._autoRounds = rounds + 1;
+  st._playingSince = 0; /* a falha quebra a reprodução contínua (item 3) */
   var delay = AUTO_RETRY_DELAYS[rounds];
+  /* v31: cooldown de conexão — a rodada espera no mínimo ~4s desde o
+     fechamento da última sessão neste host (sem reduzir o backoff). */
+  var cdLeft = connCooldownLeft(it);
+  if (cdLeft > delay) delay = cdLeft;
   try {
     var ovB = activeOv(), ovT = activeOvM(), ovS = activeOvS();
     if (ovT) ovT.textContent = it.name;
@@ -2764,7 +2829,14 @@ function npClose(saveIt) {
   try { if (st._npWatch) { clearInterval(st._npWatch); st._npWatch = null; } } catch (e) {}
   var wasActive = !!st._npActive;
   if (wasActive) { try { diagLog('NATIVO', 'tela fechada — ' + diagItemLabel(st._npItem) + ' (posição ' + Math.round((st._npPosMs || 0) / 1000) + 's)'); } catch (e) {} }
+  if (wasActive) noteStreamClosed(st._npItem); /* v31: fechamento da sessão nativa — marca o host para o cooldown de conexão */
   st._npActive = false;
+  /* v31: fechou de verdade (close) — a sessão não está mais embutida
+     nem ancorada ao player pequeno; a sincronia do rect para. (A saída
+     da tela cheia PELO VOLTAR não passa por aqui: ela volta como
+     MODE_EVENT e a sessão continua no player pequeno.) */
+  npInlineStopSync();
+  st._npInline = false; st._npAnchor = false; st._npRepreparing = false;
   if (wasActive && saveIt !== false && st._npItem && st._npItem.type !== 'live' && st._npPosMs > 0) {
     try { if (st._npDurMs > 0) saveResumePos(st._npItem, Math.floor(st._npPosMs / 1000), Math.floor(st._npDurMs / 1000)); } catch (e) {}
   }
@@ -2817,11 +2889,16 @@ function npFallback(it, detail) {
    do Media3, que ESTICA o vídeo para encher a tela — era a "tela
    esticada na vertical" que o usuário viu 2–3 vezes em episódios; o
    FIT mantém a proporção sempre. */
-function npShowStream(it, myNp, first, seekMs) {
+function npShowStream(it, myNp, first, seekMs, inline) {
   var isV = it.type !== 'live';
   var _dlgState = false, _dlgPlay = false; /* v28: log de diagnóstico — só o 1º STATE e o 1º TIMEUPDATE de cada abertura/repreparo */
   try {
-    window.ExoPlayer.show({
+    /* v31: inline=true abre a view NATIVA EMBUTIDA na área do player
+       pequeno (mesma sessão, mesmo canal de eventos); sem inline, o
+       show() de sempre (tela cheia). O rect sai da posição do <video>
+       na tela de canais; returnToInline autoriza o Voltar da tela
+       cheia a devolver a sessão para a view pequena. */
+    var showParams = {
       url: it.url,
       userAgent: 'WillPlayerTV',
       aspectRatio: 'FIT',
@@ -2836,16 +2913,29 @@ function npShowStream(it, myNp, first, seekMs) {
          controlIcons {} segue no controller por compatibilidade do
          formato da chamada (o plugin novo ignora os ícones). */
       controller: { streamTitle: it.name || 'X Pro', streamDescription: it.category || '', controlIcons: {} }
-    }, function(ev) {
+    };
+    if (inline) { showParams.rect = npInlineRect() || { x: 0, y: 0, width: 0, height: 0 }; showParams.returnToInline = true; }
+    /* A chamada é feita NO OBJETO (window.ExoPlayer.show/showInline),
+       nunca por referência solta: uma função destacada perde o `this`
+       e quebra qualquer implementação do plugin que o use. */
+    var _npOkCb = function(ev) {
       if (myNp !== st.playId || !st._npActive) return;
       try { ev = (typeof ev === 'string') ? JSON.parse(ev) : ev; } catch (e) { return; }
       if (!ev) return;
+      /* v31: a tela cheia devolveu a sessão para o player pequeno
+         (Voltar com returnToInline) — a sessão NÃO fechou. */
+      if (ev.eventType === 'MODE_EVENT') { npOnModeEvent(ev, it, myNp); return; }
+      /* v31: toque no botão ⛶ da view embutida = ir para a tela cheia
+         com a mesma sessão. */
+      if (ev.eventType === 'INLINE_TAP_EVENT') { try { npToFullscreen(); } catch (e) {} return; }
       if (ev.eventType === 'TIMEUPDATE_EVENT' && ev.position != null) {
         if (!_dlgPlay) { _dlgPlay = true; try { diagLog('NATIVO', 'tocando — primeiro TIMEUPDATE (posição ' + Math.round((+ev.position || 0) / 1000) + 's)'); } catch (e) {} }
         npGuardClear(); /* v22: o nativo confirmou que está tocando */
         npClearDisabled(); /* v24: tocando de verdade — a trava preventiva da guarda cai */
         st._npStarted = 1;
-        st._autoRounds = 0; /* v30: tocando de verdade — o orçamento de reconexão automática renova */
+        st._npSawState = true; /* v31: a abertura do nativo se confirmou (sai da fase de abertura do PiP) */
+        noteSustainedPlay(); /* v31: o orçamento de rodadas só renova com reprodução contínua de 15s+ (um TIMEUPDATE de relance seguido de corte NÃO renova — bug do "1/3" repetido no log da v30) */
+        if (st._npInline) npInlineOnPlaying(it); /* v31: no player pequeno, some o "Iniciando..." e a pílula vira AO VIVO */
         try { pipMaybeEnter(); } catch (e) {} /* v25: Janelinha pedida via HTML5 → entra no PiP ao confirmar */
         st._npPosMs = +ev.position;
         if (isV && st._npPosMs - (st._npLastSave || 0) >= 10000) {
@@ -2855,8 +2945,9 @@ function npShowStream(it, myNp, first, seekMs) {
       }
       if (ev.eventType === 'STATE_CHANGED_EVENT') {
         if (!_dlgState) { _dlgState = true; try { diagLog('NATIVO', 'primeiro STATE do plugin: ' + ev.playbackState); } catch (e) {} }
+        st._npSawState = true; /* v31: primeiro STATE recebido — a fase de abertura (PiP) acabou */
         if (ev.duration) st._npDurMs = +ev.duration;
-        if (ev.playbackState === 'STATE_READY') { st._npStarted = 1; try { pipMaybeEnter(); } catch (e) {} }
+        if (ev.playbackState === 'STATE_READY') { st._npStarted = 1; if (st._npInline) npInlineOnPlaying(it); try { pipMaybeEnter(); } catch (e) {} }
         if (ev.playbackState === 'STATE_ENDED') { if (isV) { it._resumeAt = 0; clearResumeFor(it); } st._pipPending = false; /* v30: o vídeo acabou — a janelinha pendente perde o sentido */ npClose(false); onVodEnded(it, 'native'); }
       }
       if (ev.eventType === 'TIMELINE_EVENT' && ev.periodDuration0) st._npDurMs = +ev.periodDuration0;
@@ -2873,14 +2964,29 @@ function npShowStream(it, myNp, first, seekMs) {
            do repreparo: o episódio continua de onde parou. */
         if (ev.errorType === 'SOURCE' && (st._npSrcRetries || 0) < 2 && !isLocalUrl(it.url)) {
           st._npSrcRetries = (st._npSrcRetries || 0) + 1;
-          try { diagLog('NATIVO', 'erro de fonte — repreparando na mesma tela com URL fresca (' + st._npSrcRetries + '/2) — ' + diagItemLabel(it)); } catch (e) {}
-          refreshStreamUrl(it, function(nu) {
-            if (myNp !== st.playId || !st._npActive) return;
-            if (nu && nu !== it.url) it.url = nu;
-            st._npStarted = 0; st._npWait = 0; /* o vigia de partida volta a contar para o repreparo */
-            npGuardSet(it.name);
-            npShowStream(it, myNp, first, isV ? (st._npPosMs || seekMs || 0) : 0);
-          });
+          st._playingSince = 0; /* v31: a falha quebra a reprodução contínua (contador de rodadas, item 3) */
+          try { diagLog('NATIVO', 'erro de fonte — liberando a conexão, esperando ~' + Math.round(CONN_COOLDOWN_MS / 1000) + 's e repreparando com URL fresca (' + st._npSrcRetries + '/2) — ' + diagItemLabel(it)); } catch (e) {}
+          /* v31 (item 2): PARA e libera o player ANTES de repreparar e
+             espera ~4s. No log da v30 (filme "- 180") o repreparo era
+             imediato e tomava outro 403 na hora: o painel de 1 conexão
+             ainda segurava a vaga da sessão que o servidor cortou. O
+             stop() encerra a conexão atual; o respiro deixa a vaga
+             liberar antes da nova conexão. */
+          try { if (window.ExoPlayer && window.ExoPlayer.stop) window.ExoPlayer.stop(function() {}, function() {}); } catch (e) {}
+          noteStreamClosed(it);
+          st._npRepreparing = true; /* o vigia de partida não conta durante o respiro + renovação da URL */
+          var _myNpSrc = myNp;
+          setTimeout(function() {
+            if (_myNpSrc !== st.playId || !st._npActive) { st._npRepreparing = false; return; }
+            refreshStreamUrl(it, function(nu) {
+              st._npRepreparing = false;
+              if (_myNpSrc !== st.playId || !st._npActive) return;
+              if (nu && nu !== it.url) it.url = nu;
+              st._npStarted = 0; st._npWait = 0; /* o vigia de partida volta a contar para o repreparo */
+              npGuardSet(it.name);
+              npShowStream(it, _myNpSrc, first, isV ? (st._npPosMs || seekMs || 0) : 0, !!st._npInline);
+            });
+          }, CONN_COOLDOWN_MS);
           return;
         }
         npClose(false); if (first) npHtml5Fallback(it); else npFallback(it, npErrTxt);
@@ -2895,7 +3001,8 @@ function npShowStream(it, myNp, first, seekMs) {
          plugin (o STOP_EVENT do fechamento encontra tudo já limpo —
          o npClose é idempotente). */
       if (ev.eventType === 'KEY_EVENT' && ev.eventKeycode === 'KEYCODE_BACK' && ev.eventAction === 'ACTION_DOWN') { st._pipPending = false; /* v30: idem STOP_EVENT */ npClose(true); }
-    }, function(err) {
+    };
+    var _npErrCb = function(err) {
       if (myNp !== st.playId) return;
       /* v28: erro do show() tambem e registrado com o texto real e vai
          para o mesmo overlay (antes este ramo nao registrava nada). */
@@ -2903,7 +3010,9 @@ function npShowStream(it, myNp, first, seekMs) {
       try { diagLog('NATIVO', 'show() retornou erro: ' + npShowErr); } catch (e2) {}
       try { logAppError('native_error', it.name, 'show(): ' + npShowErr); } catch (e2) {}
       npClose(false); if (first) npHtml5Fallback(it); else npFallback(it, npShowErr);
-    });
+    };
+    if (inline && window.ExoPlayer.showInline) window.ExoPlayer.showInline(showParams, _npOkCb, _npErrCb);
+    else window.ExoPlayer.show(showParams, _npOkCb, _npErrCb);
   } catch (e) { try { diagLog('NATIVO', 'exceção ao chamar o show(): ' + String((e && e.message) || e)); } catch (e2) {} try { logAppError('native_error', it.name, 'show() exception: ' + String((e && e.message) || e).slice(0, 160)); } catch (e2) {} npClose(false); return false; }
   return true;
 }
@@ -2918,7 +3027,9 @@ function npPlay(it, resumeMs, first, force) {
   var isV = it.type !== 'live';
   st._npActive = true; st._npItem = it;
   st._npPosMs = resumeMs || 0; st._npDurMs = 0; st._npLastSave = 0; st._npNoVid = 0;
-  st._npStarted = 0; st._npWait = 0; /* v22: vigia de partida (ver o setInterval abaixo) */
+  st._npStarted = 0; st._npWait = 0; /* v22: vigia de partida (ver npStartWatch) */
+  st._npSawState = false; st._npRepreparing = false; /* v31: fase de abertura (PiP) + repreparo com cooldown */
+  st._npInline = false; /* v31: esta abertura é na tela cheia (a embutida tem o npPlayInline) */
   npShowUI(it);
   /* v22: guarda anti-crash — gravada ANTES do show(); se o app morrer
      com o nativo subindo, ela continua gravada e a próxima abertura
@@ -2928,7 +3039,17 @@ function npPlay(it, resumeMs, first, force) {
   var seekMs = isV ? (resumeMs || 0) : 0;
   st._npSrcRetries = 0; /* v30: orçamento de repreparos de SOURCE na mesma tela, por abertura */
   if (!npShowStream(it, myNp, first, seekMs)) return false;
-  /* vigia do player nativo: tocando mas sem imagem (videoWidth 0) = falha */
+  npStartWatch(it, myNp, first);
+  return true;
+}
+/* v31: o vigia do player nativo virou função própria (o npPlay e o
+   npPlayInline usam o mesmo). Duas frentes:
+   - partida: ~8s sem READY/TIMEUPDATE e sem erro = desiste do nativo
+     (v30: eram ~20s — no log da v30 a 1ª tentativa de um filme ficou
+     18s muda antes de qualquer reação). Durante o repreparo com
+     cooldown (item 2) o vigia NÃO conta: o respiro é proposital.
+   - sem imagem: tocando com videoWidth 0 por 3 leituras = falha. */
+function npStartWatch(it, myNp, first) {
   try {
     st._npWatch = setInterval(function() {
       if (!st._npActive || myNp !== st.playId) { clearInterval(st._npWatch); st._npWatch = null; return; }
@@ -2939,13 +3060,10 @@ function npPlay(it, resumeMs, first, force) {
           if (!s) return;
           if (s.duration) st._npDurMs = +s.duration;
           if (s.playbackState === 'STATE_READY') { npGuardClear(); npClearDisabled(); st._npStarted = 1; } /* v22: nativo pronto/tocando */
-          /* v22: vigia de partida — o plugin aceitou o show() mas nunca
-             começou (sem READY/TIMEUPDATE e sem erro): sem isto o usuário
-             ficava na tela preta para sempre. ~20s sem começar = desiste
-             do nativo e cai para o HTML5 (ou para o aviso de sem imagem). */
           if (!st._npStarted) {
+            if (st._npRepreparing) { st._npWait = 0; return; } /* v31: repreparo com cooldown em andamento — não é partida travada */
             st._npWait = (st._npWait || 0) + 1;
-            if (st._npWait >= 10) { npClose(false); try { diagLog('NATIVO', 'o player nativo não começou em 20s (sem READY/TIMEUPDATE e sem erro) — ' + diagItemLabel(it)); } catch (e) {} logAppError(it.type === 'live' ? 'channel_no_start' : 'vod_no_start', it.name, 'player nativo nao comecou em 20s'); if (first) npHtml5Fallback(it); else npFallback(it, 'o player nativo não começou a tocar em 20s'); }
+            if (st._npWait >= 4) { npClose(false); try { diagLog('NATIVO', 'o player nativo não começou em 8s (sem READY/TIMEUPDATE e sem erro) — ' + diagItemLabel(it)); } catch (e) {} logAppError(it.type === 'live' ? 'channel_no_start' : 'vod_no_start', it.name, 'player nativo nao comecou em 8s'); if (first) npHtml5Fallback(it); else npFallback(it, 'o player nativo não começou a tocar em 8s'); }
             return;
           }
           if (s.playbackState === 'STATE_READY' && s.videoWidth === 0 && !it._radio) {
@@ -2956,7 +3074,6 @@ function npPlay(it, resumeMs, first, force) {
       } catch (e) {}
     }, 2000);
   } catch (e) {}
-  return true;
 }
 
 /* ===== Externo (v18.1): o botão não abria nada porque o config.xml não
@@ -2968,6 +3085,128 @@ function npPlay(it, resumeMs, first, force) {
    WebViewClient nativo mesmo com o aviso na tela — ver o ext()). Quem
    abre o externo hoje é a ação openExternal do plugin (Java). Esta
    função fica só como referência/validação do formato antigo. */
+/* ===== v31: PLAYER NATIVO EMBUTIDO — o mini player de verdade =====
+   No log da v30, os canais ao vivo só tocavam na tela cheia nativa: o
+   player pequeno da tela de canais é o <video> da WebView, que nesse
+   tipo de servidor leva 403 (e ao sair da tela cheia caía em erro).
+   Agora o plugin tem uma view nativa (PlayerView do MESMO ExoPlayer)
+   sobreposta à área do player pequeno, dentro da própria MainActivity:
+   - o ExoPlayer é UM só (NativePlayerCore no plugin): a view pequena e
+     a tela cheia dividem a MESMA sessão — sair da tela cheia devolve a
+     sessão para a view pequena SEM nova conexão (o Voltar da
+     PlayerActivity só desanexa a view dela e o plugin anexa a pequena;
+     o JS fica sabendo pelo MODE_EVENT), e o ⛶ da view pequena (ou o
+     "Tela Cheia" do app) promove a mesma sessão para a PlayerActivity;
+   - o retângulo da view segue o retângulo do <video id="vid"> na tela
+     (sincronia de 500ms): rolar a tela move o vídeo junto.
+   A sessão embutida usa o MESMO canal de eventos do show() — TIMEUPDATE,
+   STATE, erro de SOURCE com repreparo, vigia de partida: tudo igual. */
+function npInlineSupported() { try { return !!(window.ExoPlayer && window.ExoPlayer.showInline); } catch (e) { return false; } }
+function npInlineWanted(it, wantFs) {
+  if (!it || it.type !== 'live' || wantFs) return false;
+  if (!npInlineSupported()) return false;
+  try { return st.screen === 'app' && st.sec === 'live' && !st.vodMode && !!$('vid'); } catch (e) { return false; }
+}
+/* Ponto único de entrada no nativo: na tela de canais, canal ao vivo
+   sem pedido de tela cheia abre EMBUTIDO; o resto abre na tela cheia
+   de sempre. first segue a semântica do npPlay (true = se falhar
+   depois, volta para o ciclo HTML5; false = npFallback). */
+function npPlaySmart(it, resumeMs, wantFs, first) {
+  if (npInlineWanted(it, wantFs)) {
+    if (npPlayInline(it, resumeMs || 0)) return true;
+    /* a view embutida não abriu: cai para a tela cheia de sempre */
+    try { diagLog('NATIVO', 'a view embutida não abriu — abrindo na tela cheia — ' + diagItemLabel(it)); } catch (e) {}
+  }
+  return npPlay(it, resumeMs || 0, first);
+}
+function npPlayInline(it, resumeMs) {
+  if (!npInlineSupported() || !it || !it.url) return false;
+  try { stop(); } catch (e) {}
+  st.playId = (st.playId || 0) + 1;
+  var myNp = st.playId;
+  st._npActive = true; st._npItem = it;
+  st._npInline = true; st._npAnchor = true;
+  st._npPosMs = resumeMs || 0; st._npDurMs = 0; st._npLastSave = 0; st._npNoVid = 0;
+  st._npStarted = 0; st._npWait = 0;
+  st._npSawState = false; st._npRepreparing = false;
+  st._npSrcRetries = 0; /* mesmo orçamento de repreparos de SOURCE da tela cheia */
+  npGuardSet(it.name);
+  try { diagLog('NATIVO', 'abrindo no PLAYER PEQUENO (nativo embutido) ' + diagItemLabel(it)); } catch (e) {}
+  var ovB = activeOv(), ovT = activeOvM(), ovS = activeOvS();
+  if (ovT) ovT.textContent = it.name;
+  if (ovS) ovS.textContent = 'Iniciando (NATIVO)...';
+  if (ovB) ovB.classList.remove('hide');
+  hideOvActions(); hideOvExtLink();
+  setPill('warn', 'CARREGANDO');
+  npInlineStartSync();
+  if (!npShowStream(it, myNp, false, 0, true)) { npInlineStopSync(); st._npInline = false; st._npActive = false; return false; }
+  npStartWatch(it, myNp, false);
+  return true;
+}
+/* O retângulo do <video> da tela de canais (px CSS = dp no Android). */
+function npInlineRect() {
+  try {
+    var v = $('vid'); if (!v) return null;
+    var r = v.getBoundingClientRect();
+    if (!r || r.width < 40 || r.height < 40) return null;
+    return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
+  } catch (e) { return null; }
+}
+var _npRectTimer = null, _npLastRectKey = '';
+function npInlineSyncRect() {
+  if (!st._npInline) return;
+  var rc = npInlineRect();
+  /* sem retângulo válido (tela rolou para longe / seção trocou):
+     colapsa a view para 0 — ela volta sozinha quando o retângulo
+     reaparecer, sem encerrar a sessão */
+  var key = rc ? (rc.x + ',' + rc.y + ',' + rc.width + ',' + rc.height) : '0,0,0,0';
+  if (key === _npLastRectKey) return;
+  _npLastRectKey = key;
+  try { window.ExoPlayer.setInlineRect(rc || { x: 0, y: 0, width: 0, height: 0 }, function() {}, function() {}); } catch (e) {}
+}
+function npInlineStartSync() { npInlineStopSync(); _npLastRectKey = ''; npInlineSyncRect(); try { _npRectTimer = setInterval(npInlineSyncRect, 500); } catch (e) {} }
+function npInlineStopSync() { if (_npRectTimer) { try { clearInterval(_npRectTimer); } catch (e) {} _npRectTimer = null; } }
+/* O vídeo embutido confirmou que está tocando: some o overlay de
+   "Iniciando..." da caixa do player e a pílula vira AO VIVO. */
+function npInlineOnPlaying(it) {
+  try {
+    var ovB = activeOv(); if (ovB) ovB.classList.add('hide');
+    hideOvActions();
+    setPill('ok', (it && it.type === 'live') ? 'AO VIVO' : 'REPRODUZINDO');
+  } catch (e) {}
+}
+/* A tela cheia devolveu a sessão (MODE_EVENT do plugin): a interface
+   do app volta (sai o np-on), a view pequena assume e a sincronia do
+   retângulo recomeça — tudo sem nova conexão com o servidor. */
+function npOnModeEvent(ev, it, myNp) {
+  if (myNp !== st.playId) return;
+  if (ev.mode === 'inline') {
+    st._npInline = true;
+    npHideUI();
+    npInlineOnPlaying(it);
+    npInlineStartSync();
+    try { diagLog('NATIVO', 'saiu da tela cheia para o PLAYER PEQUENO — mesma sessão, sem reconectar — ' + diagItemLabel(it)); } catch (e) {}
+  }
+}
+/* Promove a sessão embutida para a tela cheia (a PlayerActivity anexa
+   a MESMA sessão, sem recarregar o stream). */
+function npToFullscreen() {
+  if (!st._npActive || !st._npInline) return false;
+  if (!window.ExoPlayer || !window.ExoPlayer.toFullscreen) return false;
+  var it = st._npItem;
+  try {
+    window.ExoPlayer.toFullscreen(function() {
+      st._npInline = false;
+      npInlineStopSync();
+      if (it) npShowUI(it);
+      try { diagLog('NATIVO', 'player pequeno foi para a TELA CHEIA — mesma sessão, sem reconectar'); } catch (e) {}
+    }, function() {
+      try { diagLog('NATIVO', 'o plugin recusou a ida para a tela cheia a partir do player pequeno'); } catch (e) {}
+    });
+  } catch (e) { return false; }
+  return true;
+}
+
 function buildExtIntent(url) {
   if (!url || !/^https?:\/\//i.test(url)) return null;
   var clean = String(url).split('#')[0];
@@ -4552,6 +4791,10 @@ try {
 } catch (e) {}
 
 function goFs() {
+  /* v31: com a sessão no PLAYER PEQUENO nativo, "tela cheia" é promover
+     a mesma sessão para a PlayerActivity (sem reconectar) — a tela
+     cheia da WebView não tem vídeo nenhum para mostrar nesse caso. */
+  if (st._npActive && st._npInline) { if (npToFullscreen()) return; }
   var bx = activeBox();
   if (!bx) return;
   clearTimeout(st.syncFsTimer);
@@ -5051,6 +5294,9 @@ on('iFl', 'change', function(e) {
 });
 
 function stop() {
+  /* v31: o teardown libera a conexão do stream atual — marca o
+     instante por host para o cooldown de conexão (item 2). */
+  noteStreamClosed(st.pl || st.cur);
   /* v30: trocar de item ou sair cancela a reconexão automática pendente
      (o contador de rodadas quem zera é o toque novo no play — senão a
      rodada que está REABRINDO o item se cancelaria sozinha). */
@@ -5089,7 +5335,7 @@ var spdIdx = 2, fitContain = true;
 
 function play(it, ls, fs, fe, fromNp) {
   if (!it || !it.url) return;
-  if (!fe && !fromNp) { it._tries = 0; it._npSkipped = 0; it._npFs = 0; it._npTried = 0; if (!it._autoRound) { st._autoRounds = 0; st._pipPending = false; } it._autoRound = false; } /* toque novo no canal = orçamento novo de tentativas (v30: o toque novo também cancela a janelinha que estivesse armada de um failover anterior; a rodada automática, não); (v21: _npTried também zera — sem isso, depois da 1ª tentativa o tryNp nunca mais tentava o ExoPlayer naquele item); a retentativa passa o motor e mantém; o retorno do nativo (fromNp) não zera o _npSkipped. v30: a rodada da reconexão automática (_autoRound) NÃO zera o contador de rodadas — é ele que impede o loop infinito */
+  if (!fe && !fromNp) { it._tries = 0; it._npSkipped = 0; it._npFs = 0; it._npTried = 0; if (!it._autoRound) { st._autoRounds = 0; st._pipPending = false; st._openIdNow = (st._openIdNow || 0) + 1; st._playingSince = 0; st._budgetRenewedFor = 0; } it._openId = st._openIdNow || 0; it._autoRound = false; } /* toque novo no canal = orçamento novo de tentativas (v30: o toque novo também cancela a janelinha que estivesse armada de um failover anterior; a rodada automática, não); (v21: _npTried também zera — sem isso, depois da 1ª tentativa o tryNp nunca mais tentava o ExoPlayer naquele item); a retentativa passa o motor e mantém; o retorno do nativo (fromNp) não zera o _npSkipped. v30: a rodada da reconexão automática (_autoRound) NÃO zera o contador de rodadas — é ele que impede o loop infinito. v31: o toque novo também carimba a abertura (it._openId) — é a ela que o contador de rodadas do scheduleAutoRetry pertence */
   st._reloadTried = false;
   stop();
   st.playId = (st.playId || 0) + 1;
@@ -5169,7 +5415,22 @@ function showSlow(failType) {
     it._npTried = 1; /* nativo já tentado neste toque: o showSlow não tenta de novo */
     it._npFs = !!fs;
     try { upFav(); } catch (e) {}
-    if (npPlay(it, resumeAt * 1000, true)) return;
+    if (npPlaySmart(it, resumeAt * 1000, !!fs, true)) return;
+    it._npSkipped = 1; /* o show() falhou na hora: segue o HTML5 */
+  }
+
+  /* v31: servidor na MEMÓRIA (o HLS levou 403 no manifesto nele — o
+     caso do vokis.online no log da v30): abre DIRETO no player nativo,
+     sem queimar ~20s no ciclo HLS→TS→NATIVE a cada abertura. Se o
+     show() falhar na hora, segue o ciclo HTML5 de sempre; se o nativo
+     falhar depois de aberto, o npHtml5Fallback/npFallback cicla como
+     em qualquer abertura (e o HLS voltando a tocar desmarca o host). */
+  if (!fe && !fromNp && !it._npSkipped && isNativeHost(it.url) && npAvailable()) {
+    it._npTried = 1;
+    it._npFs = !!fs;
+    try { upFav(); } catch (e) {}
+    try { diagLog('PLAYER', 'servidor na memória (HLS 403): abrindo DIRETO no player nativo — ' + diagItemLabel(it)); } catch (e) {}
+    if (npPlaySmart(it, resumeAt * 1000, !!fs, true)) return;
     it._npSkipped = 1; /* o show() falhou na hora: segue o HTML5 */
   }
 
@@ -5213,7 +5474,7 @@ function showSlow(failType) {
     it._npTried = 1;
     it._npFs = !!fs;
     try { upFav(); } catch (e) {}
-    if (npPlay(it, resumeAt * 1000, true)) return;
+    if (npPlaySmart(it, resumeAt * 1000, !!fs, true)) return;
     it._npSkipped = 1; /* o show() falhou na hora: segue o HTML5 */
   }
 
@@ -5221,7 +5482,7 @@ function showSlow(failType) {
     it._npTried = 1; /* nativo já tentado neste toque: o showSlow não tenta de novo */
     it._npFs = !!fs;
     try { upFav(); } catch (e) {}
-    if (npPlay(it, resumeAt * 1000, true)) return;
+    if (npPlaySmart(it, resumeAt * 1000, !!fs, true)) return;
     it._npSkipped = 1; /* o show() falhou na hora: segue o HTML5 */
   }
 
@@ -5261,7 +5522,8 @@ function showSlow(failType) {
   v.onwaiting = function() { setPill('warn', 'BUFFER'); };
   v.onplaying = function() {
     started = true;
-    st._autoRounds = 0; /* v30: começou a tocar de verdade — o orçamento de reconexão automática renova */
+    noteSustainedPlay(); /* v31: o orçamento de rodadas só renova com reprodução contínua de 15s+ (um 'playing' de relance seguido de corte NÃO renova — bug do "1/3" repetido) */
+    if (eg === 'hls') unmarkNativeHost(it.url); /* v31: o HLS voltou a tocar neste servidor — a memória de nativo-direto perde o sentido */
     try { pipMaybeEnterHtml5(); } catch (e) {} /* v30: janelinha armada atravessou o failover e o vídeo começou no HTML5 */
     tryResumeSeek();
     clearTimeout(st.tm);
@@ -5288,9 +5550,13 @@ function showSlow(failType) {
     if (isV) { it._resumeAt = 0; clearResumeFor(it); onVodEnded(it, 'html5'); } /* v25: terminou → nada de retomar posição velha numa reabertura */
   };
 
-  /* Filmes/séries (.mp4) de servidor lento demoram mais para começar a carregar do que um canal ao vivo:
-     dar 15s para VOD em vez de 5s, senão o recarregamento descarta o que já foi baixado e o filme fica
-     reiniciando o carregamento (lento, "INSTÁVEL", "travado") em vez de só terminar de carregar. */
+  /* v31 (item 4): o primeiro prazo é de ~8s SEM NENHUM dado
+     (readyState < 2) — no log da v30 uma tentativa HLS ficou 15s muda
+     antes de qualquer reação. O prazo antigo de 15s para VOD existia
+     para não descartar o progresso de servidores lentos, mas ele só
+     dispara quando NÃO chegou nada (readyState < 2): carregamento com
+     progresso (readyState >= 2, ainda sem 'playing') quem vigia é o
+     st.wd abaixo, sem descartar o que já baixou. */
   st.tm = setTimeout(function() {
     if (myPlay !== st.playId) return;
     if (v.readyState < 2) {
@@ -5300,11 +5566,11 @@ function showSlow(failType) {
         /* filme .mp4/.mkv não começou a carregar: recarrega a fonte uma vez antes de desistir */
         st._reloadTried = true;
         try { v.load(); var pr = v.play(); if (pr && pr.catch) pr.catch(function() {}); } catch (e) {}
-        st.tm = setTimeout(function() { if (myPlay !== st.playId) return; if (v.readyState < 2) showSlow(noStartT); }, isV ? 15000 : 5000);
+        st.tm = setTimeout(function() { if (myPlay !== st.playId) return; if (v.readyState < 2) showSlow(noStartT); }, isV ? 8000 : 5000);
       }
       else showSlow(noStartT);
     }
-  }, isV ? 15000 : 5000);
+  }, isV ? 8000 : 5000);
 
   if (eg === 'hls' && window.Hls && Hls.isSupported()) {
     var isLive = it.type === 'live';
@@ -5341,6 +5607,10 @@ function showSlow(failType) {
       if (!d || !d.fatal || myPlay !== st.playId || !st.hls) return;
       /* v28: erro fatal de REDE do HLS vai para o log da tela com o status HTTP quando houver */
       if (d.type === Hls.ErrorTypes.NETWORK_ERROR) { try { diagLog('REDE', 'HLS ' + (d.details || 'erro de rede') + ' — HTTP ' + ((d.response && d.response.code) || 'sem resposta') + ' em ' + diagItemLabel(it)); } catch (e) {} }
+      /* v31: 403 no MANIFESTO = este servidor barra o HLS (só o nativo
+         toca nele): marca o host — as próximas aberturas vão direto ao
+         player nativo, sem perder ~20s ciclando os motores. */
+      if (d.details === 'manifestLoadError' && d.response && d.response.code === 403) markNativeHost(it.url);
       /* erro de mídia: recupera sem reiniciar tudo; erro de rede: troca o motor (no máximo 2 vezes) */
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { try { st.hls.recoverMediaError(); return; } catch (e) {} }
       /* v24: hls.js com URL de ARQUIVO (não é .m3u8) é motor condenado — o
@@ -5966,8 +6236,11 @@ function futHomeCard(ev, leagueName, leagueId) {
     b.appendChild(ch);
   }
   b.onclick = function() {
+    /* v31: com canal, abre o canal DESTE jogo; sem canal confiante,
+       avisa na hora (antes o toque só trocava de seção — parecia toque
+       morto para quem já estava vendo os jogos). */
     if (fc) playFutChannel(fc.ch);
-    else setSection('futebol');
+    else toast('O canal deste jogo não está na sua lista.');
   };
   return b;
 }
@@ -6175,6 +6448,12 @@ function futGameRow(ev, leagueId) {
     wrap.appendChild(chipRow);
     row.style.cursor = 'pointer';
     row.onclick = function() { playFutChannel(fc.ch); };
+  } else {
+    /* v31: sem canal confiante para ESTE jogo, o cartão responde com o
+       aviso — antes não tinha onclick nenhum (toque morto, relato do
+       usuário: "os cartões de jogo não respondem ao toque"). */
+    row.style.cursor = 'pointer';
+    row.onclick = function() { toast('O canal deste jogo não está na sua lista.'); };
   }
   return wrap;
 }
@@ -6439,6 +6718,14 @@ function openLiveChannel(ch, ls) {
      que chama stop()), st.pl ainda aponta para ele mas o vídeo está parado: nesse
      caso toca de novo em vez de só tentar a tela cheia num vídeo parado. */
   var vLive = $('vid');
+  /* v31: o canal já está tocando na sessão NATIVA (player pequeno ou
+     tela cheia): o 2º toque promove o player pequeno para a tela cheia
+     — NUNCA reabre o canal (num painel de 1 conexão, reabrir derruba
+     a sessão que está tocando). */
+  if (st._npActive && st._npItem && st._npItem.url === ch.url && st._npStarted) {
+    if (st._npInline) npToFullscreen();
+    return;
+  }
   var alreadyPlaying = st.cur && st.cur.url === ch.url && st.pl && st.pl.url === ch.url
     && vLive && !vLive.paused && !vLive.ended && vLive.readyState >= 2;
   if (alreadyPlaying) { goFs(); return; }
@@ -8060,6 +8347,23 @@ function npPip(quiet, fromPending) {
       var okP = false, msg = '';
       try { var r = (typeof res === 'string') ? JSON.parse(res) : res; okP = !!(r && (r.success === true || r.success === 'true')); msg = (r && r.message) || ''; } catch (e) {}
       if (!okP) {
+        /* v31: durante a ABERTURA da tela nativa (antes do primeiro
+           STATE), a recusa TRANSITÓRIA não é recusa — é a corrida
+           normal: ao abrir a PlayerActivity, a MainActivity dispara
+           'pause' + visibilitychange, o autoPip chamava o
+           createPIPMode com a tela ainda subindo e o log gravava
+           "janelinha recusada: o player nativo nao esta aberto" a
+           CADA abertura (log da v30). Antes do primeiro STATE, a
+           recusa transitória (ainda não abriu / não começou / sem
+           primeiro plano / fechando) só reagenda (se veio do pendente)
+           ou é ignorada em silêncio (se veio do autoPip). Recusa
+           DEFINITIVA (sem suporte, permissão desligada) cai no fluxo
+           normal mesmo na abertura: é negação de verdade e o usuário
+           que tocou no botão merece a resposta. */
+        if (st._npActive && !st._npSawState && /ainda n[ãa]o come[çc]ou|n[ãa]o est[áa] aberto|primeiro plano|est[áa] fechando/i.test(msg)) {
+          if (fromPending) { st._pipPending = true; try { diagLog('PIP', 'vídeo ainda não começou — pedido reagendado'); } catch (e) {} }
+          return;
+        }
         /* v28: a janelinha foi pedida ANTES de o video comecar (o PiP via
            nativo abre o player e pede a janelinha quando ele confirma) e
            o plugin recusou com "ainda nao comecou a tocar": NAO e uma
@@ -8166,7 +8470,14 @@ function pipMaybeEnterHtml5() {
 }
 function togglePip() {
   try {
-    if (st._npActive) { return npPip(false); }
+    if (st._npActive) {
+      /* v31: no player pequeno não há Activity para a janelinha — o
+         pedido promove a MESMA sessão para a tela cheia e fica armado:
+         quando o nativo confirmar que está tocando, o pipMaybeEnter
+         engata a janelinha por ele. */
+      if (st._npInline) { st._pipPending = true; if (npToFullscreen()) return true; st._pipPending = false; }
+      return npPip(false);
+    }
     if (document.pictureInPictureElement) { document.exitPictureInPicture(); return true; }
     var v = activeVid();
     /* HTML5 com PiP de verdade (navegador/Chrome): usa o do próprio vídeo. */
@@ -8185,7 +8496,11 @@ function togglePip() {
    se já estiver nele, e sem abrir se o vídeo estiver pausado/parado). */
 function autoPip() {
   try {
-    if (st._npActive) { npPip(true); return; }
+    /* v31: com a tela nativa ainda ABRINDO (sem o primeiro STATE), o
+       'pause' é a própria subida da PlayerActivity — não é o usuário
+       saindo do app: não pede janelinha (era a origem do ruído
+       "recusada" a cada abertura). */
+    if (st._npActive) { if (!st._npSawState) return; npPip(true); return; }
     var v = activeVid();
     if (!v || v.paused || v.ended) return;
     if (document.pictureInPictureElement) return;
@@ -9147,6 +9462,12 @@ on('bTopDl', 'click', openDownloads);
 on('bTopMulti', 'click', openMulti);
 
 (function() {
+  /* v31: registra o User-Agent que a WebView está usando de verdade.
+     Painéis Xtream costumam barrar o UA padrão da WebView (o token
+     "; wv)") — a preferência OverrideUserAgent do config.xml troca
+     esse UA pelo mesmo UA de navegador que o player nativo usa; esta
+     linha é a prova no log de qual UA está valendo no aparelho. */
+  try { diagLog('APP', 'User-Agent da WebView: ' + String(navigator.userAgent || '')); } catch (e) {}
   /* v22: guarda anti-crash — se o app morreu com o player nativo
      subindo, o guard ficou gravado: desliga o nativo e avisa. */
   try { npBootGuardCheck(); } catch (e) {}
