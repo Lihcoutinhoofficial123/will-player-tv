@@ -116,6 +116,19 @@ module.exports = {
     showInline: function (parameters, successCallback, errorCallback) {
         cordova.exec(successCallback, errorCallback, "ExoPlayer", "showInline", [parameters]);
     },
+    /* v34: attach PREGUICOSO (lazy) da sessao de tela cheia no player
+       pequeno. Chamado pelo app SOMENTE no momento do Voltar (a
+       PlayerActivity consulta o app via MODE_EVENT 'back' antes de
+       fechar): o plugin confere que e a MESMA sessao viva (regra da
+       v31: player nao-IDLE, URL igual), registra o anexador NA HORA e
+       fecha a tela em modo detach — a sessao continua no pequeno SEM
+       nenhuma carga nova. Erro = a sessao nao e a mesma (o app cai no
+       close() de sempre). Na abertura, nada disto existe: o show() de
+       tela cheia nao registra anexador nenhum (a ancora pre-registrada
+       da v32 foi abolida). */
+    attachInline: function (parameters, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "attachInline", [parameters]);
+    },
     setInlineRect: function (rect, successCallback, errorCallback) {
         cordova.exec(successCallback, errorCallback, "ExoPlayer", "setInlineRect", [rect]);
     },
