@@ -2943,9 +2943,17 @@ function npShowStream(it, myNp, first, seekMs, inline) {
       controller: { streamTitle: it.name || 'X Pro', streamDescription: it.category || '', controlIcons: {} }
     };
     if (inline) { showParams.rect = npInlineRect() || { x: 0, y: 0, width: 0, height: 0 }; showParams.returnToInline = true; }
-    /* v33: o show() de tela cheia NUNCA manda returnToInline — a
-       âncora da v32 foi removida (ver npPlay); returnToInline só
-       existe no showInline acima, como na v31. */
+    /* v34: o show() de tela cheia NUNCA manda returnToInline e o
+       plugin NAO registra anexador nenhum na abertura — a ancora
+       pre-registrada da v32 foi abolida (com ela, todo stream morreu
+       com 403 aos ~4s; sem ela, a abertura volta a ser a da v31). A
+       continuacao no player pequeno virou PREGUICOSA (lazy): no
+       Voltar, a PlayerActivity consulta o app (MODE_EVENT 'back') e
+       so entao, havendo caixa de mini no contexto (st._npAnchor,
+       flag SO do JS — nao sai do aparelho), o app pede o attachInline
+       ao plugin: mesma sessao viva, zero carga nova. O returnToInline
+       so existe no showInline acima (quem NASCE no pequeno), como na
+       v31. */
     /* A chamada é feita NO OBJETO (window.ExoPlayer.show/showInline),
        nunca por referência solta: uma função destacada perde o `this`
        e quebra qualquer implementação do plugin que o use. */
@@ -2959,9 +2967,10 @@ function npShowStream(it, myNp, first, seekMs, inline) {
       /* v31: toque no botão ⛶ da view embutida = ir para a tela cheia
          com a mesma sessão. */
       if (ev.eventType === 'INLINE_TAP_EVENT') { try { npToFullscreen(); } catch (e) {} return; }
-      /* v33 (diagnóstico): o plugin emite LOAD_EVENT a CADA prepare()
-         do player nativo — a linha CARGA com a superfície é a prova
-         contável de quantas cargas cada abertura fez. */
+      /* v34 (diagnóstico herdado da v33): o plugin emite LOAD_EVENT a
+         CADA prepare() do player nativo — a linha CARGA com a
+         superfície é a prova contável de quantas cargas cada abertura
+         fez (e de que o attach do Voltar faz ZERO). */
       if (ev.eventType === 'LOAD_EVENT') { try { diagLog('CARGA', 'NATIVO preparou o stream (' + (ev.surface || '?') + ') — host ' + String(ev.url || '').replace(/^[a-z]+:\/\//i, '').split('/')[0] + ' — ' + diagItemLabel(it)); } catch (e) {} return; }
       if (ev.eventType === 'TIMEUPDATE_EVENT' && ev.position != null) {
         if (!_dlgPlay) { _dlgPlay = true; try { diagLog('NATIVO', 'tocando — primeiro TIMEUPDATE (posição ' + Math.round((+ev.position || 0) / 1000) + 's)'); } catch (e) {} }
@@ -3047,10 +3056,12 @@ function npShowStream(it, myNp, first, seekMs, inline) {
       try { logAppError('native_error', it.name, 'show(): ' + npShowErr); } catch (e2) {}
       npClose(false); if (first) npHtml5Fallback(it); else npFallback(it, npShowErr);
     };
-    /* v33 (diagnóstico): cada chamada que CARREGA o stream no nativo
-       vira uma linha CARGA no log — somando com o LOAD_EVENT que o
-       plugin emite a cada prepare(), o próximo log mostra a contagem
-       exata de cargas por abertura (prova da carga única). */
+    /* v34 (diagnóstico herdado da v33): cada chamada que CARREGA o
+       stream no nativo vira uma linha CARGA no log — somando com o
+       LOAD_EVENT que o plugin emite a cada prepare(), o próximo log
+       mostra a contagem exata de cargas por abertura (prova da carga
+       única) e por attach (o attachInline NÃO chama show/showInline:
+       nenhuma linha CARGA pode nascer dele). */
     try { diagLog('CARGA', (inline ? 'NATIVO/PLAYER PEQUENO — showInline' : 'NATIVO/TELA CHEIA — show') + ' — ' + diagItemLabel(it)); } catch (e) {}
     if (inline && window.ExoPlayer.showInline) window.ExoPlayer.showInline(showParams, _npOkCb, _npErrCb);
     else window.ExoPlayer.show(showParams, _npOkCb, _npErrCb);
@@ -3071,7 +3082,7 @@ function npPlay(it, resumeMs, first, force) {
   st._npStarted = 0; st._npWait = 0; /* v22: vigia de partida (ver npStartWatch) */
   st._npSawState = false; st._npRepreparing = false; /* v31: fase de abertura (PiP) + repreparo com cooldown */
   st._npInline = false; /* v31: esta abertura é na tela cheia (a embutida tem o npPlayInline) */
-  st._npAnchor = false; /* v33: sessão que nasce na tela cheia NÃO tem âncora — restaurado da v31. A âncora da v32 (returnToInline no show() + anexador registrado na abertura) é a suspeita nº 1 da regressão em que todo stream morria com 403 aos ~4s; a âncora só existe para quem NASCE no player pequeno (npPlayInline). No Voltar, a sessão de tela cheia fecha e a tela de detalhe/canais reabre SEM o mini tocando (o playback vivo é a prioridade nº 1) */
+  st._npAnchor = npAnchorWanted(it); /* v34: a decisão de âncora pelo contexto continua calculada aqui, mas virou flag SO DO JS — ela NÃO é enviada ao plugin na abertura (o show() vai sem returnToInline e nenhum anexador é registrado, como na v31). Ela só é consultada no momento do Voltar, quando a PlayerActivity avisa o app (MODE_EVENT 'back'): com caixa de mini no contexto, o app pede o attach preguicoso (attachInline) e a MESMA sessão continua no player pequeno; sem caixa, fecha de verdade. */
   st._npInPip = false; /* v32 (item 6): sessão nova — ainda não entrou na janelinha */
   npShowUI(it);
   /* v22: guarda anti-crash — gravada ANTES do show(); se o app morrer
@@ -3150,10 +3161,31 @@ function npInlineWanted(it, wantFs) {
   if (!npInlineSupported()) return false;
   try { return st.screen === 'app' && st.sec === 'live' && !st.vodMode && !!$('vid'); } catch (e) { return false; }
 }
-/* v33: a função npAnchorWanted da v32 foi REMOVIDA junto com a
-   âncora das sessões nascidas na tela cheia (regressão dos 403 aos
-   ~4s — ver npPlay). A âncora restante é a da v31: npPlayInline
-   marca st._npAnchor = true ao nascer no player pequeno. */
+/* v34: a sessão que NASCE na tela cheia deve poder VOLTAR para o
+   player pequeno no Voltar — mas a âncora NÃO nasce mais com ela.
+   Esta função só decide, pelo CONTEXTO da abertura, se existe uma
+   caixa de mini atrás da tela cheia (ao vivo na seção Ao Vivo: o
+   <video> da tela de canais; VOD no detalhe: o vidVod) e grava a
+   resposta numa flag do JS (st._npAnchor). A flag não sai do
+   aparelho: o show() vai sem returnToInline e o plugin não registra
+   nada na abertura (na v32 a âncora pré-registrada coincidiu com
+   TODOS os streams morrendo de 403 aos ~4s; a abertura da v34 é a
+   da v31). No Voltar, a PlayerActivity consulta o app
+   (MODE_EVENT 'back' em npOnModeEvent) e a flag decide: attach
+   preguicoso na mesma sessão ou fechamento de verdade. Fora desses
+   contextos não há caixa de mini visível — sem âncora, o Voltar
+   fecha como sempre. Arquivo local (gravação/download solto) idem:
+   não há tela de detalhe atrás dele. No modo de teste das
+   Configurações, idem. */
+function npAnchorWanted(it) {
+  if (!it || _npTestMode) return false;
+  if (!npInlineSupported()) return false;
+  if (it._local || isLocalUrl(it.url)) return false;
+  try {
+    if (it.type === 'live') return st.screen === 'app' && st.sec === 'live';
+    return !!st.vodMode; /* filme/episódio/catch-up abertos do detalhe */
+  } catch (e) { return false; }
+}
 /* Ponto único de entrada no nativo: na tela de canais, canal ao vivo
    sem pedido de tela cheia abre EMBUTIDO; o resto abre na tela cheia
    de sempre. first segue a semântica do npPlay (true = se falhar
@@ -3246,6 +3278,31 @@ function npOnModeEvent(ev, it, myNp) {
   if (ev.mode === 'pip-exit') {
     st._npInPip = false;
     try { diagLog('PIP', 'saiu da janelinha — expandiu de volta para a tela cheia do app'); } catch (e) {}
+    return;
+  }
+  /* v34: o Voltar chegou na PlayerActivity e ela CONSULTA o app
+     antes de fechar (a âncora pré-registrada da v32 foi abolida —
+     na abertura não se registra nada no plugin). A decisão é do
+     contexto: havendo caixa de mini atrás (st._npAnchor, flag só do
+     JS) e a sessão viva na tela cheia, o app pede o attach
+     PREGUICOSO da MESMA sessão (attachInline — o plugin confere a
+     sessão pela regra da v31, registra o anexador na hora e fecha a
+     tela em modo detach; o MODE_EVENT 'inline' logo abaixo recebe a
+     sessão no pequeno). Sem caixa de mini — ou se o plugin recusar
+     o attach (a sessão não é a mesma) — o app fecha de verdade pelo
+     close() de sempre. Se o app não responder, a Activity fecha
+     sozinha na janela de graça dela: o Voltar nunca fica preso. */
+  if (ev.mode === 'back') {
+    try {
+      if (st._npAnchor && st._npActive && !st._npInline && window.ExoPlayer && window.ExoPlayer.attachInline) {
+        try { diagLog('NATIVO', 'Voltar na tela cheia — continuando no PLAYER PEQUENO (attach preguicoso, sem nova carga) — ' + diagItemLabel(it)); } catch (e) {}
+        window.ExoPlayer.attachInline({ url: it.url || '' }, function() {}, function() {
+          try { window.ExoPlayer.close(function() {}, function() {}); } catch (e) {}
+        });
+      } else {
+        window.ExoPlayer.close(function() {}, function() {});
+      }
+    } catch (e) { try { window.ExoPlayer.close(function() {}, function() {}); } catch (e2) {} }
     return;
   }
   if (ev.mode === 'inline') {
@@ -5692,7 +5749,7 @@ function showSlow(failType) {
       fragLoadingRetryDelay: 400,
       manifestLoadingRetryDelay: 400
     });
-    try { diagLog('CARGA', 'HTML5/HLS — fonte atribuída ao elemento da WebView — ' + diagItemLabel(it)); } catch (e) {} /* v33: contagem de cargas por abertura */
+    try { diagLog('CARGA', 'HTML5/HLS — fonte atribuída ao elemento da WebView — ' + diagItemLabel(it)); } catch (e) {} /* v34: contagem de cargas por abertura (herdado da v33) */
     st.hls.loadSource(it.url);
     st.hls.attachMedia(v);
     st.hls.on(Hls.Events.MANIFEST_PARSED, function() {
@@ -5728,12 +5785,12 @@ function showSlow(failType) {
     );
     try { st.ts.on(mpegts.Events.ERROR, function() { if (myPlay !== st.playId) return; if (isV && tryNp(it, resumeAt * 1000)) { ovB.classList.add('hide'); hideOvActions(); hideOvExtLink(); return; } if (jumpNativeNoStart()) return; if (!retry('native')) showSlow(noStartT); }); } catch (e) {}
     st.ts.attachMediaElement(v);
-    try { diagLog('CARGA', 'HTML5/TS — fonte atribuída ao elemento da WebView (mpegts) — ' + diagItemLabel(it)); } catch (e) {} /* v33: contagem de cargas por abertura */
+    try { diagLog('CARGA', 'HTML5/TS — fonte atribuída ao elemento da WebView (mpegts) — ' + diagItemLabel(it)); } catch (e) {} /* v34: contagem de cargas por abertura (herdado da v33) */
     st.ts.load();
     var p2 = st.ts.play();
     if (p2 && p2.catch) p2.catch(function() {});
   } else {
-    try { diagLog('CARGA', 'HTML5/ELEMENTO — src atribuído direto ao <video> da WebView — ' + diagItemLabel(it)); } catch (e) {} /* v33: contagem de cargas por abertura */
+    try { diagLog('CARGA', 'HTML5/ELEMENTO — src atribuído direto ao <video> da WebView — ' + diagItemLabel(it)); } catch (e) {} /* v34: contagem de cargas por abertura (herdado da v33) */
     v.src = it.url;
     /* carrega de forma explícita: o stop() anterior chama v.load() para zerar o elemento,
        e sem este load() o novo src pode não começar a carregar no WebView (filme fica no "Iniciando...") */
