@@ -1,0 +1,102 @@
+/*global cordova, module*/
+/*
+ Will Player TV — plugin nativo proprio (willplayer-native).
+
+ Ponte JS do player nativo: expoe EXATAMENTE os mesmos metodos do antigo
+ cordova-plugin-media3 (o app continua chamando window.ExoPlayer sem saber
+ da troca). Quem toca o video e a PlayerActivity (Activity de tela cheia
+ com Media3 ExoPlayer), nao mais um Dialog.
+
+ Contrato de eventos do show() (callback de sucesso, persistente):
+   {eventType: 'TIMEUPDATE_EVENT', position}              (a cada ~1s)
+   {eventType: 'STATE_CHANGED_EVENT', playbackState, duration, position,
+    playWhenReady, bufferPercentage, videoWidth, videoHeight}
+   {eventType: 'TIMELINE_EVENT', periodDuration0, ...}
+   {eventType: 'PLAYER_ERROR_EVENT', errorType, errorMessage}
+   {eventType: 'STOP_EVENT', position, duration}          (a tela fechou:
+    Voltar do usuario ou close() — o app salva o "continuar assistindo")
+*/
+module.exports = {
+    show: function (parameters, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "show", [parameters]);
+    },
+    setStream: function (url, controller, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setStream", [url, controller]);
+    },
+    playPause: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "playPause", []);
+    },
+    stop: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "stop", []);
+    },
+    seekTo: function (milliseconds, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "seekTo", [milliseconds]);
+    },
+    seekBy: function (milliseconds, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "seekBy", [milliseconds]);
+    },
+    getState: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "getState", []);
+    },
+    showController: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "showController", []);
+    },
+    hideController: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "hideController", []);
+    },
+    setController: function (controller, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setController", [controller]);
+    },
+    close: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "close", []);
+    },
+    setZIndex: function (zIndex, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setZIndex", [zIndex]);
+    },
+    play: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "play", []);
+    },
+    pause: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "pause", []);
+    },
+    subTitleOff: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "subTitleOff", []);
+    },
+    setSubtitleTrack: function (index, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setSubtitleTrack", [index]);
+    },
+    setAudioTrack: function (index, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setAudioTrack", [index]);
+    },
+    setSubtitleStyle: function (subtitle_color, subtitle_background, edgeColor, edgeType, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setSubtitleStyle", [subtitle_color, subtitle_background, edgeColor, edgeType]);
+    },
+    setAspectRatio: function (aspectRatio, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setAspectRatio", [aspectRatio]);
+    },
+    isPipModeSupported: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "isPipModeSupported", []);
+    },
+    createPIPMode: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "createPIPMode", []);
+    },
+    isPipMode: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "isPipMode", []);
+    },
+    getDuration: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "getDuration", []);
+    },
+    getCurrentPosition: function (successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "getCurrentPosition", []);
+    },
+    setPlaybackSpeed: function (speed, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "setPlaybackSpeed", [speed]);
+    },
+    /* Abre a URL num player externo (VLC, MX Player...) via Intent
+       ACTION_VIEW no Java, com try/catch de ActivityNotFoundException —
+       sucesso = o player abriu; erro = nenhum player externo instalado
+       (o JS avisa e o app NAO fecha). Mesmo comportamento da v26. */
+    openExternal: function (url, successCallback, errorCallback) {
+        cordova.exec(successCallback, errorCallback, "ExoPlayer", "openExternal", [url]);
+    }
+};
