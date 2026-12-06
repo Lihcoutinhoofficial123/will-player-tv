@@ -4,6 +4,9 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
 
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
@@ -22,6 +25,7 @@ import androidx.media3.exoplayer.ExoPlaybackException;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.media3.ui.PlayerView;
 
 import org.json.JSONObject;
 
@@ -120,10 +124,25 @@ public class NativePlayerCore {
             public void onVideoSizeChanged(VideoSize videoSize) {
                 /* Assim que o tamanho REAL do vídeo chega, reafirma o
                    FIT na view anexada — a proporção certa entra de uma
-                   vez, sem o esticar-passageiro do estado inicial. */
+                   vez, sem o esticar-passageiro do estado inicial.
+                   v38: na view EMBUTIDA quem manda na geometria é o
+                   fitInlineView (o letterbox no LayoutParams da
+                   própria view, com a rotação do stream contada) —
+                   reafirmar o FIT nela religaria a conta do
+                   AspectRatioFrameLayout do Media3, que ignora a
+                   rotação (ver fitInlineView). Na tela cheia segue o
+                   FIT de sempre, intocado. */
                 try {
-                    if (PlayerSession.attachedView != null) {
-                        PlayerSession.attachedView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+                    PlayerView attached = PlayerSession.attachedView;
+                    if (attached != null) {
+                        if (attached == PlayerSession.inlineView) {
+                            View parent = (View) attached.getParent();
+                            fitInlineView(attached,
+                                    parent != null ? parent.getWidth() : 0,
+                                    parent != null ? parent.getHeight() : 0);
+                        } else {
+                            attached.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+                        }
                     }
                 } catch (Throwable ignored) {}
                 updateSnapshot();
@@ -139,6 +158,90 @@ public class NativePlayerCore {
     }
 
     public static boolean hasPlayer() { return player != null; }
+
+    /* ------------------------------------------------------------------ */
+    /* v38: encaixe EXATO da view embutida no quadradinho do player       */
+    /* pequeno (a caixa do detalhe / da tela de canais)                    */
+    /* ------------------------------------------------------------------ */
+
+    /* A geometria da superfície embutida NÃO pode depender do
+       AspectRatioFrameLayout do Media3. Provado no bytecode do
+       media3-ui 1.8.0: PlayerView.updateAspectRatio() calcula a razão
+       como largura × pixelWidthHeightRatio ÷ altura — a ROTAÇÃO do
+       stream (VideoSize.unappliedRotationDegrees) não é lida em
+       NENHUM lugar do media3-ui; e o ComponentListener do PlayerView
+       ignora o evento de tamanho quando o player está IDLE. A
+       SurfaceView, por si, não preserva proporção: o compositor
+       estica o buffer para o retângulo da superfície. Resultado no
+       aparelho: a maioria dos filmes (16:9, sem rotação) encaixava
+       no quadradinho do detalhe, e os demais (com rotação, ou cuja
+       razão interna divergia) nasciam transpostos/deslocados dentro
+       da caixa — "não é todos, só alguns" (relato dele na v37).
+       O encaixe aqui é NOSSO e determinístico: a view embutida roda
+       em RESIZE_MODE_FILL (a superfície preenche a view, sem conta
+       de aspecto interna) e o LETTERBOX vai no LayoutParams da view,
+       centrado na caixa, calculado do VideoSize do player COM a
+       rotação (90°/270° transpoem a razão de exibição) e com a
+       razão de pixel. A view nunca passa da caixa nem sai do centro;
+       as faixas pretas são o fundo da própria caixa (preto, como o
+       placeholder). Sem tamanho de vídeo conhecido, a view ocupa a
+       caixa inteira. Chamado de duas pontas: applyInlineRect do
+       plugin (a caixa mudou) e onVideoSizeChanged (o vídeo mudou). */
+    public static void fitInlineView(PlayerView view, int boxW, int boxH) {
+        if (view == null) return;
+        if (boxW <= 0 || boxH <= 0) {
+            /* caixa ainda não medida neste caminho: usa a do pai */
+            try {
+                View parent = (View) view.getParent();
+                if (parent != null) { boxW = parent.getWidth(); boxH = parent.getHeight(); }
+            } catch (Throwable ignored) {}
+        }
+        if (boxW <= 0 || boxH <= 0) return;
+        int targetW = boxW, targetH = boxH;
+        try {
+            if (player != null) {
+                VideoSize vs = player.getVideoSize();
+                if (vs != null && vs.width > 0 && vs.height > 0) {
+                    double par = vs.pixelWidthHeightRatio > 0 ? vs.pixelWidthHeightRatio : 1.0;
+                    double dispW = vs.width * par;
+                    double dispH = vs.height;
+                    if (vs.unappliedRotationDegrees == 90 || vs.unappliedRotationDegrees == 270) {
+                        double t = dispW; dispW = dispH; dispH = t;
+                    }
+                    double aspect = dispW / dispH;
+                    if ((double) boxW / (double) boxH > aspect) {
+                        targetH = boxH;
+                        targetW = (int) Math.round(boxH * aspect);
+                    } else {
+                        targetW = boxW;
+                        targetH = (int) Math.round(boxW / aspect);
+                    }
+                    if (targetW < 1) targetW = 1;
+                    if (targetH < 1) targetH = 1;
+                    if (targetW > boxW) targetW = boxW;
+                    if (targetH > boxH) targetH = boxH;
+                }
+            }
+        } catch (Throwable ignored) {
+            targetW = boxW; targetH = boxH;
+        }
+        try {
+            android.view.ViewGroup.LayoutParams lp = view.getLayoutParams();
+            if (lp instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) lp;
+                if (flp.width != targetW || flp.height != targetH || flp.gravity != Gravity.CENTER) {
+                    flp.width = targetW;
+                    flp.height = targetH;
+                    flp.gravity = Gravity.CENTER;
+                    view.setLayoutParams(flp);
+                }
+            } else {
+                FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(targetW, targetH);
+                flp.gravity = Gravity.CENTER;
+                view.setLayoutParams(flp);
+            }
+        } catch (Throwable ignored) {}
+    }
 
     /* ------------------------------------------------------------------ */
     /* Carga do stream                                                     */

@@ -491,10 +491,24 @@ public class WillNativePlugin extends CordovaPlugin {
                 ((ViewGroup) inlineContainer.getParent()).removeView(inlineContainer);
             }
             inlineContainer = new FrameLayout(act);
+            /* v38: o contêiner absorve os toques que sobram na caixa
+               (as faixas do letterbox, fora da view já encaixada) —
+               antes quem absorvia era a própria PlayerView em
+               MATCH_PARENT; sem isto o toque vazaria para a WebView
+               atrás nas faixas pretas. Os filhos (a view e o botão
+               ⛶) recebem os toques deles primeiro, como sempre. */
+            inlineContainer.setClickable(true);
             inlineView = new PlayerView(act);
             inlineView.setUseController(true);
             inlineView.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
-            inlineView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+            /* v38: FILL, não FIT — quem carrega a proporção na view
+               embutida é o LayoutParams dela (NativePlayerCore.
+               fitInlineView, com a rotação do stream contada). Com
+               FIT, o AspectRatioFrameLayout do Media3 refazia a conta
+               por dentro (largura × razão-de-pixel ÷ altura, SEM a
+               rotação — bytecode do media3-ui 1.8.0) e a superfície
+               desalinhava em ALGUNS filmes dentro do quadradinho. */
+            inlineView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
             inlineContainer.addView(inlineView, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             /* Botao de expandir no canto da view pequena: o toque
@@ -526,6 +540,10 @@ public class WillNativePlugin extends CordovaPlugin {
         }
         inlineView.setPlayer(NativePlayerCore.ensurePlayer(act));
         PlayerSession.attachedView = inlineView;
+        /* v38: registra QUAL é a view embutida — o NativePlayerCore a
+           distingue da view da tela cheia para aplicar nela o encaixe
+           próprio (fitInlineView) a cada mudança de tamanho do vídeo. */
+        PlayerSession.inlineView = inlineView;
         inlineContainer.setVisibility(View.VISIBLE);
         inlineContainer.bringToFront();
         inlineAttached = true;
@@ -537,6 +555,7 @@ public class WillNativePlugin extends CordovaPlugin {
         try {
             if (inlineView != null) inlineView.setPlayer(null);
             if (PlayerSession.attachedView == inlineView) PlayerSession.attachedView = null;
+            if (PlayerSession.inlineView == inlineView) PlayerSession.inlineView = null; /* v38 */
             if (inlineContainer != null) {
                 inlineContainer.setVisibility(View.GONE);
                 if (inlineContainer.getParent() != null) {
@@ -570,6 +589,12 @@ public class WillNativePlugin extends CordovaPlugin {
         inlineContainer.setLayoutParams(lp);
         inlineContainer.setVisibility(View.VISIBLE);
         inlineContainer.bringToFront();
+        /* v38: a caixa (re)assentou neste retângulo — recalcula o
+           encaixe da view dentro dela com o tamanho de vídeo atual
+           (quando o tamanho do vídeo muda, quem recalcula é o
+           NativePlayerCore.onVideoSizeChanged; as duas pontas chamam
+           o mesmo fitInlineView). */
+        NativePlayerCore.fitInlineView(inlineView, w, h);
     }
 
     private boolean handleSetInlineRect(JSONArray data, final CallbackContext callbackContext) {
@@ -673,6 +698,28 @@ public class WillNativePlugin extends CordovaPlugin {
     private boolean handleToFullscreen(final CallbackContext callbackContext) {
         final PlayerActivity existing = PlayerSession.activity;
         if (existing != null && !existing.isFinishing()) {
+            /* v38: se a Activity está na JANELINHA (PiP vindo do gesto
+               Home/onUserLeaveHint) e o app pede a tela cheia, o
+               retorno seco a deixaria presa no canto: um intent
+               attach-only com REORDER_TO_FRONT traz a task para a
+               frente e o sistema tira a Activity do PiP — ela expande
+               DIRETO para a tela cheia (a Activity é singleTop:
+               recebe onNewIntent, sem instância nova e sem recarga).
+               Fora do PiP, o retorno de sempre (a tela cheia já é
+               ela mesma). */
+            if (existing.isInPip()) {
+                final Activity act = cordova.getActivity();
+                act.runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        try {
+                            Intent intent = new Intent(act, PlayerActivity.class);
+                            intent.putExtra(PlayerActivity.EXTRA_ATTACH_ONLY, true);
+                            intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                            act.startActivity(intent);
+                        } catch (Throwable ignored) {}
+                    }
+                });
+            }
             callbackContext.success();
             return true;
         }

@@ -30,6 +30,13 @@ public class PlayerSession {
        vídeo chega. Quem anexa registra; quem desanexa limpa. */
     public static volatile PlayerView attachedView;
 
+    /* v38: a view EMBUTIDA (player pequeno) em si, quando é ela a
+       anexada — o NativePlayerCore a distingue da view da tela cheia
+       para aplicar nela o encaixe próprio (fitInlineView: letterbox
+       no LayoutParams, com a rotação do stream) em vez de reafirmar
+       o FIT do Media3. Quem anexa registra; quem desanexa limpa. */
+    public static volatile PlayerView inlineView;
+
     /* v31: a sessão está ancorada no player pequeno — o Voltar da tela
        cheia devolve a sessão para a view embutida em vez de encerrar. */
     public static volatile boolean returnToInline = false;
