@@ -29,6 +29,12 @@
   .status-ic { font-size:44px; text-align:center; }
   .status-txt { text-align:center; color:#c9c9c9; line-height:1.6; margin-top:8px; font-size:15.5px; }
   .back { display:inline-block; margin-top:26px; color:#9a9a9a; font-size:14px; text-decoration:none; }
+  .fld { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid #262626; }
+  .fld:last-child { border-bottom:none; }
+  .fld .lbl { display:block; font-size:12px; color:#8a8a8a; font-weight:700; letter-spacing:.4px; text-transform:uppercase; }
+  .fld .val { display:block; font-size:16px; font-weight:700; color:#fff; word-break:break-all; margin-top:2px; }
+  .fld .grow { flex:1; min-width:0; }
+  .fld button { flex:none; background:#262626; color:#f2f2f2; border:1px solid #3a3a3a; font-weight:700; font-size:13px; padding:9px 14px; border-radius:50px; cursor:pointer; }
   footer { border-top:1px solid #1d1d1d; margin-top:44px; padding:26px 20px 38px; text-align:center; color:#8a8a8a; font-size:13px; line-height:1.7; }
   footer b { color:#c9c9c9; }
 </style>
@@ -64,7 +70,23 @@
     <div style="font-size:40px;">🎉</div>
     <h2 style="font-size:22px;">Pagamento confirmado!</h2>
     <p style="color:#c9c9c9; margin-top:8px; line-height:1.55;">Seu painel profissional de revenda foi criado. <b>Guarde os dados abaixo</b> — é com eles que você entra no seu painel:</p>
-    <div id="accessData" style="background:#171717; border:1px dashed #3a3a3a; border-radius:12px; padding:18px; margin-top:16px; text-align:left; font-size:16px; line-height:1.9; white-space:pre-line;"></div>
+    <div id="accessData" style="background:#171717; border:1px dashed #3a3a3a; border-radius:12px; padding:6px 18px; margin-top:16px; text-align:left;">
+      <div class="fld" id="fldPanel" style="display:none;">
+        <div class="grow"><span class="lbl">🔗 Link do painel</span><span class="val" id="valPanel"></span></div>
+        <button type="button" onclick="copyField('valPanel')">Copiar</button>
+      </div>
+      <div class="fld" id="fldUser" style="display:none;">
+        <div class="grow"><span class="lbl">👤 Usuário</span><span class="val" id="valUser"></span></div>
+        <button type="button" onclick="copyField('valUser')">Copiar</button>
+      </div>
+      <div class="fld" id="fldPass" style="display:none;">
+        <div class="grow"><span class="lbl">🔑 Senha</span><span class="val" id="valPass"></span></div>
+        <button type="button" onclick="copyField('valPass')">Copiar</button>
+      </div>
+      <div class="fld" id="fldNote" style="display:none;">
+        <div class="grow"><span class="lbl">📦 Seu plano/créditos</span><span class="val" id="valNote" style="font-size:15px;"></span></div>
+      </div>
+    </div>
     <button class="pay" style="background:#e50914; box-shadow:0 10px 30px rgba(229,9,20,.35);" onclick="copyAccess()">📋 COPIAR MEU ACESSO</button>
     <div class="note">Copie e cole onde quiser — no seu WhatsApp, num bloco de notas — pra entrar no painel quando quiser.</div>
     <a class="pay" href="https://wa.me/5566996209039?text=Oi!%20Acabei%20de%20adquirir%20meu%20painel%20de%20revenda%20X-Pro">FALAR COM O REVENDEDOR</a>
@@ -104,14 +126,38 @@
 
 <script>
   var accessText = '';
-  function showAccess(panelUrl, user, pass) {
-    accessText = 'MEU ACESSO AO PAINEL DE REVENDA X PRO\nPainel: ' + panelUrl + '\nUsuário: ' + user + '\nSenha: ' + pass;
-    document.getElementById('accessData').textContent = 'Painel: ' + panelUrl + '\nUsuário: ' + user + '\nSenha: ' + pass;
+  var DEFAULT_PANEL = 'https://starcontrole.top';
+  function setField(rowId, valId, value) {
+    if (!value) return false;
+    document.getElementById(valId).textContent = value;
+    document.getElementById(rowId).style.display = 'flex';
+    return true;
+  }
+  function showAccess(access) {
+    access = access || {};
+    // Contrato de entrega da revenda: { panel, u, p, note } (aliases user/pass/server aceitos por segurança)
+    var panel = access.panel || access.server || DEFAULT_PANEL;
+    var user = access.u || access.user || '';
+    var pass = access.p || access.pass || '';
+    var note = access.note || '';
+    var lines = ['MEU ACESSO AO PAINEL DE REVENDA X PRO'];
+    if (setField('fldPanel', 'valPanel', panel)) lines.push('Link do painel: ' + panel);
+    if (setField('fldUser', 'valUser', user)) lines.push('Usuário: ' + user);
+    if (setField('fldPass', 'valPass', pass)) lines.push('Senha: ' + pass);
+    if (setField('fldNote', 'valNote', note)) lines.push('Plano/créditos: ' + note);
+    accessText = lines.join('\n');
     show('successBox');
     document.getElementById('successBox').scrollIntoView({ behavior:'smooth' });
   }
+  function copyText(t) {
+    if (navigator.clipboard) navigator.clipboard.writeText(t);
+  }
+  function copyField(valId) {
+    copyText(document.getElementById(valId).textContent);
+    alert('Copiado! ✓');
+  }
   function copyAccess() {
-    if (navigator.clipboard) navigator.clipboard.writeText(accessText);
+    copyText(accessText);
     alert('Acesso copiado! Agora é só colar onde você quiser guardar.');
   }
   function show(id) {
@@ -128,7 +174,7 @@
       .then(function(data) {
         if (data.status === 'FULFILLED' && data.access) {
           if (timer) clearInterval(timer);
-          showAccess(data.access.panel || data.access.server, data.access.user, data.access.pass);
+          showAccess(data.access);
         } else if (data.status === 'PAID') {
           show('paidBox');
         } else {
