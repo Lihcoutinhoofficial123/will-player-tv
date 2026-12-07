@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X-Pro Player — Pedido recebido</title>
+<meta name="description" content="Acompanhe seu pedido: pagamento e entrega do seu acesso X-Pro Player.">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#050505; color:#f2f2f2; font-family:'Segoe UI', Arial, Helvetica, sans-serif; overflow-x:hidden; }
+  img { max-width:100%; display:block; }
+  .wrap { max-width:640px; margin:0 auto; padding:0 20px; }
+  .top { text-align:center; padding:48px 20px 4px; background:radial-gradient(ellipse 90% 55% at 50% -5%, rgba(229,9,20,.28), transparent 60%), #050505; }
+  .top .logo { width:min(260px, 58vw); margin:0 auto 6px; }
+  h1 { text-align:center; font-size:clamp(25px, 5vw, 36px); font-weight:800; line-height:1.2; }
+  .red { color:#e50914; }
+  p.lead { text-align:center; color:#c9c9c9; margin:12px auto 0; font-size:16px; line-height:1.6; }
+  .box { background:#0e0e0e; border:1px solid #2b2b2b; border-radius:18px; padding:28px 24px; margin-top:30px; }
+  .box h2 { font-size:20px; margin-bottom:10px; }
+  .pay { width:100%; margin-top:26px; background:#22c064; color:#fff; border:none; font-weight:800; font-size:19px; padding:17px; border-radius:50px; cursor:pointer; box-shadow:0 10px 30px rgba(34,192,100,.35); }
+  a.pay { display:block; text-align:center; text-decoration:none; }
+  .note { text-align:center; color:#8a8a8a; font-size:12.5px; margin-top:12px; line-height:1.55; }
+  .support { text-align:center; margin-top:34px; background:linear-gradient(160deg,#101510,#0a0a0a); border:1px solid #274a33; border-radius:18px; padding:26px 22px; }
+  .support h2 { font-size:19px; }
+  .support p { color:#c9c9c9; margin-top:8px; font-size:14.5px; line-height:1.55; }
+  .support a { display:inline-block; margin-top:16px; background:#22c064; color:#fff; font-weight:800; padding:14px 30px; border-radius:50px; text-decoration:none; }
+  .spinner { width:54px; height:54px; margin:20px auto 6px; border:6px solid #262626; border-top-color:#e50914; border-radius:50%; animation:spin 0.9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .status-ic { font-size:44px; text-align:center; }
+  .status-txt { text-align:center; color:#c9c9c9; line-height:1.6; margin-top:8px; font-size:15.5px; }
+  .back { display:inline-block; margin-top:26px; color:#9a9a9a; font-size:14px; text-decoration:none; }
+  footer { border-top:1px solid #1d1d1d; margin-top:44px; padding:26px 20px 38px; text-align:center; color:#8a8a8a; font-size:13px; line-height:1.7; }
+  footer b { color:#c9c9c9; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <img class="logo" src="assets/logo-wide.webp" alt="X-Pro Player">
+</header>
+
+<div class="wrap">
+  <h1>Seu <span class="red">pedido</span></h1>
+  <p class="lead">Acompanhe aqui: assim que o pagamento for confirmado, seu acesso aparece nesta tela. Pode deixar esta página aberta.</p>
+
+  <!-- Estado: aguardando pagamento -->
+  <div class="box" id="waitBox" style="text-align:center;">
+    <div class="status-ic">⏳</div>
+    <h2 style="margin-top:10px;">Aguardando pagamento...</h2>
+    <p class="status-txt">Se você ainda não pagou, conclua o pagamento no Mercado Pago.<br>Se já pagou, é só aguardar a confirmação — esta página atualiza sozinha.</p>
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Estado: pago, gerando acesso -->
+  <div class="box" id="paidBox" style="display:none; text-align:center;">
+    <div class="status-ic">🎉</div>
+    <h2 style="margin-top:10px;">Pagamento confirmado!</h2>
+    <p class="status-txt">Estamos <b>gerando seu acesso</b> agora. Leva só uns instantes — não feche esta página.</p>
+    <div class="spinner"></div>
+  </div>
+
+  <!-- Estado: acesso entregue -->
+  <div class="box" id="successBox" style="display:none; border-color:#2e7d4f; text-align:center;">
+    <div style="font-size:40px;">🎉</div>
+    <h2 style="font-size:22px;">Pagamento confirmado!</h2>
+    <p style="color:#c9c9c9; margin-top:8px; line-height:1.55;">Seu acesso foi criado. <b>Guarde os dados abaixo</b> — é com eles que você entra no aplicativo:</p>
+    <div id="accessData" style="background:#171717; border:1px dashed #3a3a3a; border-radius:12px; padding:18px; margin-top:16px; text-align:left; font-size:16px; line-height:1.9; white-space:pre-line;"></div>
+    <button class="pay" style="background:#e50914; box-shadow:0 10px 30px rgba(229,9,20,.35);" onclick="copyAccess()">📋 COPIAR MEU ACESSO</button>
+    <div class="note">Copie e cole onde quiser — no seu WhatsApp, num bloco de notas — pra usar no aplicativo quando for entrar.</div>
+    <a class="pay" href="https://wa.me/5566996209039?text=Oi!%20Acabei%20de%20assinar%20o%20X-Pro%20Player">FALAR COM O REVENDEDOR</a>
+
+    <div style="text-align:left; margin-top:34px; border-top:1px solid #262626; padding-top:24px;">
+      <h2 style="text-align:center;">📲 COMO INSTALAR</h2>
+      <p style="color:#c9c9c9; margin-top:8px; line-height:1.55; text-align:center; font-size:14.5px;">Escolha um aplicativo abaixo — eles funcionam em praticamente qualquer TV. Depois de instalar, é só entrar com os dados do seu acesso (servidor, usuário e senha) que estão no quadro acima.</p>
+
+      <h3 style="margin-top:24px; font-size:17px;">⭐ X-Pro Player <span style="color:#39d98a; font-size:13px;">(nosso aplicativo próprio — recomendado)</span></h3>
+      <p style="color:#ffb84d; font-weight:700; margin-top:6px; font-size:15px;">Código de instalação (Downloader): 9305886</p>
+      <ol style="color:#c9c9c9; line-height:1.75; margin:10px 0 0 20px; font-size:14.5px;">
+        <li><b>Android TV / TV Box / Fire TV Stick / celular:</b> abra o aplicativo <b>Downloader</b> (se não tiver, baixe ele primeiro na loja do aparelho), digite o código <b style="color:#fff;">9305886</b> e baixe o X-Pro Player.</li>
+        <li><b>Se o aparelho bloquear a instalação, não se preocupe — é normal no Android:</b> na maioria dos aparelhos, o próprio sistema já mostra o aviso e oferece liberar na hora — toque em <b>Configurações</b> na mensagem que aparecer, ative a opção <b>Permitir desta fonte</b> pro Downloader e volte.</li>
+        <li>Se esse aviso não aparecer: abra as <b>Configurações</b> do aparelho, toque na <b>lupa de pesquisa</b> e digite <b>"apps desconhecidos"</b> — aí aparece a opção <b>Instalar apps desconhecidos</b>: escolha o <b>Downloader</b> e ative <b>Permitir</b>.</li>
+        <li>Volte pra tela do download e toque em <b>Instalar</b> de novo — agora ele instala normalmente.</li>
+        <li><b>Roku:</b> procure por <b>X-Pro Player</b> na loja de canais da sua Roku e instale.</li>
+        <li><b>Samsung ou LG:</b> procure por <b>X-Pro Player</b> na loja de aplicativos da sua TV e instale.</li>
+        <li>Abra o aplicativo e toque em <b>Ativar com QR Code</b>: vai aparecer um código na tela — chame o revendedor no botão verde acima e envie esse código, que seu acesso entra sozinho. Se preferir, entre manualmente com o servidor, usuário e senha do quadro acima.</li>
+      </ol>
+
+      <h3 style="margin-top:24px; font-size:17px;">▶️ Quick Player</h3>
+      <ol style="color:#c9c9c9; line-height:1.75; margin:10px 0 0 20px; font-size:14.5px;">
+        <li>Abra a <b>loja de aplicativos da sua TV</b> (Samsung, LG, Android TV, Roku ou outra) e procure por <b>Quick Player</b>.</li>
+        <li>Instale e abra o aplicativo.</li>
+        <li>Siga as instruções que aparecem na tela do aplicativo e use os <b>dados do seu acesso</b> (servidor, usuário e senha) do quadro acima quando ele pedir.</li>
+        <li>Se a tela mostrar um código de ativação, chame o revendedor no botão verde acima e envie o código.</li>
+      </ol>
+
+      <h3 style="margin-top:24px; font-size:17px;">▶️ Zuxo Player</h3>
+      <ol style="color:#c9c9c9; line-height:1.75; margin:10px 0 0 20px; font-size:14.5px;">
+        <li>Abra a <b>loja de aplicativos da sua TV</b> (Samsung, LG, Android TV, Roku ou outra) e procure por <b>Zuxo Player</b>.</li>
+        <li>Instale e abra o aplicativo.</li>
+        <li>Siga as instruções que aparecem na tela do aplicativo e use os <b>dados do seu acesso</b> (servidor, usuário e senha) do quadro acima quando ele pedir.</li>
+        <li>Se a tela mostrar um código de ativação, chame o revendedor no botão verde acima e envie o código.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Estado: erro / pedido não encontrado -->
+  <div class="box" id="errorBox" style="display:none; text-align:center;">
+    <div class="status-ic">⚠️</div>
+    <h2 style="margin-top:10px;">Não encontramos este pedido</h2>
+    <p class="status-txt">Confira se você abriu o link certo ou fale com o suporte abaixo que a gente resolve pra você.</p>
+  </div>
+
+  <div class="support">
+    <h2>🤝 Precisa de ajuda?</h2>
+    <p>Se tiver qualquer dúvida — pagamento, instalação, ativação — fala direto com nosso suporte especializado:</p>
+    <a href="https://wa.me/5566996209039?text=Oi!%20Assinei%20o%20X-Pro%20Player%20e%20preciso%20de%20ajuda">SUPORTE NO WHATSAPP</a>
+  </div>
+
+  <div style="text-align:center;"><a class="back" href="index.html">← voltar pra página inicial</a></div>
+</div>
+
+<footer>
+  <b>X-Pro Player</b> — nosso sistema funciona em qualquer TV.<br>
+  Atendimento: WhatsApp +55 66 99620-9039 • Siga <b>@williannn0921</b> no Instagram
+</footer>
+
+<script>
+  var accessText = '';
+  function showAccess(server, user, pass) {
+    accessText = 'MEU ACESSO X-PRO PLAYER\nServidor: ' + server + '\nUsuário: ' + user + '\nSenha: ' + pass;
+    document.getElementById('accessData').textContent = 'Servidor: ' + server + '\nUsuário: ' + user + '\nSenha: ' + pass;
+    show('successBox');
+    document.getElementById('successBox').scrollIntoView({ behavior:'smooth' });
+  }
+  function copyAccess() {
+    if (navigator.clipboard) navigator.clipboard.writeText(accessText);
+    alert('Acesso copiado! Agora é só colar onde você quiser guardar.');
+  }
+  function show(id) {
+    ['waitBox','paidBox','successBox','errorBox'].forEach(function(b){
+      document.getElementById(b).style.display = (b === id) ? 'block' : 'none';
+    });
+  }
+  var orderId = new URLSearchParams(location.search).get('order') || '';
+  var timer = null;
+  function poll() {
+    if (!orderId) { show('errorBox'); return; }
+    fetch('/api/order/' + encodeURIComponent(orderId))
+      .then(function(r) { if (!r.ok) throw new Error('nf'); return r.json(); })
+      .then(function(data) {
+        if (data.status === 'FULFILLED' && data.access) {
+          if (timer) clearInterval(timer);
+          showAccess(data.access.server, data.access.user, data.access.pass);
+        } else if (data.status === 'PAID') {
+          show('paidBox');
+        } else {
+          show('waitBox');
+        }
+      })
+      .catch(function() { show('errorBox'); });
+  }
+  poll();
+  timer = setInterval(poll, 5000);
+</script>
+
+</body>
+</html>
