@@ -52,15 +52,34 @@
   .compare p { color:#d8d8d8; line-height:1.6; font-size:15.5px; }
   .compare .mini { color:#8a8a8a; font-size:12.5px; margin-top:10px; }
 
-  .artgrid { display:grid; grid-template-columns:1fr; gap:26px; max-width:724px; margin:44px auto 0; justify-items:center; }
-  @media (min-width:720px) { .artgrid { grid-template-columns:1fr 1fr; } }
-  .acard { width:100%; max-width:330px; background:linear-gradient(170deg, #170708, #070707 55%); border:2px solid #e50914; border-radius:16px; text-align:center; box-shadow:0 0 0 1px rgba(229,9,20,.25), 0 0 26px rgba(229,9,20,.35), 0 18px 44px rgba(0,0,0,.65); position:relative; display:flex; flex-direction:column; }
+  #tabela { scroll-margin-top:16px; }
+  .frame { text-align:center; color:#e8e8e8; max-width:720px; margin:24px auto 0; font-size:clamp(15px, 2.4vw, 17.5px); line-height:1.6; background:#101010; border:1px solid #2b2b2b; border-radius:14px; padding:16px 20px; }
+  .frame b.pos { color:#2bd576; }
+  .frame b.pre { color:#ff5347; }
+
+  .revealbtn { display:block; width:100%; max-width:460px; margin:28px auto 0; border:none; cursor:pointer; background:#22c064; color:#fff; font-weight:800; font-size:clamp(19px, 3.4vw, 23px); letter-spacing:1.5px; padding:19px 52px; border-radius:50px; box-shadow:0 12px 36px rgba(34,192,100,.4); position:relative; transition:transform .15s ease, box-shadow .15s ease; }
+  .revealbtn:hover { transform:scale(1.03); }
+  .revealbtn::after { content:''; position:absolute; right:26px; top:50%; width:11px; height:11px; border-right:3px solid #fff; border-bottom:3px solid #fff; transform:translateY(-70%) rotate(45deg); transition:transform .35s ease; }
+  .revealbtn.open::after { transform:translateY(-30%) rotate(225deg); }
+  .revealbtn.red { background:#e50914; box-shadow:0 12px 36px rgba(229,9,20,.45); }
+
+  .planreveal { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .6s ease, opacity .5s ease; }
+  .planreveal.open { grid-template-rows:1fr; opacity:1; }
+  .planreveal > .reveal-inner { overflow:hidden; min-height:0; }
+  @media (min-width:1200px) { .planreveal { position:relative; left:50%; transform:translateX(-50%); width:min(1232px, calc(100vw - 32px)); } }
+
+  .planrow { display:flex; flex-wrap:nowrap; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; padding:26px 4px 16px; scrollbar-width:thin; }
+  .planunit { flex:0 0 268px; scroll-snap-align:start; display:flex; flex-direction:column; }
+  @media (min-width:1200px) { .planrow { overflow:visible; justify-content:center; } .planunit { flex:1 1 0; max-width:300px; } }
+
+  .acard { width:100%; background:linear-gradient(170deg, #170708, #070707 55%); border:2px solid #e50914; border-radius:16px; text-align:center; box-shadow:0 0 0 1px rgba(229,9,20,.25), 0 0 26px rgba(229,9,20,.35), 0 18px 44px rgba(0,0,0,.65); position:relative; display:flex; flex-direction:column; }
   .acard .band { background:linear-gradient(180deg, #a1060f, #6d040a); border-radius:14px 14px 0 0; padding:13px 10px; font-size:21px; font-weight:800; letter-spacing:2.5px; text-transform:uppercase; text-shadow:0 2px 8px rgba(0,0,0,.6); }
   .acard .flag { position:absolute; top:-14px; left:50%; transform:translateX(-50%); background:#e50914; color:#fff; font-size:11.5px; font-weight:800; letter-spacing:.6px; padding:6px 14px; border-radius:30px; white-space:nowrap; box-shadow:0 8px 24px rgba(229,9,20,.5); z-index:2; }
   .acard .starwrap { margin:20px auto 2px; width:74px; height:74px; border-radius:50%; border:2px solid #e50914; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle, rgba(229,9,20,.18), transparent 70%); box-shadow:0 0 18px rgba(229,9,20,.55), inset 0 0 14px rgba(229,9,20,.35); }
   .acard .starwrap svg { width:38px; height:38px; fill:#ff2222; filter:drop-shadow(0 0 6px rgba(229,9,20,.8)); }
   .acard .big { font-size:44px; font-weight:800; margin-top:10px; background:linear-gradient(180deg, #ff6b5e, #e50914); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .acard .big small { font-size:19px; font-weight:700; }
+  .acard .big.cred { font-size:33px; letter-spacing:.5px; }
   .acard .lbl { color:#ff5347; font-weight:800; letter-spacing:2px; font-size:14.5px; text-transform:uppercase; margin-top:2px; }
   .acard .div { height:1px; background:linear-gradient(90deg, transparent, rgba(229,9,20,.65), transparent); margin:18px 22px 0; }
   .acard .feat { display:flex; align-items:center; gap:11px; text-align:left; padding:16px 22px 0; font-weight:700; font-size:14.5px; line-height:1.45; letter-spacing:.4px; }
@@ -71,9 +90,24 @@
   .acard .per .pbig { font-size:40px; font-weight:800; margin-top:6px; background:linear-gradient(180deg, #ff6b5e, #e50914); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .acard .per .pbig small { font-size:17px; font-weight:700; }
   .acard .extra { margin:14px 18px 0; font-size:13px; line-height:1.5; }
-  .acard .buy { margin-top:auto; padding:18px 18px 20px; }
-  .acard .buy a { display:block; background:#22c064; color:#fff; font-weight:800; padding:13px 10px; border-radius:50px; text-decoration:none; font-size:15.5px; }
   .acard.best { box-shadow:0 0 0 1px rgba(229,9,20,.4), 0 0 38px rgba(229,9,20,.55), 0 18px 44px rgba(0,0,0,.65); }
+
+  .benefits { list-style:none; margin-top:16px; text-align:left; flex:1; }
+  .benefits li { position:relative; padding:8px 0 8px 27px; color:#dcdcdc; font-size:14.5px; line-height:1.45; border-bottom:1px solid #1d1d1d; }
+  .benefits li:last-child { border-bottom:none; }
+  .benefits li::before { content:'✓'; position:absolute; left:3px; top:8px; color:#2bd576; font-weight:800; }
+  .benefits li.bonusitem { background:linear-gradient(90deg, rgba(229,9,20,.16), transparent); border:1px solid rgba(229,9,20,.45); border-radius:9px; padding:8px 8px 8px 27px; margin-top:7px; color:#fff; font-weight:600; }
+  .benefits li.bonusitem::before { left:10px; color:#ff5347; }
+  .benefits .btag { display:inline-block; background:#e50914; color:#fff; font-size:10px; font-weight:800; letter-spacing:.8px; padding:2px 8px; border-radius:20px; margin-right:7px; vertical-align:1px; }
+
+  .planunit .buy { margin-top:14px; }
+  .planunit .buy a { display:block; background:#22c064; color:#fff; font-weight:800; padding:14px 10px; border-radius:50px; text-decoration:none; font-size:16px; text-align:center; box-shadow:0 10px 30px rgba(34,192,100,.3); }
+  .planunit.best .buy a { background:#e50914; box-shadow:0 10px 30px rgba(229,9,20,.4); }
+
+  .telasmini { max-width:680px; margin:36px auto 0; text-align:center; border:2px solid #e50914; border-radius:16px; padding:20px 22px; background:radial-gradient(ellipse 80% 60% at 50% 0%, rgba(229,9,20,.2), transparent 65%), linear-gradient(165deg,#1d0b0d,#0a0a0a); }
+  .telasmini h3 { font-size:clamp(19px, 3.6vw, 25px); font-weight:800; }
+  .telasmini p { color:#e3e3e3; line-height:1.6; font-size:15px; margin-top:9px; }
+  .telasmini b.g { color:#39d98a; }
 
   .ctabtn { display:block; max-width:430px; margin:30px auto 0; background:#22c064; color:#fff; font-weight:800; font-size:17.5px; padding:16px 20px; border-radius:50px; text-decoration:none; text-align:center; box-shadow:0 10px 34px rgba(34,192,100,.35); }
   .ctabtn small { display:block; font-size:12.5px; font-weight:600; opacity:.92; margin-top:3px; }
@@ -143,7 +177,7 @@
   </div>
 
   <div class="bonus">
-    <h3>🎁 Tudo isso incluso em <span class="red">qualquer plano</span></h3>
+    <h3>🎁 Tudo isso incluso em <span class="red">qualquer plano pós-pago</span></h3>
     <ul>
       <li><b>Painel profissional completo</b> — crie e gerencie tudo em um só lugar</li>
       <li><b>Créditos ilimitados</b> — o painel vai com créditos infinitos</li>
@@ -212,14 +246,14 @@
 
   <div class="math">
     <h3>💰 QUANTO SOBRA <span class="red">PRA VOCÊ</span></h3>
-    <p class="sub">Seu cliente paga <b style="color:#fff;">R$ 25/mês</b> pelo acesso. Desse valor, você paga só o custo por cliente ativo do seu plano. O resto é seu, todo mês:</p>
-    <div class="mrow"><b class="pl">Plano 1</b><span class="calc">R$ 25 − R$ 7 de custo</span><span class="sobra">sobra R$ 18/cliente</span></div>
-    <div class="mrow"><b class="pl">Plano 2</b><span class="calc">R$ 25 − R$ 6 de custo</span><span class="sobra">sobra R$ 19/cliente</span></div>
-    <div class="mrow"><b class="pl">Plano 3</b><span class="calc">R$ 25 − R$ 5 de custo</span><span class="sobra">sobra R$ 20/cliente</span></div>
-    <div class="mrow best"><b class="pl">Plano 4 ⭐</b><span class="calc">R$ 25 − R$ 4 de custo</span><span class="sobra">sobra R$ 21/cliente</span></div>
-    <p class="scale">Agora multiplica no <b>Plano 4</b>: com <b>30 clientes</b>, sobram <b>R$ 630/mês</b> · com <b>50 clientes</b>, <b>R$ 1.050/mês</b> · com <b>100 clientes</b>, <b>R$ 2.100/mês</b> de margem — e a adesão é paga <b>uma única vez</b>, não entra na conta do mês.</p>
+    <p class="sub">Seu cliente paga <b style="color:#fff;">R$ 30/mês</b> pelo acesso. Desse valor, você paga só o custo por cliente ativo do seu plano. O resto é seu, todo mês:</p>
+    <div class="mrow"><b class="pl">Plano 1</b><span class="calc">R$ 30 − R$ 7 de custo</span><span class="sobra">sobra R$ 23/cliente</span></div>
+    <div class="mrow"><b class="pl">Plano 2</b><span class="calc">R$ 30 − R$ 6 de custo</span><span class="sobra">sobra R$ 24/cliente</span></div>
+    <div class="mrow"><b class="pl">Plano 3</b><span class="calc">R$ 30 − R$ 5 de custo</span><span class="sobra">sobra R$ 25/cliente</span></div>
+    <div class="mrow best"><b class="pl">Plano 4 ⭐</b><span class="calc">R$ 30 − R$ 4 de custo</span><span class="sobra">sobra R$ 26/cliente</span></div>
+    <p class="scale">Agora multiplica no <b>Plano 4</b>: com <b>30 clientes</b>, sobram <b>R$ 780/mês</b> · com <b>50 clientes</b>, <b>R$ 1.300/mês</b> · com <b>100 clientes</b>, <b>R$ 2.600/mês</b> de margem — e a adesão é paga <b>uma única vez</b>, não entra na conta do mês.</p>
     <p class="scale">E compara o custo: com 50 clientes ativos, o Plano 1 custa <b>R$ 350/mês</b> (50 × R$ 7) e o Plano 4 só <b>R$ 200/mês</b> (50 × R$ 4) — você economiza <b>R$ 150 todo mês</b>. A diferença de adesão entre os dois é de R$ 105: com 50 clientes, ela se paga já no primeiro mês.</p>
-    <p class="mini">*Exemplo de cálculo com os valores reais das duas tabelas (acesso ao cliente final a R$ 25/mês e custos por cliente ativo de cada plano). Seus resultados dependem das suas vendas.</p>
+    <p class="mini">*Exemplo de cálculo com os valores reais das duas tabelas (acesso ao cliente final a R$ 30/mês e custos por cliente ativo de cada plano). Seus resultados dependem das suas vendas.</p>
   </div>
 
   <a class="ctabtn red" href="comprar.html?plano=4">QUERO O PLANO 4<small>menor custo por cliente + bônus exclusivo</small></a>
@@ -236,7 +270,7 @@
       <div class="srow"><span>Prime Video</span><span>R$ 19,90/mês</span></div>
       <div class="srow total"><span>Assinando tudo separado</span><span>mais de R$ 270/mês</span></div>
     </div>
-    <p class="vs">O acesso que você revende custa <b>R$ 25/mês</b> pro seu cliente — com conteúdo de todas as plataformas <b>+ canais ao vivo</b>. <b>É essa conta que fecha a venda pra você.</b></p>
+    <p class="vs">O acesso que você revende custa <b>R$ 30/mês</b> pro seu cliente — com conteúdo de todas as plataformas <b>+ canais ao vivo</b>. <b>É essa conta que fecha a venda pra você.</b></p>
     <p class="mini">Preços de referência das assinaturas oficiais no Brasil (planos padrão, 2026).</p>
   </div>
 
@@ -244,78 +278,244 @@
 
   <h2 class="tit" id="tabela">A tabela, <span class="red">plano por plano</span></h2>
   <p class="lead">Desce a página e confere cada plano com calma — é a tabela oficial:</p>
-  <div class="artgrid">
-    <div class="acard">
-      <div class="band">Plano 1</div>
-      <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
-      <div class="big"><small>R$</small> 45,00</div>
-      <div class="lbl">Entrada única</div>
-      <div class="div"></div>
-      <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
-      <div class="div"></div>
-      <div class="per">
-        <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
-        <div class="pbig"><small>R$</small> 7,00</div>
+  <p class="frame">Dois jeitos de revender: <b class="pre">PRÉ-PAGO</b> (pacote de créditos, sem mensalidade) ou <b class="pos">PÓS-PAGO</b> (paga só por cliente ativo, vencimento dia 04) — <b>escolha o seu</b>.</p>
+
+  <button type="button" class="revealbtn" id="btnPos" aria-expanded="false" aria-controls="revealPos">PLANO PÓS-PAGO</button>
+  <div class="planreveal" id="revealPos">
+    <div class="reveal-inner">
+      <div class="planrow">
+        <div class="planunit">
+          <div class="acard">
+            
+            <div class="band">Plano 1</div>
+            <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+            <div class="big"><small>R$</small> 45,00</div>
+            <div class="lbl">Entrada única</div>
+            <div class="div"></div>
+            <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
+            <div class="div"></div>
+            <div class="per">
+              <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
+              <div class="pbig"><small>R$</small> 7,00</div>
+            </div>
+            
+          </div>
+          <ul class="benefits">
+            <li>Painel profissional completo</li>
+            <li>Créditos ilimitados</li>
+            <li>Criar clientes</li>
+            <li>Criar revendedores (iniciante)</li>
+            <li>Criar Master e Ultra Master</li>
+            <li>Suporte especializado</li>
+            <li>Vencimento todo dia 04</li>
+          </ul>
+          <div class="buy"><a href="comprar.html?plano=1">QUERO O PLANO 1</a></div>
+        </div>
+        <div class="planunit">
+          <div class="acard">
+            
+            <div class="band">Plano 2</div>
+            <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+            <div class="big"><small>R$</small> 50,00</div>
+            <div class="lbl">Entrada única</div>
+            <div class="div"></div>
+            <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
+            <div class="div"></div>
+            <div class="per">
+              <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
+              <div class="pbig"><small>R$</small> 6,00</div>
+            </div>
+            
+          </div>
+          <ul class="benefits">
+            <li>Painel profissional completo</li>
+            <li>Créditos ilimitados</li>
+            <li>Criar clientes</li>
+            <li>Criar revendedores (iniciante)</li>
+            <li>Criar Master e Ultra Master</li>
+            <li>Suporte especializado</li>
+            <li>Vencimento todo dia 04</li>
+          </ul>
+          <div class="buy"><a href="comprar.html?plano=2">QUERO O PLANO 2</a></div>
+        </div>
+        <div class="planunit">
+          <div class="acard">
+            
+            <div class="band">Plano 3</div>
+            <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+            <div class="big"><small>R$</small> 100,00</div>
+            <div class="lbl">Entrada única</div>
+            <div class="div"></div>
+            <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
+            <div class="div"></div>
+            <div class="per">
+              <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
+              <div class="pbig"><small>R$</small> 5,00</div>
+            </div>
+            
+          </div>
+          <ul class="benefits">
+            <li>Painel profissional completo</li>
+            <li>Créditos ilimitados</li>
+            <li>Criar clientes</li>
+            <li>Criar revendedores (iniciante)</li>
+            <li>Criar Master e Ultra Master</li>
+            <li>Suporte especializado</li>
+            <li>Vencimento todo dia 04</li>
+          </ul>
+          <div class="buy"><a href="comprar.html?plano=3">QUERO O PLANO 3</a></div>
+        </div>
+        <div class="planunit best">
+          <div class="acard best">
+            <div class="flag">⭐ MELHOR OFERTA + BÔNUS</div>
+            <div class="band">Plano 4</div>
+            <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+            <div class="big"><small>R$</small> 150,00</div>
+            <div class="lbl">Entrada única</div>
+            <div class="div"></div>
+            <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
+            <div class="div"></div>
+            <div class="per">
+              <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
+              <div class="pbig"><small>R$</small> 4,00</div>
+            </div>
+            <div class="extra" style="color:#fff; background:#e50914; border-radius:10px; padding:9px 8px; font-weight:700;">🎁 BÔNUS EXCLUSIVO: aplicativo próprio Android + liberação na Roku feita pra você</div>
+            <div class="extra" style="color:#39d98a; font-weight:600;">A diferença de adesão pro Plano 1 é só R$ 105 — com 50 clientes, ela se paga no primeiro mês: você economiza R$ 150/mês.</div>
+            <div style="padding-bottom:6px;"></div>
+          </div>
+          <ul class="benefits">
+            <li>Painel profissional completo</li>
+            <li>Créditos ilimitados</li>
+            <li>Criar clientes</li>
+            <li>Criar revendedores (iniciante)</li>
+            <li>Criar Master e Ultra Master</li>
+            <li>Suporte especializado</li>
+            <li>Vencimento todo dia 04</li>
+            <li class="bonusitem"><span class="btag">BÔNUS</span>Aplicativo próprio para Android</li>
+            <li class="bonusitem"><span class="btag">BÔNUS</span>Liberação na Roku feita pra você</li>
+          </ul>
+          <div class="buy"><a href="comprar.html?plano=4">QUERO O PLANO 4 ⭐</a></div>
+        </div>
       </div>
-      <div class="buy"><a href="comprar.html?plano=1">QUERO O PLANO 1</a></div>
     </div>
-    <div class="acard">
-      <div class="band">Plano 2</div>
-      <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
-      <div class="big"><small>R$</small> 50,00</div>
-      <div class="lbl">Entrada única</div>
-      <div class="div"></div>
-      <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
-      <div class="div"></div>
-      <div class="per">
-        <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
-        <div class="pbig"><small>R$</small> 6,00</div>
+  </div>
+
+  <div class="telasmini">
+    <h3>🔥 1 CRÉDITO = ATÉ 3 TELAS</h3>
+    <p>Cada crédito ativa <b>1 acesso com até 3 telas simultâneas</b> — dá pra atender <b>até 3 clientes com um único crédito</b>: <b class="g">3 telas × R$ 30 = R$ 90 por crédito</b>. E no pacote de 30 créditos, cada crédito sai por só <b class="g">R$ 5</b>.</p>
+  </div>
+
+  <button type="button" class="revealbtn red" id="btnPre" aria-expanded="false" aria-controls="revealPre">PLANO PRÉ-PAGO</button>
+  <div class="planreveal" id="revealPre">
+    <div class="reveal-inner">
+      <div class="planrow">
+        <div class="planunit">
+          <div class="acard">
+            
+            <div class="band">Plano 1</div>
+            <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+            <div class="big cred">5 CRÉDITOS</div>
+            <div class="lbl">Pacote pré-pago</div>
+            <div class="div"></div>
+            <div class="per">
+              <div class="plabel"><span class="arrow">➜</span><span>PREÇO DO PACOTE</span></div>
+              <div class="pbig"><small>R$</small> 40,00</div>
+            </div>
+            <div class="extra" style="color:#39d98a; font-weight:700;">R$ 8,00 por crédito</div>
+            <div style="padding-bottom:14px;"></div>
+          </div>
+          <ul class="benefits">
+            <li>Créditos no seu painel pra criar seus clientes</li>
+            <li>1 crédito = 1 cliente por 1 mês (até 3 telas)</li>
+            <li>Sem mensalidade — comprou, usou</li>
+            <li>Suporte especializado</li>
+          </ul>
+          <div class="buy"><a href="comprar.html?plano=pre1">QUERO O PLANO 1</a></div>
+        </div>
+        <div class="planunit">
+          <div class="acard">
+            
+            <div class="band">Plano 2</div>
+            <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+            <div class="big cred">10 CRÉDITOS</div>
+            <div class="lbl">Pacote pré-pago</div>
+            <div class="div"></div>
+            <div class="per">
+              <div class="plabel"><span class="arrow">➜</span><span>PREÇO DO PACOTE</span></div>
+              <div class="pbig"><small>R$</small> 70,00</div>
+            </div>
+            <div class="extra" style="color:#39d98a; font-weight:700;">R$ 7,00 por crédito</div>
+            <div style="padding-bottom:14px;"></div>
+          </div>
+          <ul class="benefits">
+            <li>Créditos no seu painel pra criar seus clientes</li>
+            <li>1 crédito = 1 cliente por 1 mês (até 3 telas)</li>
+            <li>Sem mensalidade — comprou, usou</li>
+            <li>Suporte especializado</li>
+          </ul>
+          <div class="buy"><a href="comprar.html?plano=pre2">QUERO O PLANO 2</a></div>
+        </div>
+        <div class="planunit">
+          <div class="acard">
+            
+            <div class="band">Plano 3</div>
+            <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+            <div class="big cred">20 CRÉDITOS</div>
+            <div class="lbl">Pacote pré-pago</div>
+            <div class="div"></div>
+            <div class="per">
+              <div class="plabel"><span class="arrow">➜</span><span>PREÇO DO PACOTE</span></div>
+              <div class="pbig"><small>R$</small> 120,00</div>
+            </div>
+            <div class="extra" style="color:#39d98a; font-weight:700;">R$ 6,00 por crédito</div>
+            <div style="padding-bottom:14px;"></div>
+          </div>
+          <ul class="benefits">
+            <li>Créditos no seu painel pra criar seus clientes</li>
+            <li>1 crédito = 1 cliente por 1 mês (até 3 telas)</li>
+            <li>Sem mensalidade — comprou, usou</li>
+            <li>Suporte especializado</li>
+          </ul>
+          <div class="buy"><a href="comprar.html?plano=pre3">QUERO O PLANO 3</a></div>
+        </div>
+        <div class="planunit best">
+          <div class="acard best">
+            <div class="flag">⭐ MENOR PREÇO POR CRÉDITO</div>
+            <div class="band">Plano 4</div>
+            <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+            <div class="big cred">30 CRÉDITOS</div>
+            <div class="lbl">Pacote pré-pago</div>
+            <div class="div"></div>
+            <div class="per">
+              <div class="plabel"><span class="arrow">➜</span><span>PREÇO DO PACOTE</span></div>
+              <div class="pbig"><small>R$</small> 150,00</div>
+            </div>
+            <div class="extra" style="color:#39d98a; font-weight:700;">R$ 5,00 por crédito — o menor da tabela</div>
+            <div style="padding-bottom:14px;"></div>
+          </div>
+          <ul class="benefits">
+            <li>Créditos no seu painel pra criar seus clientes</li>
+            <li>1 crédito = 1 cliente por 1 mês (até 3 telas)</li>
+            <li>Sem mensalidade — comprou, usou</li>
+            <li>Suporte especializado</li>
+            <li class="bonusitem"><span class="btag">⭐ DESTAQUE</span>Menor preço por crédito</li>
+          </ul>
+          <div class="buy"><a href="comprar.html?plano=pre4">QUERO O PLANO 4 ⭐</a></div>
+        </div>
       </div>
-      <div class="buy"><a href="comprar.html?plano=2">QUERO O PLANO 2</a></div>
-    </div>
-    <div class="acard">
-      <div class="band">Plano 3</div>
-      <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
-      <div class="big"><small>R$</small> 100,00</div>
-      <div class="lbl">Entrada única</div>
-      <div class="div"></div>
-      <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
-      <div class="div"></div>
-      <div class="per">
-        <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
-        <div class="pbig"><small>R$</small> 5,00</div>
-      </div>
-      <div class="buy"><a href="comprar.html?plano=3">QUERO O PLANO 3</a></div>
-    </div>
-    <div class="acard best">
-      <div class="flag">⭐ MELHOR OFERTA + BÔNUS</div>
-      <div class="band">Plano 4</div>
-      <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
-      <div class="big"><small>R$</small> 150,00</div>
-      <div class="lbl">Entrada única</div>
-      <div class="div"></div>
-      <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
-      <div class="div"></div>
-      <div class="per">
-        <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
-        <div class="pbig"><small>R$</small> 4,00</div>
-      </div>
-      <div class="extra" style="color:#fff; background:#e50914; border-radius:10px; padding:9px 8px; font-weight:700;">🎁 BÔNUS EXCLUSIVO: aplicativo próprio Android + liberação na Roku feita pra você</div>
-      <div class="extra" style="color:#39d98a; font-weight:600;">A diferença de adesão pro Plano 1 é só R$ 105 — com 50 clientes, ela se paga no primeiro mês: você economiza R$ 150/mês.</div>
-      <div class="buy"><a href="comprar.html?plano=4" style="background:#e50914; box-shadow:0 10px 34px rgba(229,9,20,.4);">QUERO O PLANO 4 ⭐</a></div>
     </div>
   </div>
 
   <div class="math">
     <h3>🚀 POR QUE QUEM PENSA GRANDE ESCOLHE O <span class="red">PLANO 4</span></h3>
     <p class="sub">Não é só o menor custo por cliente da tabela — é a <b style="color:#fff;">maior margem em cada venda</b>, todo mês, cliente após cliente:</p>
-    <div class="mrow"><b class="pl">Plano 1</b><span class="calc">custo de R$ 7 por cliente</span><span class="sobra">margem de R$ 18</span></div>
-    <div class="mrow"><b class="pl">Plano 2</b><span class="calc">custo de R$ 6 por cliente</span><span class="sobra">margem de R$ 19</span></div>
-    <div class="mrow"><b class="pl">Plano 3</b><span class="calc">custo de R$ 5 por cliente</span><span class="sobra">margem de R$ 20</span></div>
-    <div class="mrow best"><b class="pl">Plano 4 ⭐</b><span class="calc">custo de R$ 4 por cliente</span><span class="sobra">margem de R$ 21</span></div>
-    <p class="scale">Com <b>100 clientes</b> no Plano 4, são <b>R$ 2.100/mês</b> de margem. E olha o payback: a diferença de adesão pro Plano 1 é de só <b>R$ 105</b> — com <b>50 clientes</b>, você economiza <b>R$ 150/mês</b> (50 × R$ 3 a menos por cliente). Ou seja: <b>ela se paga no primeiro mês</b> — e daí pra frente, é economia pura pingando todo mês.</p>
+    <div class="mrow"><b class="pl">Plano 1</b><span class="calc">custo de R$ 7 por cliente</span><span class="sobra">margem de R$ 23</span></div>
+    <div class="mrow"><b class="pl">Plano 2</b><span class="calc">custo de R$ 6 por cliente</span><span class="sobra">margem de R$ 24</span></div>
+    <div class="mrow"><b class="pl">Plano 3</b><span class="calc">custo de R$ 5 por cliente</span><span class="sobra">margem de R$ 25</span></div>
+    <div class="mrow best"><b class="pl">Plano 4 ⭐</b><span class="calc">custo de R$ 4 por cliente</span><span class="sobra">margem de R$ 26</span></div>
+    <p class="scale">Com <b>100 clientes</b> no Plano 4, são <b>R$ 2.600/mês</b> de margem. E olha o payback: a diferença de adesão pro Plano 1 é de só <b>R$ 105</b> — com <b>50 clientes</b>, você economiza <b>R$ 150/mês</b> (50 × R$ 3 a menos por cliente). Ou seja: <b>ela se paga no primeiro mês</b> — e daí pra frente, é economia pura pingando todo mês.</p>
     <p class="scale">🎁 E só o Plano 4 vem com o <b>bônus exclusivo</b>: seu <b>aplicativo próprio Android</b> + a <b>liberação dele na Roku feita pra você</b>.</p>
-    <p class="mini">*Exemplo de cálculo com os valores reais das tabelas (acesso ao cliente final a R$ 25/mês e custos por cliente ativo de cada plano). Seus resultados dependem das suas vendas.</p>
+    <p class="mini">*Exemplo de cálculo com os valores reais das tabelas (acesso ao cliente final a R$ 30/mês e custos por cliente ativo de cada plano). Seus resultados dependem das suas vendas.</p>
   </div>
 
   <a class="ctabtn red" href="comprar.html?plano=4">QUERO O PLANO 4 ⭐<small>menor custo por cliente + bônus exclusivo</small></a>
@@ -324,7 +524,7 @@
     <h3>⏰ Comece <span class="red">hoje</span></h3>
     <p style="color:#d8d8d8; line-height:1.65; font-size:15.5px;"><b style="color:#fff;">Adesão paga hoje, painel liberado hoje.</b> E o seu primeiro vencimento por cliente ativo só cai no <b style="color:#fff;">dia 04</b> — você entra, monta sua clientela e só depois começa a pagar o mensal.</p>
     <p style="color:#d8d8d8; line-height:1.65; font-size:15.5px; margin-top:12px;">Você não precisa entender de tecnologia: é o mesmo sistema que já funciona em qualquer TV, o painel profissional é simples de mexer e o <b style="color:#fff;">suporte especializado te acompanha</b> em cada passo.</p>
-    <p style="color:#ffb84d; line-height:1.65; font-size:15.5px; margin-top:12px; font-weight:700;">Cada cliente que você não atende é R$ 25/mês indo pro bolso de outro revendedor.</p>
+    <p style="color:#ffb84d; line-height:1.65; font-size:15.5px; margin-top:12px; font-weight:700;">Cada cliente que você não atende é R$ 30/mês indo pro bolso de outro revendedor.</p>
   </div>
 
   <a class="ctabtn red" href="comprar.html?plano=4">GARANTIR MEU PAINEL AGORA<small>adesão única + a partir de R$ 4 por cliente ativo</small></a>
@@ -338,6 +538,28 @@
   <b>Revenda X Pro</b> — painel de revenda de streaming: crie usuários, testes e renovações pros seus clientes.<br>
   Atendimento: WhatsApp +55 66 99620-9039 • Siga <b>@williannn0921</b> no Instagram
 </footer>
+
+<script>
+  /* Tabela de planos: as duas famílias (pós-pago e pré-pago) começam
+     recolhidas atrás dos botões PLANO PÓS-PAGO / PLANO PRÉ-PAGO.
+     Toque abre (e rola a fileira pra vista); toque de novo recolhe. */
+  (function () {
+    function wire(btnId, boxId) {
+      var btn = document.getElementById(btnId), box = document.getElementById(boxId);
+      if (!btn || !box) return;
+      btn.addEventListener('click', function () {
+        var open = box.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.classList.toggle('open', open);
+        if (open) {
+          setTimeout(function () { btn.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+        }
+      });
+    }
+    wire('btnPos', 'revealPos');
+    wire('btnPre', 'revealPre');
+  })();
+</script>
 
 </body>
 </html>

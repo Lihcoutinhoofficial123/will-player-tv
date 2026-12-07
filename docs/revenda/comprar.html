@@ -49,16 +49,18 @@
   <p class="lead">Falta só isso pra você começar a vender: confira o seu plano, preencha seus dados e pague pelo Pix.</p>
 
   <!-- Plano ÚNICO escolhido: cada plano tem seu próprio botão em
-       detalhes.html e chega aqui via ?plano=N. Sem parâmetro, o padrão é o
-       Plano 4 (o mais escolhido), com o selo "plano mais escolhido".
-       Planos REAIS (pós-pagos) das artes oficiais do Willian (2026-12-07):
-       o checkout cobra a ADESÃO ÚNICA; o valor por cliente ativo é pós-pago,
-       com vencimento todo dia 04. Sem seletor de troca de plano. -->
+       detalhes.html e chega aqui via ?plano=N (pós-pago) ou ?plano=preN
+       (pré-pago, pacote de créditos). Sem parâmetro, o padrão é o Plano 4
+       pós-pago (o mais escolhido), com o selo "plano mais escolhido".
+       Planos REAIS das artes oficiais do Willian (2026-12-07): no pós-pago
+       o checkout cobra a ADESÃO ÚNICA (o valor por cliente ativo é pós-pago,
+       com vencimento todo dia 04); no pré-pago cobra o PACOTE completo.
+       Sem seletor de troca de plano. -->
   <div class="box">
     <h2>1️⃣ Seu plano</h2>
     <div class="chosen" id="chosenPlan"></div>
     <a class="others" href="detalhes.html">ver os outros planos</a>
-    <div class="note" style="text-align:left;">Você paga agora <b style="color:#d8d8d8;">só a adesão única</b> do plano. O valor por cliente ativo é <b style="color:#d8d8d8;">pós-pago</b>, com vencimento <b style="color:#d8d8d8;">todo dia 04</b> — e o painel é liberado hoje mesmo.</div>
+    <div class="note" id="planNote" style="text-align:left;">Você paga agora <b style="color:#d8d8d8;">só a adesão única</b> do plano. O valor por cliente ativo é <b style="color:#d8d8d8;">pós-pago</b>, com vencimento <b style="color:#d8d8d8;">todo dia 04</b> — e o painel é liberado hoje mesmo.</div>
 
     <h2 style="margin-top:28px;">2️⃣ Seus dados</h2>
     <label>Nome de usuário do seu painel<small>É o usuário que você quer usar pra entrar no seu painel de revenda.</small></label>
@@ -121,14 +123,42 @@
            label: 'Plano 4 — adesão única R$ 150 + R$ 4,00 por cliente ativo/mês, vencimento dia 04 + BÔNUS: aplicativo próprio Android + liberação na Roku',
            bonus: '🎁 BÔNUS EXCLUSIVO incluso: aplicativo próprio Android + liberação na Roku feita pra você' }
   };
+  /* Pacotes PRÉ-PAGOS de créditos (arte oficial do Willian, 2026-12-07):
+     o checkout cobra o pacote completo; NÃO há mensalidade nem créditos
+     ilimitados — o comprador recebe exatamente os créditos do pacote. */
+  var PRE_PLANS = {
+    'pre1': { name: 'Plano 1 · Pré-pago', credits: '5 créditos', price: 'R$ 40', perCred: 'R$ 8,00', value: '40.00',
+              label: 'Plano 1 Pré-pago — pacote de 5 créditos por R$ 40 (R$ 8,00 por crédito)', bonus: '' },
+    'pre2': { name: 'Plano 2 · Pré-pago', credits: '10 créditos', price: 'R$ 70', perCred: 'R$ 7,00', value: '70.00',
+              label: 'Plano 2 Pré-pago — pacote de 10 créditos por R$ 70 (R$ 7,00 por crédito)', bonus: '' },
+    'pre3': { name: 'Plano 3 · Pré-pago', credits: '20 créditos', price: 'R$ 120', perCred: 'R$ 6,00', value: '120.00',
+              label: 'Plano 3 Pré-pago — pacote de 20 créditos por R$ 120 (R$ 6,00 por crédito)', bonus: '' },
+    'pre4': { name: 'Plano 4 · Pré-pago ⭐', credits: '30 créditos', price: 'R$ 150', perCred: 'R$ 5,00', value: '150.00',
+              label: 'Plano 4 Pré-pago — pacote de 30 créditos por R$ 150 (R$ 5,00 por crédito) — menor preço por crédito',
+              bonus: '⭐ Menor preço por crédito da tabela: só R$ 5,00 por crédito' }
+  };
   var qPlan = new URLSearchParams(location.search).get('plano') || '';
-  var isDefaultPlan = !PLANS[qPlan];
-  var chosenSlot = isDefaultPlan ? '4' : qPlan;
-  var plan = PLANS[chosenSlot].label;
-  var planSlot = parseInt(chosenSlot, 10);
+  var isPre = !!PRE_PLANS[qPlan];
+  var isDefaultPlan = !isPre && !PLANS[qPlan];
+  var chosenSlot = isPre ? qPlan : (isDefaultPlan ? '4' : qPlan);
+  var plan = isPre ? PRE_PLANS[chosenSlot].label : PLANS[chosenSlot].label;
+  /* planSlot vai no payload de /api/order: número (1–4) no pós-pago,
+     string do slot ('pre1'..'pre4') no pré-pago. */
+  var planSlot = isPre ? chosenSlot : parseInt(chosenSlot, 10);
   (function renderPlan() {
+    var el = document.getElementById('chosenPlan');
+    if (isPre) {
+      var pp = PRE_PLANS[chosenSlot];
+      el.innerHTML =
+          '<div class="d">' + pp.name + '</div>'
+        + '<div class="v">' + pp.price + '</div>'
+        + '<div class="m">pacote com ' + pp.credits + ' · ' + pp.perCred + ' por crédito · sem mensalidade</div>'
+        + (pp.bonus ? '<div class="b">' + pp.bonus + '</div>' : '');
+      document.getElementById('planNote').innerHTML = 'Você paga agora <b style="color:#d8d8d8;">o pacote completo</b>: os <b style="color:#d8d8d8;">créditos caem no seu painel</b> pra você criar seus clientes — <b style="color:#d8d8d8;">sem mensalidade</b>. 1 crédito = 1 cliente por 1 mês (até 3 telas).';
+      return;
+    }
     var p = PLANS[chosenSlot];
-    document.getElementById('chosenPlan').innerHTML =
+    el.innerHTML =
         (isDefaultPlan ? '<div class="most">⭐ PLANO MAIS ESCOLHIDO</div>' : '')
       + '<div class="d">' + p.name + '</div>'
       + '<div class="v">' + p.adesao + '</div>'
@@ -194,13 +224,14 @@
     });
   }
   function payWithPix() {
-    var slot = String(planSlot);
-    if (!PLAN_VALUE[slot]) {
+    var val = isPre ? (PRE_PLANS[chosenSlot] && PRE_PLANS[chosenSlot].value)
+                    : PLAN_VALUE[String(planSlot)];
+    if (!val) {
       alert('Não foi possível gerar o Pix deste plano. Chama a gente no WhatsApp que resolvemos na hora.');
       return;
     }
-    var txid = ('REV' + slot + 'P' + Date.now().toString(36)).toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 25);
-    pixPayload = buildPix(PLAN_VALUE[slot], txid);
+    var txid = ('REV' + chosenSlot + 'P' + Date.now().toString(36)).toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 25);
+    pixPayload = buildPix(val, txid);
     document.getElementById('pixQr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=' + encodeURIComponent(pixPayload);
     document.getElementById('pixCode').textContent = pixPayload;
     var box = document.getElementById('pixBox');
