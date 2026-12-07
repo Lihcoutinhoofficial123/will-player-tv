@@ -67,6 +67,15 @@
     <div id="accessData" style="background:#171717; border:1px dashed #3a3a3a; border-radius:12px; padding:18px; margin-top:16px; text-align:left; font-size:16px; line-height:1.9; white-space:pre-line;"></div>
     <button class="pay" style="background:#e50914; box-shadow:0 10px 30px rgba(229,9,20,.35);" onclick="copyAccess()">📋 COPIAR MEU ACESSO</button>
     <div class="note">Copie e cole onde quiser — no seu WhatsApp, num bloco de notas — pra usar no aplicativo quando for entrar.</div>
+
+    <div id="fullBox" style="display:none; margin-top:26px; text-align:left;">
+      <h3 style="font-size:18px; text-align:center;">📋 SEU ACESSO COMPLETO</h3>
+      <p style="color:#c9c9c9; margin-top:6px; line-height:1.55; text-align:center; font-size:14px;">Aqui estão <b>todos</b> os dados do seu acesso, do jeitinho que saem do painel — inclusive o link da lista (M3U) e o link do guia de canais (EPG), pra você usar em qualquer aplicativo:</p>
+      <pre id="fullData" style="background:#171717; border:1px dashed #3a3a3a; border-radius:12px; padding:16px; margin-top:12px; font-size:13.5px; line-height:1.65; white-space:pre-wrap; word-break:break-all; font-family:Consolas, 'Courier New', monospace; color:#f2f2f2;"></pre>
+      <button class="pay" style="background:#e50914; box-shadow:0 10px 30px rgba(229,9,20,.35);" onclick="copyFull()">📋 COPIAR TUDO</button>
+      <div class="note">Um toque só e copia o bloco inteiro de uma vez.</div>
+    </div>
+
     <a class="pay" href="https://wa.me/5566996209039?text=Oi!%20Acabei%20de%20assinar%20o%20X-Pro%20Player">FALAR COM O REVENDEDOR</a>
 
     <div style="text-align:left; margin-top:34px; border-top:1px solid #262626; padding-top:24px;">
@@ -126,15 +135,25 @@
 
 <script>
   var accessText = '';
-  function showAccess(server, user, pass) {
+  var fullText = '';
+  function showAccess(server, user, pass, full) {
     accessText = 'MEU ACESSO X-PRO PLAYER\nServidor: ' + server + '\nUsuário: ' + user + '\nSenha: ' + pass;
     document.getElementById('accessData').textContent = 'Servidor: ' + server + '\nUsuário: ' + user + '\nSenha: ' + pass;
+    if (full) {
+      fullText = full;
+      document.getElementById('fullData').textContent = full;
+      document.getElementById('fullBox').style.display = 'block';
+    }
     show('successBox');
     document.getElementById('successBox').scrollIntoView({ behavior:'smooth' });
   }
   function copyAccess() {
     if (navigator.clipboard) navigator.clipboard.writeText(accessText);
     alert('Acesso copiado! Agora é só colar onde você quiser guardar.');
+  }
+  function copyFull() {
+    if (navigator.clipboard) navigator.clipboard.writeText(fullText);
+    alert('Acesso completo copiado! ✓ Agora é só colar onde você quiser guardar.');
   }
   function show(id) {
     ['waitBox','paidBox','successBox','errorBox'].forEach(function(b){
@@ -150,7 +169,7 @@
       .then(function(data) {
         if (data.status === 'FULFILLED' && data.access) {
           if (timer) clearInterval(timer);
-          showAccess(data.access.server, data.access.user, data.access.pass);
+          showAccess(data.access.server, data.access.user, data.access.pass, data.access.full);
         } else if (data.status === 'PAID') {
           show('paidBox');
         } else {
