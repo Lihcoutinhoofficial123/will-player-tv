@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revenda X Pro — Tenha seu próprio negócio de streaming</title>
+<meta name="description" content="Painel de revenda completo: crie usuários, testes e renovações pros seus próprios clientes e venda streaming com o X-Pro Player. Comece a vender hoje.">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { background:#050505; color:#f2f2f2; font-family:'Segoe UI', Arial, Helvetica, sans-serif; overflow-x:hidden; }
+  img { max-width:100%; display:block; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+
+  /* HERO */
+  .hero { position:relative; text-align:center; padding:64px 20px 56px; background:radial-gradient(ellipse 90% 55% at 50% -5%, rgba(229,9,20,.28), transparent 60%), radial-gradient(ellipse 60% 40% at 50% 110%, rgba(229,9,20,.12), transparent 65%), #050505; }
+  .hero .logo { width:min(430px, 82vw); margin:0 auto 10px; filter:drop-shadow(0 10px 34px rgba(229,9,20,.35)); }
+  .hero h1 { font-size:clamp(30px, 6vw, 54px); font-weight:800; line-height:1.12; letter-spacing:.5px; }
+  .hero h1 .red { color:#e50914; text-shadow:0 0 26px rgba(229,9,20,.65); }
+  .hero p.sub { margin:18px auto 0; max-width:640px; font-size:clamp(16px, 2.6vw, 21px); color:#cfcfcf; line-height:1.55; }
+  .cta { display:inline-block; margin-top:30px; background:#22c064; color:#fff; font-weight:800; font-size:clamp(17px, 3vw, 21px); padding:17px 38px; border-radius:60px; text-decoration:none; box-shadow:0 10px 34px rgba(34,192,100,.4); transition:transform .15s ease, box-shadow .15s ease; }
+  .cta:hover { transform:scale(1.04); box-shadow:0 14px 42px rgba(34,192,100,.55); }
+  .cta small { display:block; font-size:12.5px; font-weight:600; opacity:.92; margin-top:3px; letter-spacing:.4px; }
+  .hero .mini { margin-top:16px; font-size:13.5px; color:#9a9a9a; }
+
+  /* VIDEO */
+  .video-sec { padding:26px 0 8px; }
+  .video-frame { position:relative; border-radius:18px; overflow:hidden; border:1px solid #2b2b2b; box-shadow:0 24px 70px rgba(0,0,0,.75), 0 0 0 6px #0d0d0d, 0 0 44px rgba(229,9,20,.16); background:#000; }
+  .video-frame video { width:100%; display:block; aspect-ratio:16/9; background:#000; }
+  .video-cap { text-align:center; color:#a9a9a9; font-size:14px; margin-top:14px; }
+
+  /* SECTIONS */
+  section.blk { padding:64px 0 8px; }
+  h2.tit { text-align:center; font-size:clamp(24px, 4.4vw, 38px); font-weight:800; line-height:1.2; }
+  h2.tit .red { color:#e50914; }
+  p.lead { text-align:center; color:#c9c9c9; max-width:680px; margin:14px auto 0; font-size:clamp(15px, 2.4vw, 18px); line-height:1.6; }
+
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin-top:36px; }
+  .card { background:linear-gradient(160deg, #141414, #0a0a0a); border:1px solid #262626; border-radius:16px; padding:26px 22px; }
+  .card .ic { font-size:30px; margin-bottom:12px; }
+  .card h3 { font-size:18px; margin-bottom:8px; }
+  .card p { color:#bdbdbd; font-size:14.5px; line-height:1.55; }
+
+  .shots { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:18px; margin-top:36px; }
+  .shot { border-radius:14px; overflow:hidden; border:1px solid #262626; box-shadow:0 14px 40px rgba(0,0,0,.6); }
+  .shot figcaption { background:#101010; padding:11px 14px; font-size:14px; color:#d8d8d8; text-align:center; }
+
+  .steps { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin-top:36px; counter-reset:st; }
+  .step { background:linear-gradient(160deg, #141414, #0a0a0a); border:1px solid #262626; border-radius:16px; padding:26px 22px; }
+  .step .num { width:40px; height:40px; border-radius:50%; background:#e50914; color:#fff; font-weight:800; font-size:19px; display:flex; align-items:center; justify-content:center; margin-bottom:14px; box-shadow:0 6px 20px rgba(229,9,20,.45); }
+  .step h3 { font-size:17px; margin-bottom:8px; }
+  .step p { color:#bdbdbd; font-size:14.5px; line-height:1.55; }
+
+  .final { text-align:center; padding:74px 20px 30px; }
+  .final h2 { font-size:clamp(26px, 5vw, 42px); font-weight:800; line-height:1.2; }
+  footer { border-top:1px solid #1d1d1d; margin-top:54px; padding:28px 20px 40px; text-align:center; color:#8a8a8a; font-size:13px; line-height:1.7; }
+  footer b { color:#c9c9c9; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img class="logo" src="assets/logo-wide.webp" alt="X-Pro Player">
+  <h1>Tenha seu próprio <span class="red">negócio de streaming</span></h1>
+  <p class="sub">Com o <b>painel profissional de revenda</b> X Pro — um painel profissional completo pra você crescer sem limites — você vende acessos pros <b>seus próprios clientes</b>: cria usuários, testes e renovações na hora, direto do celular ou do computador.</p>
+  <a class="cta" href="detalhes.html">QUERO SER REVENDEDOR<small>ver como funciona e os planos</small></a>
+  <p class="mini">Adesão paga hoje, painel liberado hoje • Comece a vender hoje</p>
+</header>
+
+<div class="wrap video-sec">
+  <div class="video-frame">
+    <video controls preload="metadata" poster="assets/demo-poster.jpg" playsinline>
+      <source src="assets/demo-xpro.mp4" type="video/mp4">
+    </video>
+  </div>
+  <p class="video-cap">▲ Veja o produto que você vai vender funcionando de verdade</p>
+</div>
+
+<section class="blk"><div class="wrap">
+  <h2 class="tit">Por que revender <span class="red">com a gente?</span></h2>
+  <div class="cards">
+    <div class="card"><div class="ic">🖥️</div><h3>Painel profissional completo</h3><p>Um painel profissional completo pra você crescer sem limites: crie usuários, testes e renovações na hora, sem depender de ninguém.</p></div>
+    <div class="card"><div class="ic">👥</div><h3>Seus clientes, suas regras</h3><p>Você define seus clientes e acompanha tudo pelo painel: quem está ativo, quem vai vencer, quem renovou.</p></div>
+    <div class="card"><div class="ic">⚡</div><h3>Entrega na hora</h3><p>Cliente chamou, você cria o acesso em segundos e já envia pra ele assistir.</p></div>
+    <div class="card"><div class="ic">📱</div><h3>De onde você estiver</h3><p>O painel funciona no celular e no computador: sua loja na palma da mão, a qualquer hora.</p></div>
+    <div class="card"><div class="ic">💎</div><h3>Produto premium</h3><p>Você vende o X-Pro Player: canais, filmes e séries com visual premium, o mesmo app que encanta quem assiste.</p></div>
+    <div class="card"><div class="ic">🤝</div><h3>Suporte pra revendedores</h3><p>Suporte especializado pra revendedores, direto no WhatsApp — você nunca fica sozinho com seu cliente.</p></div>
+  </div>
+</div></section>
+
+<section class="blk"><div class="wrap">
+  <h2 class="tit">Quanto sobra <span class="red">pra você?</span></h2>
+  <div class="card" style="max-width:680px; margin:36px auto 0; text-align:center; border:2px solid #e50914; background:linear-gradient(165deg,#1d0b0d,#0a0a0a); box-shadow:0 20px 60px rgba(229,9,20,.28);">
+    <p style="font-size:17px; color:#f0f0f0; line-height:1.65;">Seu cliente paga <b>R$ 30/mês</b> pelo acesso. No <b>Plano 4</b>, seu custo é de só <b>R$ 4 por cliente ativo</b> — sobram <b style="color:#39d98a;">R$ 26 por cliente, todo mês</b>.</p>
+    <p style="font-size:17px; color:#f0f0f0; line-height:1.65; margin-top:12px;">Com <b>50 clientes</b>, são <b style="color:#39d98a;">R$ 1.300/mês de margem</b> — e a adesão é paga uma única vez.</p>
+    <p style="color:#8a8a8a; font-size:12.5px; margin-top:12px;">*Exemplo de cálculo com os valores reais das tabelas. Seus resultados dependem das suas vendas.</p>
+    <a class="cta" href="detalhes.html" style="background:#e50914; box-shadow:0 10px 34px rgba(229,9,20,.4); margin-top:20px;">FAZER AS CONTAS<small>ver a margem de cada plano</small></a>
+  </div>
+</section>
+
+<section class="blk"><div class="wrap">
+  <h2 class="tit">O produto que seus clientes <span class="red">vão usar</span></h2>
+  <p class="lead">Nada de montagem: é o X-Pro Player rodando de verdade, o mesmo que você vai vender.</p>
+  <div class="shots">
+    <figure class="shot"><img src="assets/tela-home.jpg" alt="Tela inicial do X-Pro Player" loading="lazy"><figcaption>Tela inicial com os destaques</figcaption></figure>
+    <figure class="shot"><img src="assets/tela-aovivo.jpg" alt="Canais ao vivo" loading="lazy"><figcaption>Canais ao vivo por categoria</figcaption></figure>
+    <figure class="shot"><img src="assets/tela-filmes.jpg" alt="Filmes" loading="lazy"><figcaption>Filmes com capas em alta qualidade</figcaption></figure>
+    <figure class="shot"><img src="assets/tela-series.jpg" alt="Séries" loading="lazy"><figcaption>Séries organizadas por categoria</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="blk"><div class="wrap">
+  <h2 class="tit">O que quem revende mais <span class="red">elogia</span></h2>
+  <div class="cards">
+    <div class="card"><div class="ic">🎛️</div><h3>A facilidade do painel</h3><p>Criar usuário, teste e renovação é questão de toques — sem manual complicado.</p></div>
+    <div class="card"><div class="ic">⚡</div><h3>A rapidez</h3><p>Do pedido do cliente ao acesso na tela dele: questão de segundos pelo painel.</p></div>
+    <div class="card"><div class="ic">🤝</div><h3>O suporte que responde</h3><p>Suporte especializado pra revendedores no WhatsApp, pra você atender bem quem compra de você.</p></div>
+    <div class="card"><div class="ic">💎</div><h3>A qualidade do produto</h3><p>Quem assiste gosta e fica: produto bom é o que segura o cliente renovando com você.</p></div>
+  </div>
+  <div class="card" style="max-width:640px; margin:16px auto 0; text-align:center; border-color:#3a3a3a;">
+    <div class="ic">💰</div>
+    <p style="font-size:17px; color:#f0f0f0; line-height:1.55;">Renda extra de verdade: <b>seus resultados dependem das suas vendas</b>. A gente entra com o produto, o painel e o suporte — a clientela é você quem constrói.</p>
+  </div>
+</div></section>
+
+<section class="blk"><div class="wrap">
+  <h2 class="tit">Começar é <span class="red">simples</span></h2>
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h3>Escolha seu plano</h3><p>Na próxima página você vê tudo que o painel inclui e escolhe o plano ideal pra começar.</p></div>
+    <div class="step"><div class="num">2</div><h3>Receba seu painel</h3><p>Pagou, seu acesso ao painel é criado e entregue aqui mesmo, nesta tela, com usuário e senha.</p></div>
+    <div class="step"><div class="num">3</div><h3>Comece a vender hoje</h3><p>Entre no painel, crie testes e usuários pros seus clientes e faça suas primeiras vendas.</p></div>
+  </div>
+</div></section>
+
+<section class="blk"><div class="wrap" style="text-align:center;">
+  <h2 class="tit">Pronto pra <span class="red">começar?</span></h2>
+  <a class="cta" href="detalhes.html" style="background:#e50914; box-shadow:0 10px 34px rgba(229,9,20,.4);">VER O PAINEL E OS PLANOS<small>tudo que você recebe + valores</small></a>
+</div></section>
+
+<div class="final">
+  <h2>Sua loja de streaming começa aqui.</h2>
+  <p style="color:#ffb84d; font-weight:700; font-size:16.5px; margin-top:14px;">Cada cliente que você não atende é R$ 30/mês indo pro bolso de outro revendedor.</p>
+  <a class="cta" href="https://wa.me/5566996209039?text=Quero%20saber%20da%20revenda%20X-Pro">CHAMAR NO WHATSAPP<small>falar com o fornecedor no WhatsApp</small></a>
+</div>
+
+<footer>
+  <b>Revenda X Pro</b> — painel de revenda de streaming: crie usuários, testes e renovações pros seus clientes.<br>
+  Atendimento: WhatsApp +55 66 99620-9039 • Siga <b>@williannn0921</b> no Instagram
+</footer>
+
+</body>
+</html>

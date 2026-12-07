@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revenda X Pro — Adquirir meu painel</title>
+<meta name="description" content="Confirme seu plano de revenda, preencha seus dados e pague pelo Pix. Seu acesso ao painel é criado em seguida.">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#050505; color:#f2f2f2; font-family:'Segoe UI', Arial, Helvetica, sans-serif; overflow-x:hidden; }
+  img { max-width:100%; display:block; }
+  .wrap { max-width:640px; margin:0 auto; padding:0 20px; }
+  .top { text-align:center; padding:48px 20px 4px; background:radial-gradient(ellipse 90% 55% at 50% -5%, rgba(229,9,20,.28), transparent 60%), #050505; }
+  .top .logo { width:min(260px, 58vw); margin:0 auto 6px; }
+  h1 { text-align:center; font-size:clamp(25px, 5vw, 36px); font-weight:800; line-height:1.2; }
+  .red { color:#e50914; }
+  p.lead { text-align:center; color:#c9c9c9; margin:12px auto 0; font-size:16px; line-height:1.6; }
+  .box { background:#0e0e0e; border:1px solid #2b2b2b; border-radius:18px; padding:28px 24px; margin-top:30px; }
+  .box h2 { font-size:18px; margin-bottom:14px; }
+  .chosen { background:#1d0b0d; border:2px solid #e50914; border-radius:14px; padding:20px 14px; text-align:center; box-shadow:0 8px 26px rgba(229,9,20,.25); position:relative; }
+  .chosen .most { position:absolute; top:-13px; left:50%; transform:translateX(-50%); background:#e50914; color:#fff; font-size:11.5px; font-weight:800; letter-spacing:1px; padding:5px 14px; border-radius:30px; white-space:nowrap; box-shadow:0 8px 24px rgba(229,9,20,.5); }
+  .chosen .d { font-size:15px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#fff; }
+  .chosen .v { font-size:38px; font-weight:800; margin-top:6px; }
+  .chosen .m { font-size:14px; color:#39d98a; font-weight:700; margin-top:4px; line-height:1.5; }
+  .chosen .b { color:#fff; background:#e50914; border-radius:10px; padding:9px 8px; margin-top:14px; font-size:14px; font-weight:700; line-height:1.5; }
+  .others { display:block; text-align:center; margin-top:14px; color:#9a9a9a; font-size:13.5px; }
+  label { display:block; margin-top:20px; font-size:14px; color:#c9c9c9; font-weight:600; }
+  label small { display:block; color:#8a8a8a; font-weight:400; margin-top:3px; font-size:12.5px; }
+  input { width:100%; margin-top:7px; background:#171717; border:1px solid #333; border-radius:10px; padding:14px; color:#fff; font-size:16px; }
+  .pay { width:100%; margin-top:26px; background:#22c064; color:#fff; border:none; font-weight:800; font-size:19px; padding:17px; border-radius:50px; cursor:pointer; box-shadow:0 10px 30px rgba(34,192,100,.35); }
+  .note { text-align:center; color:#8a8a8a; font-size:12.5px; margin-top:12px; line-height:1.55; }
+  .support { text-align:center; margin-top:34px; background:linear-gradient(160deg,#101510,#0a0a0a); border:1px solid #274a33; border-radius:18px; padding:26px 22px; }
+  .support h2 { font-size:19px; }
+  .support p { color:#c9c9c9; margin-top:8px; font-size:14.5px; line-height:1.55; }
+  .support a { display:inline-block; margin-top:16px; background:#22c064; color:#fff; font-weight:800; padding:14px 30px; border-radius:50px; text-decoration:none; }
+  .back { display:inline-block; margin-top:26px; color:#9a9a9a; font-size:14px; text-decoration:none; }
+  footer { border-top:1px solid #1d1d1d; margin-top:44px; padding:26px 20px 38px; text-align:center; color:#8a8a8a; font-size:13px; line-height:1.7; }
+  footer b { color:#c9c9c9; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <img class="logo" src="assets/logo-wide.webp" alt="X-Pro Player">
+</header>
+
+<div class="wrap">
+  <h1>Área de <span class="red">adquirir</span></h1>
+  <p class="lead">Falta só isso pra você começar a vender: confira o seu plano, preencha seus dados e pague pelo Pix.</p>
+
+  <!-- Plano ÚNICO escolhido: cada plano tem seu próprio botão em
+       detalhes.html e chega aqui via ?plano=N. Sem parâmetro, o padrão é o
+       Plano 4 (o mais escolhido), com o selo "plano mais escolhido".
+       Planos REAIS (pós-pagos) das artes oficiais do Willian (2026-12-07):
+       o checkout cobra a ADESÃO ÚNICA; o valor por cliente ativo é pós-pago,
+       com vencimento todo dia 04. Sem seletor de troca de plano. -->
+  <div class="box">
+    <h2>1️⃣ Seu plano</h2>
+    <div class="chosen" id="chosenPlan"></div>
+    <a class="others" href="detalhes.html">ver os outros planos</a>
+    <div class="note" style="text-align:left;">Você paga agora <b style="color:#d8d8d8;">só a adesão única</b> do plano. O valor por cliente ativo é <b style="color:#d8d8d8;">pós-pago</b>, com vencimento <b style="color:#d8d8d8;">todo dia 04</b> — e o painel é liberado hoje mesmo.</div>
+
+    <h2 style="margin-top:28px;">2️⃣ Seus dados</h2>
+    <label>Nome de usuário do seu painel<small>É o usuário que você quer usar pra entrar no seu painel de revenda.</small></label>
+    <input id="fUser" type="text" placeholder="Ex.: joao.revendas" autocomplete="username">
+    <label>Número de telefone (WhatsApp)<small>Pra gente entrar em contato com você e te passar seu acesso ao painel.</small></label>
+    <input id="fPhone" type="tel" placeholder="Ex.: 66 99999-9999" autocomplete="tel">
+
+    <button class="pay" id="payBtn" onclick="pay()">3️⃣ GERAR PAGAMENTO</button>
+    <div class="note">Você vai ser levado à página segura de pagamento do Mercado Pago (Pix, cartão e mais). Assim que ele confirma, seu acesso ao painel é criado com os dados acima.</div>
+
+    <div id="pixBox" style="display:none; margin-top:24px; text-align:center; border-top:1px solid #262626; padding-top:22px;">
+      <div class="note" style="color:#ffb84d; font-weight:700; margin-bottom:10px;">Não conseguiu concluir pelo pagamento seguro? Sem problema: pague direto pelo Pix abaixo e avise a gente no botão JÁ PAGUEI.</div>
+      <h2>💠 Pague com Pix (alternativo)</h2>
+      <p style="color:#c9c9c9; margin-top:8px; font-size:14.5px; line-height:1.55;">Escaneie o QR Code com o aplicativo do seu banco:</p>
+      <img id="pixQr" alt="QR Code Pix" style="width:230px; height:230px; margin:16px auto; background:#fff; border-radius:12px; padding:8px;">
+      <p style="color:#c9c9c9; font-size:14.5px;">Ou copie o código Pix:</p>
+      <div id="pixCode" style="background:#171717; border:1px dashed #3a3a3a; border-radius:10px; padding:12px; margin-top:10px; font-size:11.5px; word-break:break-all; color:#d8d8d8; text-align:left;"></div>
+      <button class="pay" style="background:#e50914; box-shadow:0 10px 30px rgba(229,9,20,.35);" onclick="copyPix()">📋 COPIAR CÓDIGO PIX</button>
+      <button class="pay" onclick="paid()">✅ JÁ PAGUEI</button>
+      <div class="note" id="paidNote" style="display:none; color:#39d98a; font-weight:700; font-size:14px;">Pedido enviado! Assim que o pagamento for confirmado, seu acesso ao painel é criado e enviado pra você. 🎉</div>
+    </div>
+  </div>
+
+  <div class="box" id="successBox" style="display:none; border-color:#2e7d4f; text-align:center;">
+    <div style="font-size:40px;">🎉</div>
+    <h2 style="font-size:22px;">Pagamento confirmado!</h2>
+    <p style="color:#c9c9c9; margin-top:8px; line-height:1.55;">Seu painel de revenda foi criado. <b>Guarde os dados abaixo</b> — é com eles que você entra no seu painel:</p>
+    <div id="accessData" style="background:#171717; border:1px dashed #3a3a3a; border-radius:12px; padding:18px; margin-top:16px; text-align:left; font-size:16px; line-height:1.9; white-space:pre-line;"></div>
+    <button class="pay" style="background:#e50914; box-shadow:0 10px 30px rgba(229,9,20,.35);" onclick="copyAccess()">📋 COPIAR MEU ACESSO</button>
+    <div class="note">Copie e cole onde quiser — no seu WhatsApp, num bloco de notas — pra entrar no painel quando quiser.</div>
+    <a href="https://wa.me/5566996209039?text=Oi!%20Acabei%20de%20adquirir%20meu%20painel%20de%20revenda%20X-Pro" style="display:block; margin-top:18px; background:#22c064; color:#fff; font-weight:800; font-size:17px; padding:15px; border-radius:50px; text-decoration:none;">FALAR COM O REVENDEDOR</a>
+  </div>
+
+  <div class="support">
+    <h2>🤝 Já pagou ou ficou alguma dúvida?</h2>
+    <p>Depois do pagamento, se precisar de qualquer ajuda — acesso ao painel, primeiros passos, qualquer coisa — fala direto com nosso suporte especializado pra revendedores:</p>
+    <a href="https://wa.me/5566996209039?text=Oi!%20Adquiri%20o%20painel%20de%20revenda%20X-Pro%20e%20preciso%20de%20ajuda">SUPORTE NO WHATSAPP</a>
+  </div>
+
+  <div style="text-align:center;"><a class="back" href="detalhes.html">← voltar pros planos e detalhes</a></div>
+</div>
+
+<footer>
+  <b>Revenda X Pro</b> — painel de revenda de streaming: crie usuários, testes e renovações pros seus clientes.<br>
+  Atendimento: WhatsApp +55 66 99620-9039 • Siga <b>@williannn0921</b> no Instagram
+</footer>
+
+<script>
+  /* Plano único, vindo de ?plano=N (botão próprio de cada plano em
+     detalhes.html). Sem parâmetro válido, o padrão é o Plano 4 — o plano
+     mais escolhido — exibido com o selo correspondente. */
+  var PLANS = {
+    '1': { name: 'Plano 1 · Básico', adesao: 'R$ 45', per: 'R$ 7,00',
+           label: 'Plano 1 (Básico) — adesão única R$ 45 + R$ 7,00 por cliente ativo/mês, vencimento dia 04', bonus: '' },
+    '2': { name: 'Plano 2', adesao: 'R$ 50', per: 'R$ 6,00',
+           label: 'Plano 2 — adesão única R$ 50 + R$ 6,00 por cliente ativo/mês, vencimento dia 04', bonus: '' },
+    '3': { name: 'Plano 3', adesao: 'R$ 100', per: 'R$ 5,00',
+           label: 'Plano 3 — adesão única R$ 100 + R$ 5,00 por cliente ativo/mês, vencimento dia 04', bonus: '' },
+    '4': { name: 'Plano 4 ⭐', adesao: 'R$ 150', per: 'R$ 4,00',
+           label: 'Plano 4 — adesão única R$ 150 + R$ 4,00 por cliente ativo/mês, vencimento dia 04 + BÔNUS: aplicativo próprio Android + liberação na Roku',
+           bonus: '🎁 BÔNUS EXCLUSIVO incluso: aplicativo próprio Android + liberação na Roku feita pra você' }
+  };
+  var qPlan = new URLSearchParams(location.search).get('plano') || '';
+  var isDefaultPlan = !PLANS[qPlan];
+  var chosenSlot = isDefaultPlan ? '4' : qPlan;
+  var plan = PLANS[chosenSlot].label;
+  var planSlot = parseInt(chosenSlot, 10);
+  (function renderPlan() {
+    var p = PLANS[chosenSlot];
+    document.getElementById('chosenPlan').innerHTML =
+        (isDefaultPlan ? '<div class="most">⭐ PLANO MAIS ESCOLHIDO</div>' : '')
+      + '<div class="d">' + p.name + '</div>'
+      + '<div class="v">' + p.adesao + '</div>'
+      + '<div class="m">adesão única + ' + p.per + ' por cliente ativo/mês · vencimento todo dia 04</div>'
+      + (p.bonus ? '<div class="b">' + p.bonus + '</div>' : '');
+  })();
+  var accessText = '';
+  function showAccess(panelUrl, user, pass) {
+    accessText = 'MEU ACESSO AO PAINEL DE REVENDA X PRO\nPainel: ' + panelUrl + '\nUsuário: ' + user + '\nSenha: ' + pass;
+    document.getElementById('accessData').textContent = 'Painel: ' + panelUrl + '\nUsuário: ' + user + '\nSenha: ' + pass;
+    document.getElementById('successBox').style.display = 'block';
+    document.getElementById('successBox').scrollIntoView({ behavior:'smooth' });
+  }
+  function copyAccess() {
+    if (navigator.clipboard) navigator.clipboard.writeText(accessText);
+    alert('Acesso copiado! Agora é só colar onde você quiser guardar.');
+  }
+  var pixPayload = '', orderUser = '', orderPhone = '';
+  /* Valores REAIS da ADESÃO ÚNICA de cada plano (tabela oficial 2026-12-07).
+     O Pix direto cobra só a adesão; o valor por cliente ativo é pós-pago. */
+  var PLAN_VALUE = { '1': '45.00', '2': '50.00', '3': '100.00', '4': '150.00' };
+  function emv(id, v) { return id + String(v.length).padStart(2, '0') + v; }
+  function crc16(str) {
+    var crc = 0xFFFF;
+    for (var i = 0; i < str.length; i++) {
+      crc ^= (str.charCodeAt(i) << 8);
+      for (var j = 0; j < 8; j++) { crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1); crc &= 0xFFFF; }
+    }
+    return crc.toString(16).toUpperCase().padStart(4, '0');
+  }
+  function buildPix(amount, txid) {
+    var mai = emv('00', 'BR.GOV.BCB.PIX') + emv('01', '+5566996209039');
+    var p = emv('00', '01') + emv('26', mai) + emv('52', '0000') + emv('53', '986')
+          + emv('54', amount) + emv('58', 'BR') + emv('59', 'WILLIAM OLIVEIRA COUTINHO')
+          + emv('60', 'NOVA MONTE VERD') + emv('62', emv('05', txid)) + '6304';
+    return p + crc16(p);
+  }
+  function pay() {
+    var u = document.getElementById('fUser').value.trim();
+    var t = document.getElementById('fPhone').value.trim();
+    if (!u || !t) { alert('Preencha o nome de usuário e o telefone pra gente criar seu acesso ao painel.'); return; }
+    orderUser = u; orderPhone = t;
+    var btn = document.getElementById('payBtn');
+    btn.disabled = true;
+    btn.textContent = 'Gerando pagamento...';
+    fetch('/api/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan: planSlot, username: u, phone: t, product: 'revenda' })
+    }).then(function(r) {
+      return r.json().then(function(data) { return { ok: r.ok, data: data }; });
+    }).then(function(res) {
+      if (res.ok && res.data.initPoint) {
+        window.location.href = res.data.initPoint;
+      } else {
+        throw new Error('sem initPoint');
+      }
+    }).catch(function() {
+      // Reserva: se o pagamento seguro estiver indisponível, cai pro Pix direto.
+      btn.disabled = false;
+      btn.textContent = '3️⃣ GERAR PAGAMENTO';
+      payWithPix();
+    });
+  }
+  function payWithPix() {
+    var slot = String(planSlot);
+    if (!PLAN_VALUE[slot]) {
+      alert('Não foi possível gerar o Pix deste plano. Chama a gente no WhatsApp que resolvemos na hora.');
+      return;
+    }
+    var txid = ('REV' + slot + 'P' + Date.now().toString(36)).toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 25);
+    pixPayload = buildPix(PLAN_VALUE[slot], txid);
+    document.getElementById('pixQr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=' + encodeURIComponent(pixPayload);
+    document.getElementById('pixCode').textContent = pixPayload;
+    var box = document.getElementById('pixBox');
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth' });
+  }
+  function copyPix() {
+    if (navigator.clipboard) navigator.clipboard.writeText(pixPayload);
+    alert('Código Pix copiado! É só colar no aplicativo do seu banco.');
+  }
+  function paid() {
+    document.getElementById('paidNote').style.display = 'block';
+    var msg = 'NOVO PEDIDO — PAINEL DE REVENDA X-Pro!%0APlano: ' + encodeURIComponent(plan) + '%0AUsuário: ' + encodeURIComponent(orderUser) + '%0ATelefone: ' + encodeURIComponent(orderPhone) + '%0AO cliente informou que JÁ PAGOU o Pix.';
+    window.open('https://wa.me/5566996209039?text=' + msg, '_blank');
+  }
+</script>
+
+</body>
+</html>
