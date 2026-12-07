@@ -39,7 +39,7 @@
   .plan .save { color:#ffb84d; font-size:13.5px; margin-top:5px; font-weight:600; }
   .plan .buy { margin-top:auto; padding-top:22px; }
   .plan .buy a { display:block; background:#22c064; color:#fff; font-weight:800; padding:14px 10px; border-radius:50px; text-decoration:none; font-size:16px; }
-  .plan.best { border:2px solid #e50914; background:linear-gradient(165deg, #1d0b0d, #0a0a0a); box-shadow:0 20px 60px rgba(229,9,20,.3); transform:scale(1.03); }
+  .plan.best { border:2px solid #e50914; background:linear-gradient(165deg, #1d0b0d, #0a0a0a); box-shadow:0 20px 60px rgba(229,9,20,.3); }
   .plan .flag { position:absolute; top:-14px; left:50%; transform:translateX(-50%); background:#e50914; color:#fff; font-size:12px; font-weight:800; letter-spacing:1px; padding:6px 16px; border-radius:30px; white-space:nowrap; box-shadow:0 8px 24px rgba(229,9,20,.5); }
   .plan.best .buy a { background:#e50914; }
 
@@ -68,7 +68,7 @@
   .planreveal > .reveal-inner { overflow:hidden; min-height:0; }
   @media (min-width:1200px) { .planreveal { position:relative; left:50%; transform:translateX(-50%); width:min(1232px, calc(100vw - 32px)); } }
 
-  .planrow { display:flex; flex-wrap:nowrap; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; padding:26px 4px 16px; scrollbar-width:thin; }
+  .planrow { display:flex; flex-wrap:nowrap; align-items:stretch; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; padding:26px 4px 16px; scrollbar-width:thin; }
   .planunit { flex:0 0 268px; scroll-snap-align:start; display:flex; flex-direction:column; }
   @media (min-width:1200px) { .planrow { overflow:visible; justify-content:center; } .planunit { flex:1 1 0; max-width:300px; } }
 
@@ -195,7 +195,7 @@
     <p style="text-align:center; color:#d8d8d8; line-height:1.65; font-size:16px;">Quem pega o maior plano <b style="color:#fff;">ganha um APLICATIVO PRÓPRIO para Android</b> — com a marca dele — <b style="color:#fff;">+ a liberação dele na Roku</b>: nós fazemos a liberação na Roku pra você. É a sua própria loja de aplicativo, sem você precisar entender de tecnologia.</p>
   </div>
 
-  <a class="ctabtn" href="comprar.html?plano=4">QUERO MEU PAINEL PROFISSIONAL<small>plano mais escolhido: o 4 · adesão paga hoje, painel liberado hoje</small></a>
+  <a class="ctabtn" href="#tabela">VER PLANOS<small>compare o pós-pago e o pré-pago e escolha o seu</small></a>
 
   <!-- Planos REAIS (pós-pagos) — preenchidos em 2026-12-07 a partir das artes
        oficiais do Willian: tabela de 4 planos (508742_39_tvft.jpg) e arte do
@@ -203,7 +203,7 @@
        por cliente ativo; vencimento todo dia 04. Recortes das colunas da
        tabela em assets/planos/plano-1..4.jpg. -->
   <h2 class="tit">Escolha seu plano de <span class="red">revenda</span></h2>
-  <p class="lead">Modelo <b>pós-pago</b>: você paga uma <b>adesão única</b> pra entrar e depois só o valor <b>por cliente ativo</b>, com vencimento <b>todo dia 04</b>. Todos os planos têm o mesmo painel profissional completo e créditos ilimitados — o que muda é quanto você paga por cliente. E é aí que mora o segredo: <b>quanto mais clientes você tem, mais o Plano 4 trabalha por você</b>.</p>
+  <p class="lead">Modelo <b>pós-pago</b>: você paga uma <b>adesão única</b> pra entrar e depois só o valor <b>por cliente ativo</b>, com vencimento <b>todo dia 04</b>. Todos os planos têm o mesmo painel profissional completo e créditos ilimitados — o que muda é quanto você paga por cliente. E é aí que mora a diferença: <b>quanto mais clientes você tem, mais compensa o plano com o menor custo por cliente</b> — compare com calma e escolha o seu.</p>
 
   <figure class="featimg">
     <img src="assets/plano-basico.jpg" alt="Plano Básico X Pro: adesão única de R$ 45,00 e R$ 7,00 por cliente ativo, vencimento todo dia 04">
@@ -256,7 +256,7 @@
     <p class="mini">*Exemplo de cálculo com os valores reais das duas tabelas (acesso ao cliente final a R$ 30/mês e custos por cliente ativo de cada plano). Seus resultados dependem das suas vendas.</p>
   </div>
 
-  <a class="ctabtn red" href="comprar.html?plano=4">QUERO O PLANO 4<small>menor custo por cliente + bônus exclusivo</small></a>
+  <a class="ctabtn red" href="#tabela">VER PLANOS<small>veja a tabela completa e escolha seu plano</small></a>
 
   <div class="stream">
     <h3>📺 O QUE SEU CLIENTE COMPARA</h3>
@@ -274,7 +274,7 @@
     <p class="mini">Preços de referência das assinaturas oficiais no Brasil (planos padrão, 2026).</p>
   </div>
 
-  <a class="ctabtn" href="comprar.html?plano=4">COMEÇAR A VENDER HOJE<small>comece pelo Plano 4 — o mais escolhido</small></a>
+  <a class="ctabtn" href="#tabela">VER PLANOS<small>compare os planos e escolha o seu</small></a>
 
   <h2 class="tit" id="tabela">A tabela, <span class="red">plano por plano</span></h2>
   <p class="lead">Desce a página e confere cada plano com calma — é a tabela oficial:</p>
@@ -379,9 +379,7 @@
               <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
               <div class="pbig"><small>R$</small> 4,00</div>
             </div>
-            <div class="extra" style="color:#fff; background:#e50914; border-radius:10px; padding:9px 8px; font-weight:700;">🎁 BÔNUS EXCLUSIVO: aplicativo próprio Android + liberação na Roku feita pra você</div>
-            <div class="extra" style="color:#39d98a; font-weight:600;">A diferença de adesão pro Plano 1 é só R$ 105 — com 50 clientes, ela se paga no primeiro mês: você economiza R$ 150/mês.</div>
-            <div style="padding-bottom:6px;"></div>
+
           </div>
           <ul class="benefits">
             <li>Painel profissional completo</li>
@@ -490,7 +488,7 @@
               <div class="plabel"><span class="arrow">➜</span><span>PREÇO DO PACOTE</span></div>
               <div class="pbig"><small>R$</small> 150,00</div>
             </div>
-            <div class="extra" style="color:#39d98a; font-weight:700;">R$ 5,00 por crédito — o menor da tabela</div>
+            <div class="extra" style="color:#39d98a; font-weight:700;">R$ 5,00 por crédito</div>
             <div style="padding-bottom:14px;"></div>
           </div>
           <ul class="benefits">
@@ -518,7 +516,7 @@
     <p class="mini">*Exemplo de cálculo com os valores reais das tabelas (acesso ao cliente final a R$ 30/mês e custos por cliente ativo de cada plano). Seus resultados dependem das suas vendas.</p>
   </div>
 
-  <a class="ctabtn red" href="comprar.html?plano=4">QUERO O PLANO 4 ⭐<small>menor custo por cliente + bônus exclusivo</small></a>
+  <a class="ctabtn red" href="#tabela">VER PLANOS<small>veja a tabela completa e escolha seu plano</small></a>
 
   <div class="bonus" style="text-align:center;">
     <h3>⏰ Comece <span class="red">hoje</span></h3>
@@ -527,7 +525,7 @@
     <p style="color:#ffb84d; line-height:1.65; font-size:15.5px; margin-top:12px; font-weight:700;">Cada cliente que você não atende é R$ 30/mês indo pro bolso de outro revendedor.</p>
   </div>
 
-  <a class="ctabtn red" href="comprar.html?plano=4">GARANTIR MEU PAINEL AGORA<small>adesão única + a partir de R$ 4 por cliente ativo</small></a>
+  <a class="ctabtn red" href="#tabela">VER PLANOS<small>pós-pago e pré-pago: escolha o seu</small></a>
 
   <p class="lead" style="margin-top:34px;">Clicou em adquirir? Você vai pra <b>área de compra</b>: confirma o plano, preenche o usuário que você quer no painel e seu telefone, e paga a adesão pelo Pix. O valor por cliente ativo é pós-pago, com vencimento todo dia 04.</p>
 
