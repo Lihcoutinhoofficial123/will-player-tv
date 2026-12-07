@@ -50,10 +50,10 @@
   <div class="box">
     <h2>1️⃣ Escolha seu plano</h2>
     <div class="plans">
-      <div class="opt" data-plan="1 mês — R$ 30" onclick="pick(this)"><div class="d">1 mês</div><div class="v">R$ 30</div><div class="m">R$ 30,00/mês</div></div>
-      <div class="opt" data-plan="2 meses — R$ 50" onclick="pick(this)"><div class="d">2 meses</div><div class="v">R$ 50</div><div class="m">R$ 25,00/mês</div></div>
-      <div class="opt" data-plan="3 meses — R$ 70" onclick="pick(this)"><div class="d">3 meses</div><div class="v">R$ 70</div><div class="m">R$ 23,33/mês</div></div>
-      <div class="opt" data-plan="6 meses — R$ 120" onclick="pick(this)"><div class="d">6 meses ⭐</div><div class="v">R$ 120</div><div class="m">só R$ 20,00/mês</div></div>
+      <div class="opt" data-plan="1 mês — R$ 25" onclick="pick(this)"><div class="d">1 mês</div><div class="v">R$ 25</div><div class="m">R$ 25,00/mês</div></div>
+      <div class="opt" data-plan="2 meses — R$ 40" onclick="pick(this)"><div class="d">2 meses</div><div class="v">R$ 40</div><div class="m">R$ 20,00/mês</div></div>
+      <div class="opt" data-plan="3 meses — R$ 60" onclick="pick(this)"><div class="d">3 meses</div><div class="v">R$ 60</div><div class="m">R$ 20,00/mês</div></div>
+      <div class="opt" data-plan="6 meses — R$ 100" onclick="pick(this)"><div class="d">6 meses ⭐</div><div class="v">R$ 100</div><div class="m">só R$ 16,67/mês</div></div>
     </div>
 
     <h2 style="margin-top:28px;">2️⃣ Seus dados</h2>
@@ -127,7 +127,7 @@
     alert('Acesso copiado! Agora é só colar onde você quiser guardar.');
   }
   var pixPayload = '', orderUser = '', orderPhone = '';
-  var PLAN_VALUE = { '1': '30.00', '2': '50.00', '3': '70.00', '6': '120.00' };
+  var PLAN_VALUE = { '1': '25.00', '2': '40.00', '3': '60.00', '6': '100.00' };
   function emv(id, v) { return id + String(v.length).padStart(2, '0') + v; }
   function crc16(str) {
     var crc = 0xFFFF;
