@@ -52,10 +52,28 @@
   .compare p { color:#d8d8d8; line-height:1.6; font-size:15.5px; }
   .compare .mini { color:#8a8a8a; font-size:12.5px; margin-top:10px; }
 
-  .artstack { max-width:360px; margin:36px auto 0; }
-  .artitem { margin-bottom:30px; text-align:center; }
-  .artitem img { border-radius:14px; border:1px solid #3a0d10; box-shadow:0 14px 40px rgba(0,0,0,.6); }
-  .artbuy { display:block; margin-top:12px; background:#22c064; color:#fff; font-weight:800; padding:13px 10px; border-radius:50px; text-decoration:none; font-size:15.5px; }
+  .artgrid { display:grid; grid-template-columns:1fr; gap:26px; max-width:724px; margin:44px auto 0; justify-items:center; }
+  @media (min-width:720px) { .artgrid { grid-template-columns:1fr 1fr; } }
+  .acard { width:100%; max-width:330px; background:linear-gradient(170deg, #170708, #070707 55%); border:2px solid #e50914; border-radius:16px; text-align:center; box-shadow:0 0 0 1px rgba(229,9,20,.25), 0 0 26px rgba(229,9,20,.35), 0 18px 44px rgba(0,0,0,.65); position:relative; display:flex; flex-direction:column; }
+  .acard .band { background:linear-gradient(180deg, #a1060f, #6d040a); border-radius:14px 14px 0 0; padding:13px 10px; font-size:21px; font-weight:800; letter-spacing:2.5px; text-transform:uppercase; text-shadow:0 2px 8px rgba(0,0,0,.6); }
+  .acard .flag { position:absolute; top:-14px; left:50%; transform:translateX(-50%); background:#e50914; color:#fff; font-size:11.5px; font-weight:800; letter-spacing:.6px; padding:6px 14px; border-radius:30px; white-space:nowrap; box-shadow:0 8px 24px rgba(229,9,20,.5); z-index:2; }
+  .acard .starwrap { margin:20px auto 2px; width:74px; height:74px; border-radius:50%; border:2px solid #e50914; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle, rgba(229,9,20,.18), transparent 70%); box-shadow:0 0 18px rgba(229,9,20,.55), inset 0 0 14px rgba(229,9,20,.35); }
+  .acard .starwrap svg { width:38px; height:38px; fill:#ff2222; filter:drop-shadow(0 0 6px rgba(229,9,20,.8)); }
+  .acard .big { font-size:44px; font-weight:800; margin-top:10px; background:linear-gradient(180deg, #ff6b5e, #e50914); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .acard .big small { font-size:19px; font-weight:700; }
+  .acard .lbl { color:#ff5347; font-weight:800; letter-spacing:2px; font-size:14.5px; text-transform:uppercase; margin-top:2px; }
+  .acard .div { height:1px; background:linear-gradient(90deg, transparent, rgba(229,9,20,.65), transparent); margin:18px 22px 0; }
+  .acard .feat { display:flex; align-items:center; gap:11px; text-align:left; padding:16px 22px 0; font-weight:700; font-size:14.5px; line-height:1.45; letter-spacing:.4px; }
+  .acard .chk { flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:#e50914; color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; box-shadow:0 0 12px rgba(229,9,20,.6); }
+  .acard .per { padding:16px 22px 2px; }
+  .acard .per .plabel { display:flex; align-items:center; gap:9px; justify-content:center; font-weight:800; font-size:15.5px; letter-spacing:.6px; line-height:1.4; }
+  .acard .per .arrow { color:#e50914; font-size:24px; font-weight:800; text-shadow:0 0 10px rgba(229,9,20,.7); }
+  .acard .per .pbig { font-size:40px; font-weight:800; margin-top:6px; background:linear-gradient(180deg, #ff6b5e, #e50914); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .acard .per .pbig small { font-size:17px; font-weight:700; }
+  .acard .extra { margin:14px 18px 0; font-size:13px; line-height:1.5; }
+  .acard .buy { margin-top:auto; padding:18px 18px 20px; }
+  .acard .buy a { display:block; background:#22c064; color:#fff; font-weight:800; padding:13px 10px; border-radius:50px; text-decoration:none; font-size:15.5px; }
+  .acard.best { box-shadow:0 0 0 1px rgba(229,9,20,.4), 0 0 38px rgba(229,9,20,.55), 0 18px 44px rgba(0,0,0,.65); }
 
   .ctabtn { display:block; max-width:430px; margin:30px auto 0; background:#22c064; color:#fff; font-weight:800; font-size:17.5px; padding:16px 20px; border-radius:50px; text-decoration:none; text-align:center; box-shadow:0 10px 34px rgba(34,192,100,.35); }
   .ctabtn small { display:block; font-size:12.5px; font-weight:600; opacity:.92; margin-top:3px; }
@@ -224,26 +242,68 @@
 
   <a class="ctabtn" href="comprar.html?plano=4">COMEÇAR A VENDER HOJE<small>comece pelo Plano 4 — o mais escolhido</small></a>
 
-  <h2 class="tit">A tabela, <span class="red">plano por plano</span></h2>
+  <h2 class="tit" id="tabela">A tabela, <span class="red">plano por plano</span></h2>
   <p class="lead">Desce a página e confere cada plano com calma — é a tabela oficial:</p>
-  <div class="artstack">
-    <figure class="artitem">
-      <img src="assets/planos/plano-1.jpg" alt="Plano 1: adesão única R$ 45,00 e R$ 7,00 por cliente ativo" loading="lazy">
-      <a class="artbuy" href="comprar.html?plano=1">QUERO O PLANO 1</a>
-    </figure>
-    <figure class="artitem">
-      <img src="assets/planos/plano-2.jpg" alt="Plano 2: adesão única R$ 50,00 e R$ 6,00 por cliente ativo" loading="lazy">
-      <a class="artbuy" href="comprar.html?plano=2">QUERO O PLANO 2</a>
-    </figure>
-    <figure class="artitem">
-      <img src="assets/planos/plano-3.jpg" alt="Plano 3: adesão única R$ 100,00 e R$ 5,00 por cliente ativo" loading="lazy">
-      <a class="artbuy" href="comprar.html?plano=3">QUERO O PLANO 3</a>
-    </figure>
-    <figure class="artitem">
-      <img src="assets/planos/plano-4.jpg" alt="Plano 4: adesão única R$ 150,00 e R$ 4,00 por cliente ativo" loading="lazy">
-      <a class="artbuy" href="comprar.html?plano=4" style="background:#e50914; box-shadow:0 10px 34px rgba(229,9,20,.4);">QUERO O PLANO 4 ⭐</a>
-      <p style="color:#ffb84d; font-size:13.5px; font-weight:700; margin-top:10px; line-height:1.5;">🎁 Com o bônus exclusivo: aplicativo próprio Android + liberação na Roku feita pra você</p>
-    </figure>
+  <div class="artgrid">
+    <div class="acard">
+      <div class="band">Plano 1</div>
+      <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+      <div class="big"><small>R$</small> 45,00</div>
+      <div class="lbl">Entrada única</div>
+      <div class="div"></div>
+      <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
+      <div class="div"></div>
+      <div class="per">
+        <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
+        <div class="pbig"><small>R$</small> 7,00</div>
+      </div>
+      <div class="buy"><a href="comprar.html?plano=1">QUERO O PLANO 1</a></div>
+    </div>
+    <div class="acard">
+      <div class="band">Plano 2</div>
+      <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+      <div class="big"><small>R$</small> 50,00</div>
+      <div class="lbl">Entrada única</div>
+      <div class="div"></div>
+      <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
+      <div class="div"></div>
+      <div class="per">
+        <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
+        <div class="pbig"><small>R$</small> 6,00</div>
+      </div>
+      <div class="buy"><a href="comprar.html?plano=2">QUERO O PLANO 2</a></div>
+    </div>
+    <div class="acard">
+      <div class="band">Plano 3</div>
+      <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+      <div class="big"><small>R$</small> 100,00</div>
+      <div class="lbl">Entrada única</div>
+      <div class="div"></div>
+      <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
+      <div class="div"></div>
+      <div class="per">
+        <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
+        <div class="pbig"><small>R$</small> 5,00</div>
+      </div>
+      <div class="buy"><a href="comprar.html?plano=3">QUERO O PLANO 3</a></div>
+    </div>
+    <div class="acard best">
+      <div class="flag">⭐ MELHOR OFERTA + BÔNUS</div>
+      <div class="band">Plano 4</div>
+      <div class="starwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.3l-6 3.2 1.3-6.7-5-4.6 6.8-.8z"/></svg></div>
+      <div class="big"><small>R$</small> 150,00</div>
+      <div class="lbl">Entrada única</div>
+      <div class="div"></div>
+      <div class="feat"><span class="chk">✓</span><span>PAINEL VAI COM CRÉDITOS INFINITOS</span></div>
+      <div class="div"></div>
+      <div class="per">
+        <div class="plabel"><span class="arrow">➜</span><span>VALOR POR CLIENTE ATIVO</span></div>
+        <div class="pbig"><small>R$</small> 4,00</div>
+      </div>
+      <div class="extra" style="color:#fff; background:#e50914; border-radius:10px; padding:9px 8px; font-weight:700;">🎁 BÔNUS EXCLUSIVO: aplicativo próprio Android + liberação na Roku feita pra você</div>
+      <div class="extra" style="color:#39d98a; font-weight:600;">A diferença de adesão pro Plano 1 é só R$ 105 — com 50 clientes, ela se paga no primeiro mês: você economiza R$ 150/mês.</div>
+      <div class="buy"><a href="comprar.html?plano=4" style="background:#e50914; box-shadow:0 10px 34px rgba(229,9,20,.4);">QUERO O PLANO 4 ⭐</a></div>
+    </div>
   </div>
 
   <div class="math">
