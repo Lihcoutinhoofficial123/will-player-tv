@@ -1348,6 +1348,17 @@ body.is-portrait .mv-grid.mv-2{grid-template-columns:1fr}
 #homeHub::before { content: ''; position: fixed; left: 50%; top: 50%; width: min(60vmin, 580px); height: min(60vmin, 580px); transform: translate(-50%, -50%); background-image: var(--xpro-wm, none); background-repeat: no-repeat; background-position: center; background-size: contain; opacity: .055; pointer-events: none; z-index: -1; -webkit-mask-image: radial-gradient(circle, #000 50%, transparent 70%); mask-image: radial-gradient(circle, #000 50%, transparent 70%); }
 #gridView { isolation: isolate; }
 #gridView::before { content: ''; position: fixed; left: 50%; top: 50%; width: min(52vmin, 500px); height: min(52vmin, 500px); transform: translate(-50%, -50%); background-image: var(--xpro-wm, none); background-repeat: no-repeat; background-position: center; background-size: contain; opacity: .085; pointer-events: none; z-index: 0; -webkit-mask-image: radial-gradient(circle, #000 50%, transparent 70%); mask-image: radial-gradient(circle, #000 50%, transparent 70%); }
+/* Categorias: Ao Vivo, Filmes e Series usam a MESMA coluna (#leftCol,
+   com #leftList dentro). Pedido do usuario (2026-12-06 20:36): a marca
+   tambem atras das listas de categorias. A coluna tem fundo opaco
+   proprio (#0b0b10), que esconde a marca fixa do #gridView — por isso
+   a arte entra como background da propria coluna: o fundo de um
+   conteiner de rolagem NAO rola com o conteudo (fica fixo atras dos
+   botoes de categoria) e a camada radial escura sobre a arte reproduz
+   a mesma sutileza das grades (equivale a opacidade ~.085 com as
+   bordas do quadrado dissolvidas). Botoes e textos intocados. Se o
+   --xpro-wm nao existir, a camada radial sobre o #0b0b10 e invisivel. */
+#leftCol { background-image: radial-gradient(circle, rgba(11,11,16,.915) 52%, rgba(11,11,16,1) 72%), var(--xpro-wm, none); background-repeat: no-repeat; background-position: center, center; background-size: min(30vmin, 320px) min(30vmin, 320px), min(30vmin, 320px) min(30vmin, 320px); }
 </style>
 </head>
 <body>
